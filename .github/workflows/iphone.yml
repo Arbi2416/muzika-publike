@@ -1,0 +1,143 @@
+# Ndërton Muzikën për iPhone si IPA PA NËNSHKRIM, që AltStore ta nënshkruajë
+# me Apple ID-në falas te kompjuteri. Asnjë çelës, asnjë certifikatë këtu.
+#
+# Kosto: depo private → 2000 minuta falas në muaj, por macOS numërohet ×10.
+# Pa kartë te llogaria, kur mbarojnë minutat ndërtimet thjesht ndalen — nuk
+# paguhet asgjë. Prandaj: vetëm kur ndryshon iphone/ (ose rregullat te
+# perbashket/, jo provat e tyre), dhe ndërtimi i vjetër anulohet kur vjen një i ri.
+name: iPhone — IPA
+
+on:
+  workflow_dispatch:
+    inputs:
+      makina:
+        description: 'Mac-u (Intel = macos-26-intel; arm64 = macos-26)'
+        type: choice
+        default: macos-26-intel
+        options: [macos-26-intel, macos-26]
+  push:
+    branches: [main]
+    paths:
+      - 'iphone/**'
+      # Telefoni i lexon rregullat nga perbashket/ drejtpërdrejt (metro.config.js).
+      - 'perbashket/*.js'
+      - '.github/workflows/iphone.yml'
+
+concurrency:
+  group: iphone-ipa
+  cancel-in-progress: true
+
+jobs:
+  ipa:
+    # Intel si parazgjedhje: nr. 9 (1–2 dhjetor 2026) ra dy herë pa nisur fare,
+    # «The job was not acquired by Runner of type hosted… capacity constraints,
+    # macOS arm64». macos-26-intel është makinë e zakonshme (4 CPU, 14 GB) e
+    # lejuar falas edhe për depo private, me të njëjtin Xcode 26.6 dhe
+    # CocoaPods 1.17. Minutat numërohen njësoj (×10); Intel-i është më i ngadaltë.
+    # Me dorë («Run workflow») mund të zgjidhet sërish arm64-i.
+    runs-on: ${{ inputs.makina || 'macos-26-intel' }}
+    timeout-minutes: 90
+    defaults:
+      run:
+        working-directory: iphone
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          cache: npm
+          cache-dependency-path: iphone/package-lock.json
+
+      # Rrjeti i Mac-ut drejt registry.npmjs.org ndonjëherë ngec (2 dhjetor 2026:
+      # «EIDLETIMEOUT: Idle timeout reached for host registry.npmjs.org:443»).
+      # Tri prova me 20 s pushim; `npm ci` e fshin vetë node_modules çdo herë.
+      - name: Paketat
+        run: |
+          for i in 1 2 3; do
+            npm ci --fetch-retries=4 --fetch-retry-mintimeout=20000 --fetch-retry-maxtimeout=120000 && exit 0
+            echo "::warning::npm ci dështoi (prova $i nga 3)"
+            if [ "$i" -lt 3 ]; then sleep 20; fi
+          done
+          exit 1
+
+      - name: Shenja e ndërtimit (del te aplikacioni)
+        run: echo "EXPO_PUBLIC_NDERTIMI=nr. ${GITHUB_RUN_NUMBER} · ${GITHUB_SHA::7} · $(TZ=Europe/Tirane date '+%d.%m %H:%M')" > .env
+
+      - name: Projekti i Xcode-it (expo prebuild)
+        run: npx expo prebuild --platform ios --no-install
+        env:
+          CI: 1
+
+      - name: Pods nga ruajtja
+        uses: actions/cache@v6
+        with:
+          path: iphone/ios/Pods
+          # modules/ = modulet vendase të Muzikës (p.sh. ikona, mokapi 26): pod-e të reja.
+          key: pods-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('iphone/package-lock.json', 'iphone/app.json', 'iphone/modules/**') }}
+
+      # react-native-audio-api lidh libraritë Ogg/Opus/Vorbis si xcframework, që i
+      # shkarkon `prepare_command` i pod-it. Kur Pods/ vjen nga ruajtja ai s'xhiron,
+      # `pod install` s'i gjen dhe s'i lidh, dhe ndërtimi bie te lidhja me
+      # «symbol(s) not found: _ogg_…, _op_…, _ov_…» (nr. 3, 25 nën). Shkarkohen
+      # KËTU, para `pod install`, me të njëjtën komandë si pod-i (pa FFmpeg).
+      - name: Libraritë e react-native-audio-api
+        working-directory: iphone/node_modules/react-native-audio-api
+        run: |
+          chmod +x scripts/download-prebuilt-binaries.sh
+          scripts/download-prebuilt-binaries.sh ios skipffmpeg
+          ls common/cpp/audioapi/external/xcframeworks
+
+      - name: pod install
+        working-directory: iphone/ios
+        run: |
+          pod install
+          # Pa hapin «[CP] Copy XCFrameworks» të RNAudioAPI (si te hermes-engine,
+          # ExpoFont…), gabimi del vetëm te lidhja. Këtu del menjëherë.
+          grep -q "RNAudioAPI-xcframeworks" Pods/Pods.xcodeproj/project.pbxproj \
+            || { echo "MUNGON «[CP] Copy XCFrameworks» i RNAudioAPI: libraritë Ogg/Opus/Vorbis s'do lidhen"; exit 1; }
+
+      - name: Ndërto (pa nënshkrim)
+        run: |
+          WS=$(ls -d ios/*.xcworkspace | head -1)
+          SKEMA=$(basename "$WS" .xcworkspace)
+          echo "Workspace: $WS · skema: $SKEMA"
+          xcodebuild -version
+          if ! xcodebuild -workspace "$WS" -scheme "$SKEMA" -configuration Release \
+                 -sdk iphoneos -destination 'generic/platform=iOS' -derivedDataPath build \
+                 CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO CODE_SIGN_IDENTITY="" \
+                 build > xcodebuild.log 2>&1; then
+            grep -E "error:|fatal|Error" xcodebuild.log | head -60
+            tail -120 xcodebuild.log
+            exit 1
+          fi
+          tail -5 xcodebuild.log
+
+      - name: Paketo si IPA
+        run: |
+          APP=$(ls -d build/Build/Products/Release-iphoneos/*.app | head -1)
+          echo "App: $APP"
+          test -f "$APP/main.jsbundle" || { echo "MUNGON main.jsbundle — kodi JS nuk hyri te aplikacioni"; exit 1; }
+          /usr/libexec/PlistBuddy -c 'Print :UIBackgroundModes' "$APP/Info.plist"
+          /usr/libexec/PlistBuddy -c 'Print :NSAppTransportSecurity' "$APP/Info.plist"
+          # Ikonat alternative (mokapi 26): i shkruan Xcode-i nga Images.xcassets.
+          # Pa to IPA-ja punon, por «Ikona e Muzikës» te «Cilësimet» s'ndërron dot.
+          /usr/libexec/PlistBuddy -c 'Print :CFBundleIcons:CFBundleAlternateIcons' "$APP/Info.plist" \
+            || echo "::warning::MUNGOJNË ikonat alternative te Info.plist (CFBundleAlternateIcons)"
+          mkdir -p Payload && cp -R "$APP" Payload/
+          zip -qry Muzika.ipa Payload
+          ls -lh Muzika.ipa
+
+      - uses: actions/upload-artifact@v7
+        with:
+          name: Muzika-ipa
+          path: iphone/Muzika.ipa
+          retention-days: 14
+
+      - name: Ditari i Xcode-it (vetëm kur dështon)
+        if: failure()
+        uses: actions/upload-artifact@v7
+        with:
+          name: xcodebuild-log
+          path: iphone/xcodebuild.log
+          retention-days: 7

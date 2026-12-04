@@ -1,0 +1,6 @@
+{
+  "name": "muzika-perbashket",
+  "private": true,
+  "type": "module",
+  "description": "Rregullat e Muzikës pa UI — të njëjtat për kompjuterin dhe telefonin. Provohen me node."
+}

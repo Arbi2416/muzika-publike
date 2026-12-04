@@ -1,0 +1,63 @@
+{
+  "expo": {
+    "name": "Muzika",
+    "slug": "muzika",
+    "version": "0.1.0",
+    "orientation": "default",
+    "icon": "./assets/icon.png",
+    "userInterfaceStyle": "dark",
+    "backgroundColor": "#061514",
+    "scheme": "muzika",
+    "ios": {
+      "supportsTablet": false,
+      "bundleIdentifier": "com.muzika.app",
+      "buildNumber": "1",
+      "infoPlist": {
+        "NSAppTransportSecurity": {
+          "NSAllowsArbitraryLoadsForMedia": true,
+          "NSAllowsLocalNetworking": true
+        },
+        "NSLocalNetworkUsageDescription": "Muzika gjen kompjuterin tënd në Wi-Fi për të sinkronizuar këngët dhe të dhënat.",
+        "ITSAppUsesNonExemptEncryption": false,
+        "UIFileSharingEnabled": true,
+        "LSSupportsOpeningDocumentsInPlace": true
+      }
+    },
+    "plugins": [
+      [
+        "expo-audio",
+        {
+          "enableBackgroundPlayback": true,
+          "microphonePermission": false,
+          "recordAudioAndroid": false
+        }
+      ],
+      "expo-asset",
+      "react-native-audio-api",
+      "expo-sqlite",
+      [
+        "expo-video",
+        {
+          "supportsBackgroundPlayback": true,
+          "supportsPictureInPicture": true
+        }
+      ],
+      "expo-image",
+      [
+        "expo-screen-orientation",
+        {
+          "initialOrientation": "PORTRAIT_UP"
+        }
+      ],
+      [
+        "expo-image-picker",
+        {
+          "photosPermission": "Muzika hap Fotot vetëm kur zgjedh «Piktura ime…», që një foto jote të dalë te «Tani po luan».",
+          "cameraPermission": false,
+          "microphonePermission": false
+        }
+      ],
+      "./plugins/withIkonat"
+    ]
+  }
+}

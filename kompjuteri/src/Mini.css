@@ -1,0 +1,75 @@
+/* «TANI PO LUAN» — dritarja e vogël (mokapi 8, A). Ngjyrat nga ndryshoret e
+   App.css; animohen VETËM `opacity` dhe `transform` (GPU-ja rri e fikur). */
+.mini { position: fixed; inset: 0; overflow: hidden; background: var(--dark); touch-action: none; }
+
+.mini-art { position: absolute; inset: 0; display: grid; place-items: center; }
+.mini-art span { font-size: 21vw; font-weight: 700; color: rgba(255, 255, 255, .85); letter-spacing: .04em; transform: translateY(-19vh); transition: opacity .18s ease; }
+/* E ulët (240×240): kontrollet zënë gjithë vendin poshtë kokës, dhe inicialet
+   binin mbi titull (mokapi 12). Fshihen vetëm sa janë kontrollet jashtë. */
+@media (max-height: 290px) {
+  .mini.mbi .mini-art span, .mini:has(:focus-visible) .mini-art span { opacity: 0; }
+}
+
+/* Dy shtresa: e lehta mbi kopertinë kur miu është larg, e forta pas
+   kontrolleve kur afrohet. */
+.mini-zbeh { position: absolute; left: 0; right: 0; bottom: 0; height: 34%; pointer-events: none;
+  background: linear-gradient(to bottom, color-mix(in srgb, var(--dark) 0%, transparent), color-mix(in srgb, var(--dark) 85%, transparent)); }
+.mini-zbeh2 { height: 62%; opacity: 0; transition: opacity .18s ease;
+  background: linear-gradient(to bottom, color-mix(in srgb, var(--dark) 0%, transparent), color-mix(in srgb, var(--dark) 78%, transparent) 42%, var(--dark) 78%); }
+
+.mini-koka { position: absolute; top: 0; left: 0; right: 0; height: 40px; display: flex; align-items: center; gap: 2px; padding: 0 6px 0 12px;
+  background: linear-gradient(to bottom, color-mix(in srgb, var(--dark) 88%, transparent), color-mix(in srgb, var(--dark) 0%, transparent));
+  opacity: 0; pointer-events: none; transition: opacity .18s ease; }
+.mini-emri { flex: 1; min-width: 0; display: flex; align-items: center; gap: 6px; font-size: 12.5px; font-weight: 600; color: var(--gold2); }
+.mini-b { width: 30px; height: 28px; border-radius: 6px; display: grid; place-items: center; color: var(--soft); }
+.mini-b:hover { background: color-mix(in srgb, var(--panel2) 92%, transparent); color: var(--gold2); }
+.mini-b.on { color: var(--gold2); background: color-mix(in srgb, var(--panel2) 95%, transparent); box-shadow: inset 0 0 0 1px var(--line); }
+.mini-b.mini-mbyll:hover { color: var(--kuq); }
+
+/* Pjesa e poshtme: titulli rri poshtë kur miu është larg; kontrollet
+   ngjiten bashkë me të kur afrohet (transform, jo lartësi). */
+.mini-info { position: absolute; left: 16px; right: 14px; bottom: 14px; transform: translateY(88px); transition: transform .18s ease; }
+.mini-em { display: flex; align-items: center; gap: 6px; min-width: 0; }
+.mini-em b { font-size: 17px; font-weight: 600; color: var(--text); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; min-width: 0; user-select: text; }
+.mini-yll { display: inline-flex; align-items: center; gap: 2px; flex: 0 0 auto; transition: opacity .18s ease; }
+.mini-yll .ylli { width: 24px; height: 24px; }
+.mini-yll em { font-style: normal; font-size: 11.5px; color: var(--blu); white-space: nowrap; }
+.mini-au { font-size: 13px; color: var(--soft); margin-top: 1px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.mini-mbi { height: 88px; opacity: 0; pointer-events: none; transition: opacity .18s ease; }
+.mini-rreshti { height: 18px; margin-top: 8px; font-size: 11.5px; display: flex; align-items: center; white-space: nowrap; overflow: hidden; }
+.mini-rreshti > span { overflow: hidden; text-overflow: ellipsis; }
+.mini-zbehte { color: var(--muted); }
+.mini-gabim { color: var(--kuq); }
+.mini-ctrl { display: flex; align-items: center; justify-content: center; gap: 26px; margin-top: 12px; }
+.mini .mini-luaj { width: 46px; height: 46px; }
+
+/* Miu larg: vetëm kopertina dhe emri. */
+.mini:not(.mbi):not(:has(:focus-visible)) .mini-yll { opacity: 0; pointer-events: none; }
+
+/* Miu sipër (ose TASTIERA brenda): kontrollet. `:focus-visible`, jo
+   `:focus-within`: butoni i klikuar me miun (kunja, ⏭) e mban fokusin, dhe
+   kontrollet mbeteshin pa miun derisa AB-ja klikonte brenda (23 nën). */
+.mini.mbi .mini-koka, .mini:has(:focus-visible) .mini-koka { opacity: 1; pointer-events: auto; }
+.mini.mbi .mini-zbeh2, .mini:has(:focus-visible) .mini-zbeh2 { opacity: 1; }
+.mini.mbi .mini-info, .mini:has(:focus-visible) .mini-info { transform: translateY(0); }
+.mini.mbi .mini-mbi, .mini:has(:focus-visible) .mini-mbi { opacity: 1; pointer-events: auto; }
+
+/* Këngët (mokapi 10, fleta 5): një vijë e hollë e kohës që shihet gjithmonë;
+   kur afrohet miu, koha dhe ⏮ ⏸ ⏭. */
+.mini-pr { height: 3px; border-radius: 2px; margin-top: 10px; background: color-mix(in srgb, var(--line) 80%, transparent); overflow: hidden; }
+.mini-pr i { display: block; height: 100%; background: var(--gold2); border-radius: 2px; }
+.mini-rr { height: 18px; margin-top: 4px; display: flex; align-items: center; justify-content: space-between; gap: 8px; font-size: 11px; color: var(--muted); font-variant-numeric: tabular-nums; white-space: nowrap; }
+.mini-rr > span { overflow: hidden; text-overflow: ellipsis; }
+.mini-mbi.kenge .mini-ctrl { margin-top: 8px; }
+/* Shpejtësia dhe toni, kur kënga s'luan normalisht (mokapi 11). */
+.mini .cip-shp { flex: 0 0 auto; font-style: normal; font-size: 11px; font-weight: 700; color: var(--green);
+  background: color-mix(in srgb, var(--green) 14%, transparent); border-radius: 999px; padding: 1px 7px; margin-left: 4px; white-space: nowrap; }
+
+/* FIGURA (mokapi 20): në vend të katrorit me ngjyrë, kur AB-ja e do (nota ♫).
+   Figura rri në pjesën e sipërme; poshtë mbetet vendi për titullin. */
+.mini-art.mini-fg { display: block; background: radial-gradient(ellipse at 50% 38%, var(--panel) 0%, var(--dark) 75%); }
+.mini-fg .fg-kanv { inset: 0 0 30% 0; }
+.mini-fg .fg-c { cursor: inherit; }
+/* PIKTURA (mokapi 21 B): e gjithë dritarja; hijet e .mini-zbeh mbajnë titullin të lexueshëm. */
+.mini-art.mini-pk { display: block; }
+.mini-pk .pk-img { cursor: inherit; }

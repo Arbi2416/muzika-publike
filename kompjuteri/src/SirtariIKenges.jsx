@@ -1,0 +1,140 @@
+// RADHA, TEKSTI DHE TË DHËNAT — sirtari i këngëve (mokapi 10, fletët 2 dhe 3;
+// «Të dhënat» nga mokapi 13). Del vetëm kur e thërret një buton, si «Të
+// ruajturat»; një sirtar në një kohë.
+import { useEffect, useRef, useState } from 'react';
+import { GripVertical, ScrollText, X } from 'lucide-react';
+import { rreshtiNeCast } from '../../perbashket/lrc.js';
+import { IkonaEStacionit } from './Radio.jsx';
+import { kohezgjatja } from './koha.js';
+import { usePozicioni } from './useMuzika.js';
+import TeDhenat from './TeDhenat.jsx';
+
+const SA_SHIHEN = 300;
+const BURIMET = { kenget: 'Këngët', lista: 'lista', autori: 'autori', dosja: 'dosja' };
+
+export function KopertinaEKenges({ k, klasa = '' }) {
+  return <IkonaEStacionit st={{ emri: k?.albumi || k?.autori || k?.titulli || 'Muzika' }} klasa={klasa} />;
+}
+
+function Radha({ m }) {
+  const { radha, sipasId } = m;
+  const [terhiqet, setTerhiqet] = useState(null);
+  const [mbi, setMbi] = useState(null);
+  const aktuale = radha.indeksi >= 0 ? sipasId.get(radha.lista[radha.indeksi]) : null;
+  const pas = radha.lista.slice(radha.indeksi + 1, radha.indeksi + 1 + SA_SHIHEN);
+  const teTjera = radha.lista.length - radha.indeksi - 1 - pas.length;
+  const burimi = radha.burimi
+    ? (radha.burimi.lloji === 'kenget' ? '«Këngët»' : (BURIMET[radha.burimi.lloji] ? BURIMET[radha.burimi.lloji] + ' ' : '') + '«' + radha.burimi.emri + '»')
+    : '';
+  if (!aktuale) return <p className="s-shenim">Radha është bosh. Dy klikime mbi një këngë e nisin; «Luaje më pas» e fut këtu.</p>;
+  return (
+    <>
+      <div className="r-at">Tani po luan</div>
+      <div className="r-li tani">
+        <KopertinaEKenges k={aktuale} klasa="r" />
+        <div className="tx"><b>{aktuale.titulli}</b><span>{aktuale.autori}</span></div>
+        <span className="zb">{kohezgjatja(aktuale.kohezgjatja)}</span>
+      </div>
+      <div className="r-at">Më pas{(burimi || radha.perzier) && <em>{[burimi && 'nga ' + burimi, radha.perzier && 'përzier'].filter(Boolean).join(' · ')}</em>}
+        {pas.length > 0 && <button type="button" className="r-pastro" onClick={m.radhaVeprime.pastro}>Pastro</button>}
+      </div>
+      {pas.length === 0 && <p className="s-shenim">Asgjë më pas{m.perserit === 'te-gjitha' ? ' — radha nis sërish nga e para' : ''}.</p>}
+      <ol className="r-lista">
+        {pas.map((id, j) => {
+          const i = radha.indeksi + 1 + j;
+          const k = sipasId.get(id);
+          if (!k) return null;
+          return (
+            <li key={i + ':' + id}
+              className={'r-li' + (terhiqet === i ? ' terhiqet' : '') + (mbi === i && terhiqet !== null && terhiqet !== i ? ' mbi' : '')}
+              draggable
+              onDragStart={(e) => { setTerhiqet(i); e.dataTransfer.effectAllowed = 'move'; e.dataTransfer.setData('text/plain', String(i)); }}
+              onDragOver={(e) => { if (terhiqet !== null) { e.preventDefault(); setMbi(i); } }}
+              onDrop={(e) => { e.preventDefault(); if (terhiqet !== null && terhiqet !== i) m.radhaVeprime.leviz(terhiqet, i); setTerhiqet(null); setMbi(null); }}
+              onDragEnd={() => { setTerhiqet(null); setMbi(null); }}
+              onDoubleClick={() => m.luajNgaRadha(i)}
+              title="Dy klikime e nisin; tërhiqe për ta lëvizur">
+              <GripVertical size={14} className="zb kapja" />
+              <KopertinaEKenges k={k} klasa="r" />
+              <div className="tx"><b>{k.titulli}</b><span>{k.autori}</span></div>
+              <span className="zb">{kohezgjatja(k.kohezgjatja)}</span>
+              <button type="button" className="r-hiq" onClick={() => m.radhaVeprime.hiq(i)} aria-label={'Hiqe «' + k.titulli + '» nga radha'} title="Hiqe nga radha">
+                <X size={14} />
+              </button>
+            </li>
+          );
+        })}
+      </ol>
+      {teTjera > 0 && <p className="s-shenim">… dhe {teTjera} të tjera.</p>}
+      {pas.length > 0 && <p className="s-shenim">Tërhiqe një këngë për ta lëvizur; ✕ e heq vetëm nga radha.</p>}
+    </>
+  );
+}
+
+function Teksti({ m }) {
+  const t = m.teksti;
+  const sek = usePozicioni(m.motori, m.lojtja.luan, m.lojtja.sek);
+  const kutia = useRef(null);
+  const rr = t?.rreshtat;
+  const tani = rr ? rreshtiNeCast(rr, sek * 1000) : -1;
+  // Rreshti që këndohet rri në mes.
+  useEffect(() => {
+    const el = kutia.current?.querySelector('.tani');
+    const k = kutia.current?.closest('.sirtari');
+    if (!el || !k) return;
+    const y = el.offsetTop - k.clientHeight / 2 + el.clientHeight / 2;
+    k.scrollTo({ top: Math.max(0, y), behavior: 'smooth' });
+  }, [tani]);
+  if (!m.aktuale) return <p className="s-shenim">Asnjë këngë nuk luan.</p>;
+  if (!t || t.duke) return <p className="s-shenim">Po kërkohet teksti…</p>;
+  const burimi = t.burimi === 'etiketa' ? <>nga <b>etiketa e skedarit</b></> : t.burimi ? <>nga <b>{t.burimi}</b>, pranë këngës</> : null;
+  if (rr) {
+    return (
+      <>
+        <div className="tekst-burimi"><ScrollText size={14} /> {burimi}</div>
+        <div className="lrc" ref={kutia}>
+          {rr.map((r, i) => (
+            <button type="button" key={i} className={(i < tani ? 'kaluar' : i === tani ? 'tani' : '') + (r.teksti ? '' : ' hap')}
+              onClick={() => m.kerko(r.ms / 1000)} title="Çoje këngën këtu">
+              {r.teksti || ' '}
+            </button>
+          ))}
+        </div>
+        <p className="s-shenim">Rreshti që këndohet ndizet; një klikim mbi një rresht e çon këngën aty.</p>
+      </>
+    );
+  }
+  if (t.teksti) {
+    return (
+      <>
+        <div className="tekst-burimi"><ScrollText size={14} /> {burimi}</div>
+        <div className="tekst-plot">{t.teksti}</div>
+      </>
+    );
+  }
+  const skedari = String(m.aktuale.rel || '').split(/[\\/]/).pop() || m.aktuale.titulli;
+  return (
+    <p className="s-shenim">Kjo këngë s’ka tekst. Vendos pranë saj një skedar <b>.lrc</b> me të njëjtin emër
+      («{skedari.replace(/\.[^.]+$/, '')}.lrc» pranë «{skedari}») — rreshtat do ndjekin këngën.</p>
+  );
+}
+
+const EMRAT = { radha: 'Radha', teksti: 'Teksti i këngës', tedhenat: 'Të dhënat e këngës' };
+
+export default function SirtariIKenges({ pamja, setPamja, m, mbyll, sirtari, tdId }) {
+  const n = Math.max(0, m.radha.lista.length - m.radha.indeksi - 1);
+  const skeda = (id, emri) => (
+    <button type="button" role="tab" aria-selected={pamja === id} className={pamja === id ? 'on' : ''} onClick={() => setPamja(id)}>{emri}</button>
+  );
+  return (
+    <aside className={'sirtari sirtari-kenge' + (pamja === 'tedhenat' ? ' td' : '')} id="sirtari-kenge" ref={sirtari} aria-label={EMRAT[pamja] || 'Radha'}>
+      <div className="s-tabs" role="tablist">
+        {skeda('radha', 'Radha · ' + n)}
+        {skeda('teksti', 'Teksti')}
+        {skeda('tedhenat', 'Të dhënat')}
+        <button type="button" className="sirtari-x" onClick={mbyll} aria-label="Mbyll" title="Mbyll (Esc)"><X size={16} /></button>
+      </div>
+      {pamja === 'teksti' ? <Teksti m={m} /> : pamja === 'tedhenat' ? <TeDhenat m={m} id={tdId} /> : <Radha m={m} />}
+    </aside>
+  );
+}

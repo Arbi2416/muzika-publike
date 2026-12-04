@@ -1,0 +1,276 @@
+// FIGURAT — vizualizimet e këngës që luan (mokapi 20, AB 25 nën: «A, të
+// pesat, jo radio, po te «Tani po luan»»).
+//
+// • Gjashtë figura: Katrori (ngjyra me inicialet), Shtyllat, Vala, Rrethi, Yjet, Aurora. Një klikim mbi figurë
+//   kalon te tjetra; Muzika s'e ndërron vetë.
+// • Zëri merret PAS barazuesit dhe PARA zërit: kur ulet zëri, figura s'zvogëlohet.
+// • Vetëm këngët (edhe ato mbi 20 min). Radioja jo: zëri i saj vjen nga një
+//   server tjetër dhe Chromium-i s'e lë të lexohet.
+// • `cilesimet.figurat` = { shfaq, figura, mini, ndalur, piktura }: brezi lart
+//   te «Muzika», figura e zgjedhur, figura edhe te «Tani po luan»; dhe (mokapi
+//   21 B) ⏸ «Ndale» = pikturë e palëvizshme në vend të figurës (pikturat.js).
+//
+// Këtu jetojnë vetëm rregullat dhe llogaritë pa UI (provohen me node):
+// brezat logaritmikë nga FFT-ja, vala e qëndrueshme (si oshiloskopi), paketa
+// që i shkon dritares së vogël. Vizatimi është te secili aplikacion.
+import { PIKTURA_E_PARAZGJEDHUR, eshtePikture } from './pikturat.js';
+
+// «Katrori» (AB, 2 dhjetor: «ndër figurat… të jetë dhe ajo që është tani, një
+// ngjyrë me inicialet») = kopertina e sotme me ngjyrë: e para te radha, pa
+// kanavacë dhe pa zë. Te telefoni është ajo që del vetë (FIGURA_E_TELEFONIT).
+export const FIGURAT = [
+  { id: 'katrori', emri: 'Katrori' },
+  { id: 'shtyllat', emri: 'Shtyllat' },
+  { id: 'vala', emri: 'Vala' },
+  { id: 'rrethi', emri: 'Rrethi' },
+  { id: 'yjet', emri: 'Yjet' },
+  { id: 'aurora', emri: 'Aurora' },
+];
+const ID = new Set(FIGURAT.map((f) => f.id));
+
+export const FIGURA_E_TELEFONIT = 'katrori';
+
+/** Kompjuteri nis me «Shtyllat» (mokapi 20); telefoni me «Katrorin» (mokapi 27). */
+export function figuratParazgjedhur(figura = 'shtyllat') {
+  return { shfaq: true, figura, mini: true, ndalur: false, piktura: PIKTURA_E_PARAZGJEDHUR };
+}
+
+/** «Katrori» s'ka kanavacë: as kuadro, as paketa për «Tani po luan». */
+export const kaKanavace = (id) => ID.has(id) && id !== 'katrori';
+
+/** Rindërton VETËM fushat që njeh. `p` = parazgjedhjet (telefoni: `figuratParazgjedhur(FIGURA_E_TELEFONIT)`). */
+export function normalizoFigurat(v, p = figuratParazgjedhur()) {
+  if (!v || typeof v !== 'object') return p;
+  return {
+    shfaq: typeof v.shfaq === 'boolean' ? v.shfaq : p.shfaq,
+    figura: ID.has(v.figura) ? v.figura : p.figura,
+    mini: typeof v.mini === 'boolean' ? v.mini : p.mini,
+    // mokapi 21 B: ⏸ «Ndale» → piktura; Muzika hapet me pikturë po u la me pikturë.
+    ndalur: typeof v.ndalur === 'boolean' ? v.ndalur : p.ndalur,
+    piktura: eshtePikture(v.piktura) ? v.piktura : p.piktura,
+  };
+}
+
+export const eshteFigure = (id) => ID.has(id);
+
+/** Figura pas kësaj (klikimi mbi figurë), rrethore. */
+export function figuraTjeter(id) {
+  const i = FIGURAT.findIndex((f) => f.id === id);
+  return FIGURAT[(i + 1) % FIGURAT.length].id;
+}
+
+// ── BREZAT ────────────────────────────────────────────────────────────────
+// Koshat e FFT-së janë linearë (21,5 Hz secili te 44,1 kHz / 2048): basi do
+// zinte 1–2 shtylla dhe të hollat gjysmën e figurës. Brezat ndahen në
+// mënyrë LOGARITMIKE, si veshi: çdo brez sa një pjesë e njëjtë e oktavës.
+export const F_MIN = 32;
+export const F_MAKS = 16000;
+
+/**
+ * Për n breza: [prej, deri) koshat e secilit. Çdo brez ka të paktën një kosh,
+ * dhe brezat ecin përpara (asnjë kosh dy herë, asnjë brez mbrapsht).
+ */
+export function planiIBrezave(n, mostrimi, fft, fMin = F_MIN, fMaks = F_MAKS) {
+  const koshat = fft / 2;
+  const hz = mostrimi / fft;
+  const maks = Math.min(fMaks, mostrimi / 2);
+  const plani = [];
+  let prej = Math.max(1, Math.floor(fMin / hz));
+  for (let i = 0; i < n; i++) {
+    const f = fMin * Math.pow(maks / fMin, (i + 1) / n);
+    let deri = Math.min(koshat, Math.max(prej + 1, Math.round(f / hz)));
+    if (i === n - 1) deri = Math.min(koshat, Math.max(prej + 1, Math.round(maks / hz)));
+    plani.push([prej, deri]);
+    prej = Math.min(koshat - 1, deri);
+  }
+  return plani;
+}
+
+/**
+ * Nga koshat (Uint8, 0–255, si `getByteFrequencyData`) te brezat 0–1.
+ * Merret më i forti i brezit; të hollat ngrihen pak, se te muzika bien
+ * natyrshëm (përndryshe gjysma e djathtë do dukej gjithmonë bosh).
+ */
+export function brezatNgaKoshat(koshat, plani, dalja) {
+  const n = plani.length;
+  for (let i = 0; i < n; i++) {
+    const [a, z] = plani[i];
+    let m = 0;
+    for (let j = a; j < z; j++) if (koshat[j] > m) m = koshat[j];
+    const ngritja = 1 + 0.35 * (i / Math.max(1, n - 1));
+    dalja[i] = Math.min(1, (m / 255) * ngritja);
+  }
+  return dalja;
+}
+
+/** Mesatarja e brezave [prej, deri) — basi, fortësia. */
+export function mesatarja(brezat, prej = 0, deri = brezat.length) {
+  let s = 0;
+  const z = Math.min(deri, brezat.length);
+  for (let i = prej; i < z; i++) s += brezat[i];
+  return z > prej ? s / (z - prej) : 0;
+}
+
+/** Sa breza (nga e majta) bien nën `hz` — për basin. */
+export function brezatDeri(hz, n, fMin = F_MIN, fMaks = F_MAKS) {
+  if (hz <= fMin) return 0;
+  return Math.max(1, Math.min(n, Math.round((n * Math.log(hz / fMin)) / Math.log(fMaks / fMin))));
+}
+
+// ── VALA ──────────────────────────────────────────────────────────────────
+// Si oshiloskopi: vala nis te një kalim i zeros për lart, që të mos dridhet
+// majtas-djathtas nga një kuadër te tjetri.
+
+/** Indeksi i kalimit të parë të zeros për lart te gjysma e parë (ose 0). */
+export function kalimiIZeros(vala) {
+  const z = vala.length >> 1;
+  for (let i = 1; i < z; i++) if (vala[i - 1] < 0 && vala[i] >= 0) return i;
+  return 0;
+}
+
+/**
+ * Nga vala e plotë (Float32, −1…1) te `n` pika, duke nisur te kalimi i zeros
+ * së kanalit të majtë dhe duke marrë gjysmën e dritares. I djathti ndjek të
+ * njëjtin çast (që të dy kanalet të jenë të njëjtës kohë).
+ */
+export function valaEQendrueshme(L, R, n, daljaL, daljaR) {
+  const nisja = kalimiIZeros(L);
+  const gjatesia = Math.min(L.length - nisja, L.length >> 1);
+  for (let i = 0; i < n; i++) {
+    const j = nisja + Math.floor((i * gjatesia) / n);
+    daljaL[i] = L[j] || 0;
+    daljaR[i] = (R ? R[j] : L[j]) || 0;
+  }
+  return nisja;
+}
+
+// Vala e qetë (AB, 2 dhjetor: «vala është shumë e shpejtë, për sytë»): çdo
+// kuadër sjell një copë tjetër zëri (~23 ms), ndaj vala e papërpunuar kërcen
+// 60 herë në sekondë. Ajo që shihet ECËN drejt valës së re me kohën KOHA_E_VALES:
+// pjesa që përsëritet (basi, e njëjta notë — kalimi i zeros e mban në vend)
+// mbetet, dridhjet e të hollave shuhen.
+export const KOHA_E_VALES = 0.25;   // s
+
+/** `shfaqur` ecën drejt `eRe` (në vend); dt në sekonda. */
+export function zbutVale(shfaqur, eRe, dt, tau = KOHA_E_VALES) {
+  const a = 1 - Math.exp(-Math.max(0, dt) / tau);
+  for (let i = 0; i < shfaqur.length; i++) shfaqur[i] += ((eRe[i] || 0) - shfaqur[i]) * a;
+  return shfaqur;
+}
+
+/** Fitimi automatik i valës: muzika e qetë mbetet e dukshme, e forta s'del jashtë. */
+export function fitimiIVales(maks) {
+  return Math.min(2.4, 0.92 / Math.max(0.2, maks));
+}
+
+/** Fitimi ulet shpejt (që vala të mos dalë jashtë) dhe ngrihet ngadalë (që të mos pompojë). */
+export function zbutFitimin(i, synimi, dt) {
+  if (!(i > 0)) return synimi;
+  const tau = synimi < i ? 0.1 : 0.8;
+  return i + (synimi - i) * (1 - Math.exp(-Math.max(0, dt) / tau));
+}
+
+/** Fortësia (RMS) e valës, 0–1, e ngritur që muzika e zakonshme të bjerë rreth mesit. */
+export function fortesiaEVales(vala) {
+  let s = 0;
+  for (let i = 0; i < vala.length; i++) s += vala[i] * vala[i];
+  const rms = Math.sqrt(s / Math.max(1, vala.length));
+  return Math.min(1, rms * 2.8);
+}
+
+// ── KAPAKËT E SHTYLLAVE ───────────────────────────────────────────────────
+// Kapaku ngjitet menjëherë me shtyllën dhe bie ngadalë (pjesë e lartësisë në sekondë).
+export const RENIA_E_KAPAKEVE = 0.55;
+
+export function perditesoKapaket(kapaket, brezat, dt) {
+  const r = RENIA_E_KAPAKEVE * Math.max(0, dt);
+  for (let i = 0; i < kapaket.length; i++) kapaket[i] = Math.max(brezat[i] || 0, kapaket[i] - r);
+  return kapaket;
+}
+
+// ── PAKETA PËR «TANI PO LUAN» ─────────────────────────────────────────────
+// Dritarja e vogël s'e ka zërin (luajtësi rri te e madhja), ndaj e madhja i
+// dërgon çdo ~33 ms një paketë të vogël: 48 breza + 96 pika vale për secilin
+// kanal + basi + fortësia = 242 bajte (~7 KB/s).
+export const PAKETA = { brezat: 48, vala: 96 };
+export const GJATESIA_E_PAKETES = PAKETA.brezat + 2 * PAKETA.vala + 2;
+
+const bajt = (v) => Math.max(0, Math.min(255, Math.round(v * 255)));
+const bajtV = (v) => Math.max(0, Math.min(255, Math.round(v * 127.5 + 127.5)));
+
+/** d = { brezat, valaL, valaR, bas, forca } → Uint8Array(242). */
+export function paketo(d, dalja = new Uint8Array(GJATESIA_E_PAKETES)) {
+  const { brezat: B, vala: V } = PAKETA;
+  for (let i = 0; i < B; i++) dalja[i] = bajt(d.brezat[i] || 0);
+  for (let i = 0; i < V; i++) {
+    dalja[B + i] = bajtV(d.valaL[i] || 0);
+    dalja[B + V + i] = bajtV(d.valaR[i] || 0);
+  }
+  dalja[B + 2 * V] = bajt(d.bas || 0);
+  dalja[B + 2 * V + 1] = bajt(d.forca || 0);
+  return dalja;
+}
+
+/** E kundërta; kthen false për çdo gjë që s'është paketë e saktë. */
+export function shpaketo(u8, d) {
+  if (!u8 || !(ArrayBuffer.isView(u8) || Array.isArray(u8)) || u8.length !== GJATESIA_E_PAKETES) return false;
+  const { brezat: B, vala: V } = PAKETA;
+  for (let i = 0; i < B; i++) d.brezat[i] = u8[i] / 255;
+  for (let i = 0; i < V; i++) {
+    d.valaL[i] = (u8[B + i] - 127.5) / 127.5;
+    d.valaR[i] = (u8[B + V + i] - 127.5) / 127.5;
+  }
+  d.bas = u8[B + 2 * V] / 255;
+  d.forca = u8[B + 2 * V + 1] / 255;
+  return true;
+}
+
+/** Të dhëna bosh (heshtje) për n breza dhe m pika vale. */
+export function teDhenaBosh(n = PAKETA.brezat, m = PAKETA.vala) {
+  return { brezat: new Float32Array(n), valaL: new Float32Array(m), valaR: new Float32Array(m), bas: 0, forca: 0 };
+}
+
+/** Heshtja ngadalë: brezat, basi dhe fortësia bien drejt zeros (kur s'vjen zë). */
+export function zbehTeDhenat(d, dt) {
+  const k = Math.exp(-Math.max(0, dt) * 6);
+  for (let i = 0; i < d.brezat.length; i++) d.brezat[i] *= k;
+  for (let i = 0; i < d.valaL.length; i++) { d.valaL[i] *= k; d.valaR[i] *= k; }
+  d.bas *= k;
+  d.forca *= k;
+  return d;
+}
+
+/** A ka ende diçka për t'u vizatuar (që figura të ndalet kur gjithçka ka rënë)? */
+export function kaLevizje(d, kapaket) {
+  if (d.forca > 0.004 || d.bas > 0.004) return true;
+  for (let i = 0; i < d.brezat.length; i++) if (d.brezat[i] > 0.004) return true;
+  if (kapaket) for (let i = 0; i < kapaket.length; i++) if (kapaket[i] > 0.004) return true;
+  return false;
+}
+
+// ── burimi i të dhënave nga motori ──────────────────────────────────────
+
+/**
+ * Nga motori i këngëve (`motori.lexoFiguren(b)`: kompjuteri dhe telefoni): n
+ * breza, m pika vale. `perditeso()` → false kur s'ka zë për të lexuar.
+ */
+export function burimiNgaMotori(motori, n = 64, m = 256) {
+  const d = teDhenaBosh(n, m);
+  const b = {};
+  let plani = null;
+  let celesi = '';
+  const basi = brezatDeri(150, n);
+  return {
+    d,
+    perditeso() {
+      if (!motori?.lexoFiguren(b)) return false;
+      const c = b.mostrimi + ':' + b.fft;
+      if (c !== celesi) { plani = planiIBrezave(n, b.mostrimi, b.fft); celesi = c; }
+      brezatNgaKoshat(b.koshat, plani, d.brezat);
+      valaEQendrueshme(b.L, b.R, m, d.valaL, d.valaR);
+      d.bas = mesatarja(d.brezat, 0, basi);
+      d.forca = fortesiaEVales(b.L);
+      return true;
+    },
+  };
+}

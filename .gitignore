@@ -1,0 +1,15 @@
+# Dokumentet personale të projektit NUK ngjiten te GitHub-i (si te Drive-i):
+# rrinë vetëm te kompjuteri dhe te kopja në E:.
+/CLAUDE.md
+/HISTORIA.md
+/MESIMET.md
+
+# Çfarë ndërtohet, nuk ruhet
+node_modules/
+iphone/.env
+iphone/build/
+iphone/Payload/
+kompjuteri/dist/
+kompjuteri/release/
+*.ipa
+xcodebuild.log

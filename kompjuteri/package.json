@@ -1,0 +1,71 @@
+{
+  "name": "muzika",
+  "version": "0.1.3",
+  "description": "Muzika",
+  "private": true,
+  "main": "electron.cjs",
+  "scripts": {
+    "build": "vite build",
+    "electron": "electron .",
+    "electron:dev": "vite build && electron .",
+    "prova-telefoni": "node tools/prova-telefoni.mjs",
+    "prova-perbashket": "node ../perbashket/prova/prova-perbashket.mjs && node ../perbashket/prova/prova-biblioteka.mjs && node ../perbashket/prova/prova-analiza.mjs && node ../perbashket/prova/prova-listat.mjs && node ../perbashket/prova/prova-emrat.mjs && node ../perbashket/prova/prova-prerja.mjs && node ../perbashket/prova/prova-video.mjs && node ../perbashket/prova/prova-figurat.mjs && node ../perbashket/prova/prova-kopertina.mjs && node ../perbashket/prova/prova-sinkronizimi.mjs && node ../perbashket/prova/prova-kerkimi.mjs",
+    "prova-radios": "node tools/prova-radios.mjs",
+    "prova-bibliotekes": "node tools/prova-bibliotekes.mjs",
+    "prova-motorit": "node tools/prova-motorit.mjs",
+    "dist": "vite build && node ../../libraria/node_modules/electron-builder/cli.js --win nsis"
+  },
+  "dependencies": {
+    "lucide-react": "1.37.0",
+    "react": "19.2.8",
+    "react-dom": "19.2.8"
+  },
+  "devDependencies": {
+    "@vitejs/plugin-react": "6.1.1",
+    "electron": "44.11.5",
+    "vite": "8.3.8"
+  },
+  "build": {
+    "appId": "al.muzika.kompjuteri",
+    "productName": "Muzika",
+    "directories": {
+      "output": "release"
+    },
+    "electronDist": "node_modules/electron/dist",
+    "files": [
+      "dist/**/*",
+      "*.cjs",
+      "build/ikona.ico",
+      "package.json",
+      "!node_modules/**/*"
+    ],
+    "extraResources": [
+      {
+        "from": "../perbashket",
+        "to": "perbashket",
+        "filter": [
+          "*.js",
+          "package.json"
+        ]
+      },
+      {
+        "from": "build/ikonat",
+        "to": "ikonat",
+        "filter": [
+          "*.ico"
+        ]
+      }
+    ],
+    "win": {
+      "target": "nsis",
+      "icon": "build/ikona.ico"
+    },
+    "nsis": {
+      "oneClick": false,
+      "perMachine": false,
+      "allowToChangeInstallationDirectory": true,
+      "shortcutName": "Muzika",
+      "artifactName": "Muzika-Setup-${version}.exe"
+    }
+  }
+}
