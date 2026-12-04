@@ -211,7 +211,7 @@ export default function Telefoni({ t, bib, ls, mbyll }) {
             <span><Drum size={13} />BPM-ja jote</span><span><Gauge size={13} />shpejtësia e këngës</span><span><Pencil size={13} />emrat («Ndrysho të dhënat»)</span><span><Radio size={13} />stacionet + dëgjimet e radios</span>
           </div>
           <p className="dlg-p">Kur e njëjta gjë ndryshon në të dyja anët, fiton kompjuteri (te listat: ajo e ndryshuar më vonë). Dëgjimet mblidhen.</p>
-          <p className="dlg-p zb">Secila mban të vetat: tema, ikona, figura, barazuesi. Telefoni sinkronizohet vetë kur hapet Muzika atje, në të njëjtin Wi-Fi.</p>
+          <p className="dlg-p zb">Secila mban të vetat: tema, ikona, figura, barazuesi. Sinkronizimi nis VETËM kur shtyp «Sinkronizo tani», këtu ose te iPhone-i (Muzika e hapur atje, në të njëjtin Wi-Fi).</p>
         </div>
       </div>
       <div className="tf-f">

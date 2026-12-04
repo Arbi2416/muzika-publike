@@ -2,8 +2,8 @@
 //
 // Kompjuteri është zotëria: mban një server HTTP të vogël te Wi-Fi-i i
 // shtëpisë (porta 47821, ose e para e lirë te PORTAT) VETËM kur një telefon
-// është i lidhur ose po lidhet. Telefoni vjen vetë (kur hapet Muzika, ose
-// «Sinkronizo tani»), dhe e drejton ai punën: ngarkon këngët e veta, merr
+// është i lidhur ose po lidhet. Telefoni vjen VETËM pas «Sinkronizo tani»
+// (këtu ose te iPhone-i; AB, 4 dhjetor), dhe e drejton ai punën: ngarkon këngët e veta, merr
 // ato të listave të zgjedhura, bashkon të dhënat (rregullat te
 // perbashket/sinkronizimi.js — këtu vetëm leximi dhe shkrimi).
 //
@@ -86,7 +86,9 @@ function krijoTelefonin({ db, biblioteka, njofto = () => {}, njoftoFaqen = () =>
   let server = null;
   let porta = null;
   let gabimServeri = '';
-  let kerko = false;          // «Sinkronizo tani» / zgjedhja e re: telefoni e sheh te /gjendja
+  // VETËM «Sinkronizo tani» (AB, 4 dhjetor: «vetëm kur shtyp sinkronizo tani»): as lidhja,
+  // as zgjedhja / drejtimi / këngët e reja s'e nisin. Telefoni e sheh te /gjendja.
+  let kerko = false;
   let ndal = false;
   let puna = null;            // ajo që thotë telefoni për punën (/puna)
   let pare = 0;               // kërkesa e fundit e pranuar
@@ -192,7 +194,7 @@ function krijoTelefonin({ db, biblioteka, njofto = () => {}, njoftoFaqen = () =>
         db.exec('COMMIT');
       } catch (err) { try { db.exec('ROLLBACK'); } catch { /* */ } throw err; }
       pare = Date.now();
-      kerko = true;
+      kerko = false;
       ndryshoi('lidhur');
       return pergjigju(res, 200, { ok: true, kompjuteri }, { celesi, shtegu, nonce });
     }
@@ -518,7 +520,6 @@ function krijoTelefonin({ db, biblioteka, njofto = () => {}, njoftoFaqen = () =>
   function vendosZgjedhjen(z) {
     zgjedhja = S.normalizoZgjedhjen(z);
     cil.ruaj('telefoniZgjedhja', zgjedhja);
-    kerko = true;
     ndryshoi();
     return gjendja();
   }
@@ -528,14 +529,11 @@ function krijoTelefonin({ db, biblioteka, njofto = () => {}, njoftoFaqen = () =>
     if (!ndryshe) return { ok: true };
     kengetPerTelefonin = l;
     cil.ruaj('telefoniKenget', l);
-    // Telefoni e sheh te /gjendja dhe sinkronizohet sërish (p.sh. lista mori këngë të reja).
-    if (telefoni()) kerko = true;
     return { ok: true };
   }
   function vendosDrejtimin(d) {
     drejtimi = S.normalizoDrejtimin(d);
     cil.ruaj('telefoniDrejtimi', drejtimi);
-    kerko = true;
     ndryshoi();
     return gjendja();
   }

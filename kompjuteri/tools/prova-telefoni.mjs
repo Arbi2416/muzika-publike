@@ -251,6 +251,12 @@ try {
   rresht('klikimi zgjedh «Për telefonin»', await prit('document.querySelector(\'.dlg.tf [data-zgjedhja="' + uuidPT + '"][aria-checked="true"]\')', 3000));
   await fli(1800);   // faqja ia dërgon këngët procesit kryesor pas 1,2 s
   rresht('zgjedhja ruhet te baza', JSON.stringify(JSON.parse(lexo("SELECT vlera FROM cilesimet WHERE celesi = 'telefoniZgjedhja'")[0]?.vlera || '{}').listat || []).includes(uuidPT));
+  // AB, 4 dhjetor: «vetëm kur shtyp sinkronizo tani» — as lidhja, as zgjedhja s'e nisin.
+  rresht('lidhja dhe zgjedhja s’e nisin sinkronizimin', (await tel.aKerkon()) === false);
+  const shtypi = await klik('.dlg.tf .tf-f button', 'Sinkronizo tani');
+  let pa = false;
+  for (let i = 0; i < 30 && shtypi && !pa; i++) { pa = (await tel.aKerkon()) === true; if (!pa) await fli(100); }
+  rresht('«Sinkronizo tani» te kompjuteri → iPhone-i e sheh', pa);
 
   // ── C. I PARI ──
   seksioni('C. SINKRONIZIMI I PARË');

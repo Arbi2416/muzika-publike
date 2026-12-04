@@ -471,7 +471,7 @@ export function krijoSinkronizimin({ db, fs, rrjeti, skano = async () => {}, rua
     return rez;
   }
 
-  /** A do kompjuteri një sinkronizim («Sinkronizo tani» atje, lista e re)? */
+  /** A shtypi AB-ja «Sinkronizo tani» te kompjuteri? (vetëm ai e nis — 4 dhjetor) */
   async function aKerkon() {
     if (duke || !lidhur()) return false;
     const u = await gjejKompjuterin().catch(() => null);

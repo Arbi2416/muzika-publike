@@ -3,9 +3,10 @@
 // me iPhone-in:
 // • Kamera e iPhone-it lexon kodin QR te kompjuteri → «muzika://lidhu?…» →
 //   Muzika hapet dhe pyet «Lidhu me kompjuterin?» (`lidhja`).
-// • Vetë (2a): kur Muzika hapet / kthehet nga sfondi dhe sinkronizimi i fundit
-//   është më i vjetër se 15 min, ose kur kompjuteri e kërkon («Sinkronizo tani»
-//   atje, një listë e re) — kontrollohet çdo 20 s sa Muzika është e hapur.
+// • VETËM «Sinkronizo tani» (AB, 4 dhjetor: «vetëm kur shtyp sinkronizo
+//   tani» — zëvendëson 2a): te Cilësimet › KOMPJUTERI, ose te kompjuteri
+//   (iPhone-i e sheh te /gjendja: kur Muzika hapet / kthehet, pastaj çdo 5 s
+//   sa është e hapur). As hapja, as lidhja, as një listë e re s'e nisin.
 // • Asgjë s'fshihet (AB, 3 dhjetor, «b»): «Hiqi / Mbaji» u hoq — këngët që
 //   solli kompjuteri mbeten edhe kur dalin nga listat.
 import { useCallback, useEffect, useRef, useState } from 'react';
@@ -16,8 +17,7 @@ import { fsITelefonit, uriE } from './skedaret';
 import { krijoSinkronizimin } from './sinkronizimiITelefonit';
 import { lexoAdresenELidhjes } from '../../perbashket/sinkronizimi.js';
 
-const VETE_PAS = 15 * 60 * 1000;
-const KONTROLLI = 20000;
+const KONTROLLI = 5000;
 
 export const madhesiaE = (b) => (b >= 1e9 ? (b / 1e9).toFixed(1).replace('.', ',') + ' GB' : Math.max(0, Math.round(b / 1e6)) + ' MB');
 
@@ -91,20 +91,18 @@ export function useSinkronizimi({ m, lt, mj, rifreskoStacionet }) {
     return r;
   }, [pas]);
 
-  // Vetë: kur Muzika hapet ose kthehet, dhe sa është e hapur (kompjuteri e kërkon).
+  // «Sinkronizo tani» te kompjuteri: iPhone-i pyet sa Muzika është e hapur.
   useEffect(() => {
     let gjalle = true;
     let koha = null;
-    const prove = async (hapet) => {
+    const prove = async () => {
       const x = s.current;
       if (!gjalle || !x.lidhur() || x.gjendja().duke || AppState.currentState !== 'active') return;
-      const g = x.gjendja();
-      if (hapet && Date.now() - (g.sinkronizuar || 0) > VETE_PAS) { await sinkronizo(); return; }
       if (await x.aKerkon().catch(() => false)) await sinkronizo();
     };
-    const nis = setTimeout(() => prove(true), 4000);   // pas skanimit të parë
-    koha = setInterval(() => prove(false), KONTROLLI);
-    const nen = AppState.addEventListener('change', (g) => { if (g === 'active') setTimeout(() => prove(true), 1500); });
+    const nis = setTimeout(prove, 4000);   // pas skanimit të parë
+    koha = setInterval(prove, KONTROLLI);
+    const nen = AppState.addEventListener('change', (g) => { if (g === 'active') setTimeout(prove, 1500); });
     return () => { gjalle = false; clearTimeout(nis); clearInterval(koha); nen.remove(); };
   }, [sinkronizo]);
 
@@ -122,8 +120,8 @@ export function useSinkronizimi({ m, lt, mj, rifreskoStacionet }) {
     const r = await s.current.lidhu(lidhja.url, 'iPhone');
     if (!r.ok) { setLidhja((l) => (l ? { ...l, duke: false, gabim: r.gabim } : l)); return; }
     setLidhja(null);
-    sinkronizo();
-  }, [lidhja, sinkronizo]);
+    setMesazhi('U lidh. Zgjidh këngët te kompjuteri, pastaj shtyp «Sinkronizo tani».');
+  }, [lidhja]);
 
   const harro = useCallback(() => {
     Alert.alert('Harroje kompjuterin?', 'Këngët që erdhën mbeten te iPhone-i. Për t’u lidhur sërish duhet kodi QR i kompjuterit.', [
