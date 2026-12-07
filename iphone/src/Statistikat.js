@@ -8,7 +8,7 @@ import { useEffect, useMemo, useState } from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { useTema } from './tema';
 import { meAlfa } from './pamja';
-import { Pllaka } from './Radio';
+import { KopertinaEKenges } from './Kopertina';
 import Ikona from './Ikona';
 import { kohaEGjithe, madhesia, numri } from './ndihmeset';
 import { PERIUDHAT, statistikat, dataShqip, BPM_NGA, BPM_HAPI, BPM_KOSHAT } from '../../perbashket/statistikat.js';
@@ -141,7 +141,7 @@ export default function Statistikat({ m, lt, periudha, setPeriudha, hapZevendesi
         {s.kenget.length ? s.kenget.map(({ kenga, n: sa }, i) => (
           <Pressable key={kenga.id} style={({ pressed }) => [st.kt, pressed && { opacity: 0.6 }]} onPress={() => luaj(i)} accessibilityLabel={kenga.titulli + ', ' + sa + ' herë. Prekja e luan.'}>
             <Text style={st.ktNr}>{i + 1}</Text>
-            <Pllaka emri={kenga.albumi || kenga.titulli} madh={34} rreze={7} />
+            <KopertinaEKenges k={kenga} emri={kenga.albumi || kenga.titulli} madh={34} rreze={7} />
             <View style={{ flex: 1, minWidth: 0 }}>
               <Text style={st.ktT} numberOfLines={1}>{kenga.titulli}</Text>
               <Text style={st.ktA} numberOfLines={1}>{kenga.autori}</Text>

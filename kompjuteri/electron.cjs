@@ -431,6 +431,8 @@ function pastroGjendjen(s) {
     figura: s.lloji === 'kenga' && s.video !== true && kaKanavace(s.figura) ? s.figura : '',
     // ... ose piktura (mokapi 21 B). «ime» vetëm kur procesi kryesor e ka; `pikturaV` e jep ai.
     ...pikturaPerMinin(s),
+    // Mokapi 32: kopertina e këngës, «<id>?v=<madhësia>-<ndryshuar>» (e vogla e merr me muzika://kenga/<id>/kopertina).
+    kopertina: s.lloji === 'kenga' && s.video !== true && typeof s.kopertina === 'string' && /^\d{1,12}\?v=\d{1,16}-\d{1,16}$/.test(s.kopertina) ? s.kopertina : '',
   };
 }
 

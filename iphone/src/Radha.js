@@ -6,8 +6,8 @@ import { FlatList, Pressable, StyleSheet, Text, View } from 'react-native';
 import { useTema } from './tema';
 import Flete from './Flete';
 import Ikona from './Ikona';
-import { Pllaka } from './Radio';
-import { emriIPllakes, nenIKenges, koha, sa1 } from './ndihmeset';
+import { KopertinaEKenges } from './Kopertina';
+import { nenIKenges, koha, sa1 } from './ndihmeset';
 
 export default function Radha({ hapur, mbyll, m }) {
   const { n } = useTema();
@@ -18,7 +18,7 @@ export default function Radha({ hapur, mbyll, m }) {
 
   const rreshti = (k, i, eTanishme) => (
     <Pressable style={st.rr} onPress={() => { if (!eTanishme) m.luajNgaRadha(i); }}>
-      <Pllaka emri={emriIPllakes(k)} madh={40} rreze={8} />
+      <KopertinaEKenges k={k} madh={40} rreze={8} />
       <View style={{ flex: 1, minWidth: 0 }}>
         <Text style={[st.titulli, eTanishme && { color: n.gold2 }]} numberOfLines={1}>{k.titulli || 'Pa titull'}</Text>
         <Text style={st.nen} numberOfLines={1}>{nenIKenges(k)}</Text>

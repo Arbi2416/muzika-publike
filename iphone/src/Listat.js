@@ -10,7 +10,8 @@
 import { useMemo, useState } from 'react';
 import { ActionSheetIOS, Alert, Platform, Pressable, ScrollView, StyleSheet, Switch, Text, TextInput, View } from 'react-native';
 import { useTema } from './tema';
-import { meAlfa, pllaka } from './pamja';
+import { meAlfa } from './pamja';
+import { KopertinaEKenges } from './Kopertina';
 import Ikona from './Ikona';
 import Flete from './Flete';
 import { kohaEGjithe, numri, sa1, KRAHASUESI } from './ndihmeset';
@@ -58,7 +59,10 @@ export function listaMeKenge(id, { lt, kenget, sipasId }) {
 }
 
 // ── ikona / mozaiku ──────────────────────────────────────────────────────
-/** Kopertinat e katër albumeve të para (ngjyrat e Muzikës, si te autorët). */
+/**
+ * Kopertinat e katër albumeve të para: fotoja e skedarit të këngës së parë të
+ * albumit (mokapi 32), pa të ngjyra e Muzikës (si te autorët).
+ */
 export function Mozaiku({ kenget, madh = 44 }) {
   const { n } = useTema();
   const emrat = [];
@@ -68,7 +72,7 @@ export function Mozaiku({ kenget, madh = 44 }) {
     const c = e.trim().toLocaleLowerCase();
     if (pare.has(c)) continue;
     pare.add(c);
-    emrat.push(e);
+    emrat.push({ e, k });
     if (emrat.length === 4) break;
   }
   const rreze = Math.round(madh * 0.23);
@@ -82,7 +86,7 @@ export function Mozaiku({ kenget, madh = 44 }) {
   while (emrat.length < 4) emrat.push(emrat[emrat.length % Math.max(1, emrat.length)]);
   return (
     <View style={{ width: madh, height: madh, borderRadius: rreze, overflow: 'hidden', flexDirection: 'row', flexWrap: 'wrap' }}>
-      {emrat.map((e, i) => <View key={i} style={[{ width: madh / 2, height: madh / 2 }, pllaka(e)]} />)}
+      {emrat.map(({ e, k }, i) => <KopertinaEKenges key={i} k={k} emri={e} madh={madh / 2} rreze={0} bosh />)}
     </View>
   );
 }
@@ -198,8 +202,9 @@ export function KokaEListes({ x, kthehu, riemerto, ndryshoRregullat, menyja, ndr
         : (
           <View style={st.veprimet}>
             {/* Mokapi 28 A (AB, 3 dhjetor: «edhe te listat po»): vetëm simbole. */}
-            <Pressable style={[st.rrLuaj, !kenget.length && { opacity: 0.4 }]} onPress={luaj} disabled={!kenget.length} hitSlop={4} accessibilityRole="button" accessibilityLabel="Luaje listën">
-              <Ikona emri="luaj" madh={17} ngjyra={n.dark} style={{ marginLeft: 2 }} />
+            {/* Mokapi 32 (AB, 7 dhjetor): ▶ si ⤨, pa të verdhë. */}
+            <Pressable style={[st.rrPerzie, !kenget.length && { opacity: 0.4 }]} onPress={luaj} disabled={!kenget.length} hitSlop={4} accessibilityRole="button" accessibilityLabel="Luaje listën">
+              <Ikona emri="luaj" madh={17} ngjyra={n.gold2} style={{ marginLeft: 2 }} />
             </Pressable>
             <Pressable style={[st.rrPerzie, !kenget.length && { opacity: 0.4 }]} onPress={perzier} disabled={!kenget.length} hitSlop={4} accessibilityRole="button" accessibilityLabel="Përzieje listën">
               <Ikona emri="perzie" madh={17} ngjyra={n.gold2} />
@@ -496,7 +501,6 @@ const stilet = (n) => StyleSheet.create({
   luajTx: { color: n.dark, fontSize: 14, fontWeight: '700' },
   pil: { height: 36, paddingHorizontal: 13, borderRadius: 18, borderWidth: 1, borderColor: n.line, backgroundColor: n.panel, flexDirection: 'row', alignItems: 'center', gap: 7 },
   pilTx: { color: n.gold2, fontSize: 14, fontWeight: '600' },
-  rrLuaj: { width: 36, height: 36, borderRadius: 18, backgroundColor: n.gold, alignItems: 'center', justifyContent: 'center' },
   rrPerzie: { width: 36, height: 36, borderRadius: 18, borderWidth: 1, borderColor: n.line, backgroundColor: n.panel, alignItems: 'center', justifyContent: 'center' },
   fus: { flexDirection: 'row', alignItems: 'center', gap: 10, minHeight: 46, paddingHorizontal: 14, borderRadius: 12, borderWidth: 1, borderColor: n.line, backgroundColor: n.panel2 },
   fusE: { width: 52, color: n.muted, fontSize: 13 },

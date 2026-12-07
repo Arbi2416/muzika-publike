@@ -7,7 +7,7 @@
 import { useEffect, useMemo, useState } from 'react';
 import { Headphones, History, Music, Radio as RadioIkona, TriangleAlert } from 'lucide-react';
 import { PERIUDHAT, statistikat, intervaliIPeriudhes, dataShqip, BPM_NGA, BPM_HAPI, BPM_KOSHAT } from '../../perbashket/statistikat.js';
-import { IkonaEStacionit } from './Radio.jsx';
+import { KopertinaEKenges } from './SirtariIKenges.jsx';
 import { kohaEGjithe, numri } from './Tabela.jsx';
 
 const ura = typeof window !== 'undefined' ? window.muzika : undefined;
@@ -118,7 +118,7 @@ export default function Statistikat({ bib, m, periudha, setPeriudha, hapZevendes
             <button type="button" className="kt" key={kenga.id} onDoubleClick={() => m.luajListen(s.kenget.map((x) => x.kenga.id), i, { burimi: { lloji: 'statistikat', emri: 'Më të dëgjuarat' } })}
               title="Dy klikime e luan">
               <span className="nr zb">{i + 1}</span>
-              <IkonaEStacionit st={{ emri: kenga.albumi || kenga.titulli }} klasa="r" />
+              <KopertinaEKenges k={kenga} emri={kenga.albumi || kenga.titulli} klasa="r" />
               <span className="tx"><b>{kenga.titulli}</b><span>{kenga.autori}</span></span>
               <em>{numri(n)}×</em>
             </button>

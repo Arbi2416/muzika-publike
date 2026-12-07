@@ -22,7 +22,6 @@ import {
   FIGURAT, GJATESIA_E_PAKETES, PAKETA, burimiNgaMotori, figuraTjeter, kaLevizje, paketo, shpaketo, teDhenaBosh, zbehTeDhenat,
 } from '../../perbashket/figurat.js';
 import { emriIPiktures, pikturaTjeter, svgEPiktures } from '../../perbashket/pikturat.js';
-import { inicialetEStacionit, ngjyraEStacionit } from '../../perbashket/stacionet.js';
 import { rreshtiNeCast } from '../../perbashket/lrc.js';
 import { bpmEKenges, shkruajBPM } from '../../perbashket/bpm.js';
 import { krijoVizatuesin, lexoNgjyrat } from './vizatimiIFigurave.js';
@@ -115,14 +114,16 @@ export function Figura({ figura, burimi, luan, dukshme = true, onClick, disk = n
 
 /**
  * «Katrori» (AB, 2 dhjetor): kopertina me ngjyrë dhe inicialet, si katrori i
- * «Tani po luan» — e para te radha e figurave. Pa kanavacë, pa zë.
+ * «Tani po luan» — e para te radha e figurave. Pa kanavacë, pa zë. Mokapi 32:
+ * kënga me foto në skedar → fotoja.
  */
 export function Katrori({ k, onClick, klasa = '' }) {
   const emri = k?.albumi || k?.autori || k?.titulli || 'Muzika';
   return (
-    <div className={'fg-katrori ' + klasa} data-figura="katrori" onClick={onClick}
+    <div className={'fg-katrori ' + klasa} data-figura="katrori" onClick={onClick} aria-label="Figura: Katrori"
       title={onClick ? 'Katrori · kliko për figurën tjetër' : undefined}>
-      <div className="st-ik fg-kat" style={{ background: ngjyraEStacionit(emri) }} aria-label="Figura: Katrori">{inicialetEStacionit(emri)}</div>
+      {/* Mokapi 32: fotoja e skedarit, kur ka; përndryshe ngjyra me inicialet. */}
+      <KopertinaEKenges k={k} emri={emri} klasa="fg-kat" />
     </div>
   );
 }

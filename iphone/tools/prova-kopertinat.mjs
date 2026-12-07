@@ -97,6 +97,30 @@ function mjedisi() {
   pohim('skedari që s’përgjigjet: null pas pritjes', (await kop({ id: 9, shtegu: 'ngec.mp3', madhesia: 10 })) === null && Date.now() - t < 1000);
 }
 
+{
+  // Mokapi 32: «pa kopertinë» mbahet mend edhe te kesh-i (pas rinisjes s'lexohet sërish).
+  const m = mjedisi();
+  const pa = new Set();
+  m.k.shenjoPa = (c) => pa.add(c);
+  m.k.eshtePa = (c) => pa.has(c);
+  const b = N.mp3({});
+  m.skedaret.set('pa.mp3', b);
+  const k = { id: 21, shtegu: 'pa.mp3', madhesia: b.length };
+  await krijoKopertinat({ hap: m.hap, kesh: m.k })(k);
+  pohim('pa kopertinë → shënohet te kesh-i', pa.has(celesiIKopertines(k)));
+  const kop2 = krijoKopertinat({ hap: m.hap, kesh: m.k });   // «rinisja»
+  pohim('pas rinisjes: null pa e hapur skedarin', (await kop2(k)) === null && m.hapjet.length === 1);
+  // `pritja: 0` = pret sa të mbarojë leximi (listat).
+  let lesho;
+  const ngadale = krijoKopertinat({
+    hap: () => new Promise((ok) => { lesho = () => ok({ lexo: async (p, n) => meKopertine(jpeg(500, 3)).subarray(p, p + n), mbyll: async () => {} }); }),
+    kesh: { gjej: () => null, shkruaj: async (e) => 'file:///c/' + e, fshiTeVjetrat: () => {} }, pritja: 20,
+  });
+  const p = ngadale({ id: 22, shtegu: 'n.mp3', madhesia: meKopertine(jpeg(500, 3)).length }, { pritja: 0 });
+  setTimeout(() => lesho(), 80);
+  pohim('pritja 0: pret leximin edhe pas afatit të zakonshëm', ((await p) || '').startsWith('file:///c/kop-22-'));
+}
+
 if (!ankesa.length) console.log('prova e kopertinave të telefonit: në rregull — ' + prova + ' pohime');
 else {
   console.log('prova e kopertinave të telefonit: ' + ankesa.length + ' ankesa nga ' + prova);

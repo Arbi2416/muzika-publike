@@ -2,12 +2,15 @@
 // Albumet · Autorët · Statistikat si cipa (3e, mokapi 24), «Luaji të gjitha»,
 // «Përzieji», renditja. Lista e hapur zë vendin e cipave («‹ Listat»), si
 // albumi/autori; listat e mia renditen me ↑ ↓ dhe ⊖ («Ndrysho radhën»).
-// Rreshti: pllaka me inicialet e albumit, titulli, autori · albumi, vala kur
-// luan, ylli blu, kohëzgjatja — asgjë tjetër (AB, 23 nën); 3c: cipi jeshil i
-// shpejtësisë para autorit, kur kënga e mban mend të vetën. 3d (mokapi 20):
-// cipi i kuq «si 128» te këngët «vetëm në letër», dhe kur renditja është
-// «BPM» / «Cilësia», vlera e saj del në vend të kohëzgjatjes. Një prekje e nis;
-// shtypja e gjatë hap menynë. Herën e parë: «Këngët e tua jetojnë te Files».
+// Rreshti: kopertina e skedarit (mokapi 32), pa të pllaka me inicialet e
+// albumit, titulli, autori · albumi, vala kur luan, ylli blu, kohëzgjatja —
+// asgjë tjetër (AB, 23 nën); 3c: cipi jeshil i shpejtësisë para autorit, kur
+// kënga e mban mend të vetën. 3d (mokapi 20): kur renditja është «BPM» /
+// «Cilësia», vlera e saj del në vend të kohëzgjatjes; cipi i kuq «si 128» u
+// hoq nga rreshtat (AB, 7 dhjetor: «lëre të dalë vetëm kur shtyp i»). Mokapi
+// 32: ▶ si ⤨ (pa të verdhë), «+» (Shto nga Files) në fund të rreshtit të tyre.
+// Një prekje e nis; shtypja e gjatë hap menynë. Herën e parë: «Këngët e tua
+// jetojnë te Files».
 import { memo, useCallback, useEffect, useMemo, useState } from 'react';
 import { ActionSheetIOS, ActivityIndicator, FlatList, Platform, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -15,10 +18,11 @@ import { useTema } from './tema';
 import Ikona from './Ikona';
 import { Pllaka } from './Radio';
 import Flete from './Flete';
-import { CipiIShpejtesise, CipiIKuq } from './Shpejtesia';
+import { CipiIShpejtesise } from './Shpejtesia';
+import { KopertinaEKenges, KopertinaEGrupit } from './Kopertina';
 import { etiketaEShpejtesise, lexoShpejtesineEKenges } from '../../perbashket/shpejtesia.js';
 import {
-  RENDITJET, filtroKenget, grupoAlbumet, grupoAutoret, emriIPllakes, nenIKenges, koha, kohaEGjithe, numri, sa1, vleraERenditjes, cipiICilesise,
+  RENDITJET, filtroKenget, grupoAlbumet, grupoAutoret, nenIKenges, koha, kohaEGjithe, numri, sa1, vleraERenditjes,
 } from './ndihmeset';
 import {
   FaqjaEListave, KokaEListes, DritarjaERregullave, listatGati, listaMeKenge, zgjidh, pyetEmrin, pyetFshirjen,
@@ -33,16 +37,14 @@ const LARTESIA = 62;
 
 export const RreshtiIKenges = memo(function RreshtiIKenges({ k, kjo, luan, onPress, onLongPress, st, n, nr, vlera }) {
   const shp = k.shpejtesia ? lexoShpejtesineEKenges(k.shpejtesia) : null;
-  const keq = cipiICilesise(k);
   return (
     <Pressable style={({ pressed }) => [st.rr, pressed && { backgroundColor: n.panel }]} onPress={onPress} onLongPress={onLongPress} delayLongPress={380}
       accessibilityLabel={k.titulli + ', ' + nenIKenges(k)} accessibilityHint="Prekje e gjatë: menyja">
-      {nr ? <Text style={st.nr}>{nr}</Text> : <Pllaka emri={emriIPllakes(k)} madh={46} rreze={9} />}
+      {nr ? <Text style={st.nr}>{nr}</Text> : <KopertinaEKenges k={k} madh={46} rreze={9} />}
       <View style={st.tx}>
         <Text style={[st.titulli, kjo && { color: n.gold2 }]} numberOfLines={1}>{k.titulli || 'Pa titull'}</Text>
-        {shp || keq ? (
+        {shp ? (
           <View style={st.nenR}>
-            {!!keq && <CipiIKuq tekst={keq} />}
             {!!shp && <CipiIShpejtesise tekst={etiketaEShpejtesise(shp, ' · ') || '1×'} />}
             <Text style={[st.nen, { marginTop: 0, flexShrink: 1 }]} numberOfLines={1}>{nenIKenges(k)}</Text>
           </View>
@@ -61,7 +63,7 @@ function RreshtiINdryshimit({ k, i, sa, hiq, leviz, st, n }) {
   return (
     <View style={st.rr} accessibilityLabel={k.titulli + ', ' + (i + 1) + ' nga ' + sa}>
       <Pressable onPress={hiq} hitSlop={8} accessibilityLabel={'Hiqe «' + k.titulli + '» nga lista'}><Ikona emri="hiq" madh={22} ngjyra={n.kuq} /></Pressable>
-      <Pllaka emri={emriIPllakes(k)} madh={40} rreze={8} />
+      <KopertinaEKenges k={k} madh={40} rreze={8} />
       <View style={st.tx}>
         <Text style={st.titulli} numberOfLines={1}>{k.titulli || 'Pa titull'}</Text>
         <Text style={st.nen} numberOfLines={1}>{nenIKenges(k)}</Text>
@@ -200,8 +202,8 @@ export default function Kenget({ m, lt, mj, filtri, segmenti, setSegmenti, rendi
 
   const veprimet = (
     <View style={st.veprimet}>
-      <Pressable style={st.luaj} onPress={() => luajTeGjitha(false)} hitSlop={4} accessibilityRole="button" accessibilityLabel="Luaji të gjitha">
-        <Ikona emri="luaj" madh={17} ngjyra={n.dark} style={{ marginLeft: 2 }} />
+      <Pressable style={st.perzie} onPress={() => luajTeGjitha(false)} hitSlop={4} accessibilityRole="button" accessibilityLabel="Luaji të gjitha">
+        <Ikona emri="luaj" madh={17} ngjyra={n.gold2} style={{ marginLeft: 2 }} />
       </Pressable>
       <Pressable style={st.perzie} onPress={() => luajTeGjitha(true)} hitSlop={4} accessibilityRole="button" accessibilityLabel="Përzieji">
         <Ikona emri="perzie" madh={17} ngjyra={n.gold2} />
@@ -212,6 +214,11 @@ export default function Kenget({ m, lt, mj, filtri, segmenti, setSegmenti, rendi
           onPress={zgjidhRenditjen}>
           <Ikona emri={rend[0] === 'bpm' ? 'ritmi' : 'renditja'} madh={14} ngjyra={rend[0] === 'bpm' || rend[0] === 'cilesia' ? n.gold2 : n.muted} />
           <Text style={[st.renditTx, (rend[0] === 'bpm' || rend[0] === 'cilesia') && { color: n.gold2 }]}>{rend[1]}</Text>
+        </Pressable>
+      )}
+      {!hapur && segmenti === 'kenget' && (
+        <Pressable style={st.perzie} onPress={m.shtoKenge} hitSlop={4} accessibilityRole="button" accessibilityLabel="Shto nga Files">
+          <Ikona emri="plus" madh={17} ngjyra={n.gold2} />
         </Pressable>
       )}
     </View>
@@ -230,7 +237,9 @@ export default function Kenget({ m, lt, mj, filtri, segmenti, setSegmenti, rendi
             <Text style={st.mbrapaTx}>{hapur.lloji === 'albumi' ? 'Albumet' : 'Autorët'}</Text>
           </Pressable>
           <View style={st.grupiRr}>
-            <Pllaka emri={hapur.emri} madh={64} rreze={12} />
+            {hapur.lloji === 'albumi'
+              ? <KopertinaEGrupit kenget={grupi?.kenget} emri={hapur.emri} madh={64} rreze={12} />
+              : <Pllaka emri={hapur.emri} madh={64} rreze={12} />}
             <View style={{ flex: 1, minWidth: 0 }}>
               <Text style={st.grupiEmri} numberOfLines={2}>{hapur.emri}</Text>
               <Text style={st.nen} numberOfLines={1}>
@@ -268,12 +277,6 @@ export default function Kenget({ m, lt, mj, filtri, segmenti, setSegmenti, rendi
   );
   const fundi = (
     <View style={{ minHeight: poshte + insets.bottom, alignItems: 'center' }}>
-      {!hapur && segmenti === 'kenget' && (
-        <Pressable style={st.paLexuar} onPress={m.shtoKenge} accessibilityLabel="Shto nga Files">
-          <Ikona emri="plus" madh={14} ngjyra={n.gold2} />
-          <Text style={[st.paLexuarTx, { color: n.gold2 }]}>Shto nga Files…</Text>
-        </Pressable>
-      )}
       {!hapur && bib.paLexuar.length > 0 && (
         <Pressable style={st.paLexuar} onPress={() => setPaLexuarHapur(true)}>
           <Ikona emri="info" madh={14} ngjyra={n.muted} />
@@ -304,7 +307,9 @@ export default function Kenget({ m, lt, mj, filtri, segmenti, setSegmenti, rendi
           ListFooterComponent={fundi}
           renderItem={({ item: g }) => (
             <Pressable style={({ pressed }) => [st.rr, pressed && { backgroundColor: n.panel }]} onPress={() => setHapur({ lloji: segmenti === 'albumet' ? 'albumi' : 'autori', emri: g.emri })}>
-              <Pllaka emri={g.emri} madh={46} rreze={segmenti === 'autoret' ? 23 : 9} />
+              {segmenti === 'albumet'
+                ? <KopertinaEGrupit kenget={g.kenget} emri={g.emri} madh={46} rreze={9} />
+                : <Pllaka emri={g.emri} madh={46} rreze={23} />}
               <View style={st.tx}>
                 <Text style={st.titulli} numberOfLines={1}>{g.emri}</Text>
                 <Text style={st.nen} numberOfLines={1}>
@@ -403,7 +408,6 @@ const stilet = (n) => StyleSheet.create({
   cipNr: { color: n.muted, fontSize: 12 },
   veprimet: { flexDirection: 'row', alignItems: 'center', gap: 10, paddingHorizontal: 16, paddingBottom: 8 },
   // Mokapi 28 A (AB, 3 dhjetor): vetëm simbole, rrathë 36 (prekja me hitSlop = 44).
-  luaj: { width: 36, height: 36, borderRadius: 18, backgroundColor: n.gold, alignItems: 'center', justifyContent: 'center' },
   perzie: { width: 36, height: 36, borderRadius: 18, borderWidth: 1, borderColor: n.line, backgroundColor: n.panel, alignItems: 'center', justifyContent: 'center' },
   rendit: { flexDirection: 'row', alignItems: 'center', gap: 5, height: 36 },
   renditTx: { color: n.muted, fontSize: 13 },

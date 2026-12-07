@@ -31,6 +31,7 @@ import Radio from './Radio.jsx';
 import Muzika, { SEGMENTET } from './Muzika.jsx';
 import Ruajturat from './Ruajturat.jsx';
 import SirtariIKenges from './SirtariIKenges.jsx';
+import { celesiIKopertines } from './Kopertina.jsx';
 import Tingulli from './Tingulli.jsx';
 import Shpejtesia from './Shpejtesia.jsx';
 import { etiketaEShpejtesise } from '../../perbashket/shpejtesia.js';
@@ -369,6 +370,7 @@ export default function App() {
         sek, kohezgjatja: (k?.kohezgjatja || 0) / 1000, nisur: m.lojtja.luan && !m.lojtja.pret ? Date.now() - (sek * 1000) / tempo : 0,
         tempo, shp: etiketaEShpejtesise(m.shpAktuale),
         kaYll: !!k, ruajtur: !!k?.ylli, zeri, heshtur, stacioni: null, kenga: '',
+        kopertina: celesiIKopertines(k),   // mokapi 32: «<id>?v=…», e vogla e merr me muzika://
         figura: figurat.mini && !figurat.ndalur && kaKanavace(figurat.figura) ? figurat.figura : '',
         piktura: figurat.mini && figurat.ndalur ? figurat.piktura : '',
       });

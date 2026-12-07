@@ -7,9 +7,10 @@ import { ndajKengen } from '../../perbashket/kenget.js';
 import { useTema } from './tema';
 import Ikona from './Ikona';
 import { Pllaka } from './Radio';
+import { KopertinaEKenges } from './Kopertina';
 import { usePozicioni } from './useMuzika';
 import { useKerkimiIShpejte } from './useKerkimiIShpejte';
-import { emriIPllakes, autoriIKenges } from './ndihmeset';
+import { autoriIKenges } from './ndihmeset';
 import { CipiIShpejtesise } from './Shpejtesia';
 import { etiketaEShpejtesise } from '../../perbashket/shpejtesia.js';
 
@@ -92,7 +93,7 @@ export function MiniKenga({ m, hap, teRadio }) {
       <View style={[stK.vija, { backgroundColor: n.line }]} pointerEvents="none">
         <View style={{ width: (pj * 100) + '%', height: '100%', backgroundColor: n.gold2 }} />
       </View>
-      <Pllaka emri={emriIPllakes(k)} madh={44} rreze={8} />
+      <KopertinaEKenges k={k} madh={44} rreze={8} />
       <View style={st.tx}>
         <Text style={st.titulli} numberOfLines={1}>{k.titulli || 'Pa titull'}</Text>
         {shp && !m.gabim ? (

@@ -114,8 +114,17 @@ shkruaj('Albumi A/01 Agimi.wav', n.wav({ n: S * 4, sinjali: n.sinus(440, 0.3), i
 const DITA = shkruaj('Albumi A/02 Dita.wav', n.wav({ n: S * 4, nga: S * 4, sinjali: n.sinus(440, 0.3), info: { INAM: 'Dita', IART: 'Grupi i Provës', IPRD: 'Albumi A', ITRK: '2' } }));
 shkruaj('Albumi A/02 Dita.lrc', '[ti:Dita]\n[00:00.50]Rreshti i parë\n[00:01.20]Rreshti i dytë\n[00:02.00]Rreshti i tretë\n[00:03.00]Rreshti i fundit\n');
 shkruaj('Tjetër/Mbrëmja.flac', n.flac({ n: n.BLLOKU_FLAC * 65, sinjali: n.sinus(330, 0.3), komente: ['TITLE=Mbrëmja', 'ARTIST=Zëri Tjetër', 'ALBUM=Netët'] }));
+// Mokapi 32: «Heshtja» ka kopertinë (APIC me një PNG 1×1 të vërtetë).
+const PNG_1 = Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg==', 'base64');
+const meAPIC = (tag, fig) => {
+  const trupi = Buffer.concat([Buffer.from([0]), Buffer.from('image/png', 'latin1'), Buffer.from([0]), Buffer.from([3, 0]), fig]);
+  const kuadri = Buffer.concat([Buffer.from('APIC', 'latin1'), Buffer.from([trupi.length >>> 24, (trupi.length >>> 16) & 255, (trupi.length >>> 8) & 255, trupi.length & 255, 0, 0]), trupi]);
+  const brenda = Buffer.concat([kuadri, Buffer.from(tag.subarray(10))]);
+  const n7 = brenda.length;
+  return new Uint8Array(Buffer.concat([Buffer.from(tag.subarray(0, 6)), Buffer.from([(n7 >> 21) & 127, (n7 >> 14) & 127, (n7 >> 7) & 127, n7 & 127]), brenda]));
+};
 shkruaj('Tjetër/Heshtja.mp3', (() => {
-  const tag = n.id3v2({ ver: 3, fusha: [['TIT2', 'Heshtja'], ['TPE1', 'Zëri Tjetër'], ['TALB', 'Netët']] });
+  const tag = meAPIC(n.id3v2({ ver: 3, fusha: [['TIT2', 'Heshtja'], ['TPE1', 'Zëri Tjetër'], ['TALB', 'Netët']] }), PNG_1);
   const zeri = n.mp3({ korniza: 200 });
   const b = new Uint8Array(tag.length + zeri.length); b.set(tag); b.set(zeri, tag.length); return b;
 })());
@@ -236,6 +245,14 @@ try {
   rresht('etiketat WAV (LIST INFO), FLAC, MP3 (ID3v2), emri si titull', pritur.every((p, i) => (rreshtat[i] || '').startsWith(p)), rreshtat.join(' / '));
   rresht('MP3: format dhe kbps', /^MP3 · \d+$/.test((rreshtat[2] || '').split('|')[4] || ''), (rreshtat[2] || '').split('|')[4]);
   rresht('te baza: 5 këngë, 1 e palexuar', lexo('SELECT COUNT(*) n FROM kenget')[0].n === 5 && lexo('SELECT COUNT(*) n FROM pa_lexuar')[0].n === 1);
+  // Mokapi 32: kopertina nga vetë skedari, me muzika://kenga/<id>/kopertina.
+  const idKop = (t) => lexo('SELECT id FROM kenget WHERE titulli = ?', t)[0]?.id;
+  const kopE = (u) => c.eval('fetch(' + JSON.stringify(u) + ').then(function(r){return r.arrayBuffer().then(function(b){return r.status+"|"+(r.headers.get("content-type")||"")+"|"+b.byteLength})},function(e){return "gabim "+e})');
+  const kH = await kopE('muzika://kenga/' + idKop('Heshtja') + '/kopertina?v=1');
+  rresht('kopertina: «Heshtja» (APIC) → PNG-ja e skedarit', kH === '200|image/png|' + PNG_1.length, kH);
+  const kA = await kopE('muzika://kenga/' + idKop('Agimi') + '/kopertina');
+  const kX = await kopE('muzika://kenga/99999/kopertina');
+  rresht('kopertina: pa foto (WAV) dhe id që s’ekziston → 404', kA.startsWith('404|') && kX.startsWith('404|'), kA + ' · ' + kX);
   rresht('`.lrc` nuk është këngë', !lexo("SELECT 1 FROM kenget WHERE shtegu LIKE '%.lrc'").length);
   rresht('segmentet me numrat', (await c.eval('Array.prototype.map.call(document.querySelectorAll(".seg button"),function(b){return b.textContent}).join(" ")')) === 'Këngët5 Listat3 Autorët3 Dosjet1 Statistikat');
   await klik('.seg button', { teksti: 'Dosjet' });
@@ -320,8 +337,18 @@ try {
   await esc();
   // ⏮ ⏭ të mbajtur (3 dhjetor): kërkim i shpejtë, kënga s'ndërrohet.
   const mbaj = async (sel, ms, cdp = c) => {
-    const r = await vendi(cdp, sel);
+    let r = await vendi(cdp, sel);
     await miu(cdp, 'mouseMoved', r.x, r.y, { button: 'none' }); await fli(40);
+    // Te «Tani po luan» kontrollet ngjiten me animacion kur del hover-i (`.mbi`):
+    // vendi matet sërish derisa butoni të ndalet (përndryshe shtypja bie te boshllëku
+    // i `.mini-ctrl` dhe nis tërheqjen e dritares — 7 dhjetor).
+    for (let i = 0; i < 12; i++) {
+      await fli(60);
+      const r2 = await vendi(cdp, sel);
+      if (Math.abs(r2.x - r.x) < 0.5 && Math.abs(r2.y - r.y) < 0.5) break;
+      r = r2;
+      await miu(cdp, 'mouseMoved', r.x, r.y, { button: 'none' });
+    }
     await miu(cdp, 'mousePressed', r.x, r.y, { clickCount: 1 }); await fli(ms);
     await miu(cdp, 'mouseReleased', r.x, r.y, { clickCount: 1 });
   };

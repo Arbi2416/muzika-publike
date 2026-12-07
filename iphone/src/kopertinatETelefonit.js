@@ -36,6 +36,12 @@ const kesh = {
     await f.write(bajtet);
     return f.uri;
   },
+  // «Kjo këngë s'ka kopertinë»: skedar bosh «kop-<id>-<madhësia>.pa».
+  eshtePa(celesi) { return new File(dosjaEKeshit(), celesi + '.pa').exists; },
+  shenjoPa(celesi) {
+    const f = new File(dosjaEKeshit(), celesi + '.pa');
+    if (!f.exists) f.create();
+  },
   fshiTeVjetrat(prefiksi, ruaje) {
     for (const x of dosjaEKeshit().list()) {
       if (x instanceof File && x.name.startsWith(prefiksi) && !x.name.startsWith(ruaje + '.')) {

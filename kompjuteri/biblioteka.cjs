@@ -39,6 +39,7 @@ const { shkruajEtiketat, mundTeShkruhet } = require('../perbashket/shkruesi.js')
 const { emriISkedarit } = require('../perbashket/emrat.js');
 const { prijeSkedarin, mundTePritet } = require('../perbashket/prerja.js');
 const { zhvendosLRC } = require('../perbashket/lrc.js');
+const { lexoKopertinen } = require('../perbashket/kopertina.js');
 
 const LLOJET = { mp3: 'audio/mpeg', m4a: 'audio/mp4', aac: 'audio/aac', flac: 'audio/flac', ogg: 'audio/ogg', oga: 'audio/ogg', opus: 'audio/ogg', wav: 'audio/wav' };
 const TE_NJOHURA = new Set([...ZGJERIMET_E_LUAJTSHME, ...Object.keys(ZGJERIMET_E_PALUAJTSHME)]);
@@ -435,12 +436,12 @@ function krijoBiblioteken({ db, njofto = () => {} }) {
 
   // ── ajo që sheh faqja ───────────────────────────────────────────────────
   const KOLONAT_E_LISTES = `id, dosja, shtegu, madhesia, titulli, autori, albumi, nr, viti, kohezgjatja, kbps, formati, ngaEmri, ylli, degjime, degjuarFundit, shtuar, shpejtesia,
-    mostrat, kanalet, analizaV, analizaGabim, lufs, maja, blloqe, bpm, bpmSiguria, cilesia, prerja, lart, arsyejaCilesise, bpmIme, bpmBurimi, emratIme, emratPara`;
+    mostrat, kanalet, analizaV, analizaGabim, lufs, maja, blloqe, bpm, bpmSiguria, cilesia, prerja, lart, arsyejaCilesise, bpmIme, bpmBurimi, emratIme, emratPara, ndryshuar`;
   const perFaqen = (k, d) => ({
     id: k.id, dosja: k.dosja, rel: path.relative(d.shtegu, k.shtegu), titulli: k.titulli, autori: k.autori, albumi: k.albumi,
     nr: k.nr, viti: k.viti, kohezgjatja: k.kohezgjatja, kbps: k.kbps, formati: k.formati, ngaEmri: k.ngaEmri === 1,
     ylli: k.ylli === 1, degjime: k.degjime, degjuarFundit: k.degjuarFundit, shtuar: k.shtuar, paarritshme: d.mungon === 1,
-    shpejtesia: k.shpejtesia, madhesia: k.madhesia, mostrat: k.mostrat, kanalet: k.kanalet,
+    shpejtesia: k.shpejtesia, madhesia: k.madhesia, ndryshuar: k.ndryshuar, mostrat: k.mostrat, kanalet: k.kanalet,
     kaEmraPara: !!k.emratPara, emratVetemTeMuzika: !!k.emratIme, shkruhet: mundTeShkruhet(k.formati),
     ...analizaPerFaqen(k),
   });
@@ -848,10 +849,64 @@ function krijoBiblioteken({ db, njofto = () => {} }) {
     };
   }
 
+  // ── kopertina: muzika://kenga/<id>/kopertina (mokapi 32) ────────────────
+  // Fotoja që ka vetë skedari (APIC, covr, PICTURE…), e lexuar NJË herë dhe e
+  // mbajtur në kujtesë sipas shenjës së skedarit (madhësia:mtime) — skedari
+  // s'preket. Pa foto → 404 (faqja mbetet me katrorin me ngjyrë), e mbajtur mend.
+  const kopertinat = new Map();   // id → { shenja, f: { bajtet, lloji } | null }
+  let bajtetEKopertinave = 0;
+  const KUJTESA_E_KOPERTINAVE = 48 * 1024 * 1024;
+  async function kopertina(id) {
+    const p = shtegu(id);
+    if (!p) return null;
+    let s;
+    try { s = await fsp.stat(p); } catch { return null; }
+    const shenja = s.size + ':' + Math.round(s.mtimeMs);
+    const ishte = kopertinat.get(id);
+    if (ishte && ishte.shenja === shenja) {
+      kopertinat.delete(id); kopertinat.set(id, ishte);   // e fundit e përdorur = në fund
+      return ishte.f;
+    }
+    let f = null;
+    try {
+      const fh = await fsp.open(p, 'r');
+      try {
+        const lexo = async (a, n) => {
+          const sa = Math.max(0, Math.min(n, s.size - a));
+          const b = Buffer.alloc(sa);
+          const { bytesRead } = sa ? await fh.read(b, 0, sa, a) : { bytesRead: 0 };
+          return new Uint8Array(b.buffer, b.byteOffset, bytesRead);
+        };
+        const g = await lexoKopertinen({ madhesia: s.size, lexo });
+        if (g) f = { bajtet: Buffer.from(g.bajtet), lloji: g.lloji };
+      } finally { await fh.close(); }
+    } catch { f = null; }
+    if (ishte?.f) bajtetEKopertinave -= ishte.f.bajtet.length;
+    kopertinat.delete(id);
+    kopertinat.set(id, { shenja, f });
+    if (f) bajtetEKopertinave += f.bajtet.length;
+    for (const [i, x] of kopertinat) {
+      if (bajtetEKopertinave <= KUJTESA_E_KOPERTINAVE || i === id) break;
+      if (x.f) { bajtetEKopertinave -= x.f.bajtet.length; kopertinat.delete(i); }
+    }
+    return f;
+  }
+  const LLOJET_E_FIGURES = { jpg: 'image/jpeg', jpeg: 'image/jpeg', png: 'image/png', gif: 'image/gif', webp: 'image/webp', bmp: 'image/bmp' };
+
   // ── zëri për faqen: muzika://kenga/<id>, me Range ───────────────────────
   async function sherbe(kerkesa) {
     let u;
     try { u = new URL(kerkesa.url); } catch { return jo(400); }
+    const mK = u.hostname === 'kenga' && /^\/(\d{1,12})\/kopertina$/.exec(u.pathname);
+    if (mK) {
+      if (kerkesa.method !== 'GET' && kerkesa.method !== 'HEAD') return jo(405);
+      const f = await kopertina(Number(mK[1]));
+      if (!f) return jo(404);
+      return new Response(kerkesa.method === 'HEAD' ? null : f.bajtet, {
+        status: 200,
+        headers: { 'content-type': LLOJET_E_FIGURES[f.lloji] || 'application/octet-stream', 'cache-control': 'no-cache', 'access-control-allow-origin': '*' },
+      });
+    }
     if (u.hostname !== 'kenga' || !/^\/\d{1,12}$/.test(u.pathname)) return jo(404);
     if (kerkesa.method !== 'GET' && kerkesa.method !== 'HEAD') return jo(405);
     const p = shtegu(Number(u.pathname.slice(1)));

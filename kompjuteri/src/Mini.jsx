@@ -17,6 +17,7 @@ import Ylli from './Ylli.jsx';
 import { useMbajtja } from './useMbajtja.js';
 import { vendosTemen } from './tema.js';
 import { Figura, Piktura, burimiNgaPaketat } from './Figurat.jsx';
+import { FotoEKenges, urlNgaCelesi } from './Kopertina.jsx';
 import './Mini.css';
 
 const ura = typeof window !== 'undefined' ? window.muzika : undefined;
@@ -73,6 +74,7 @@ export default function Mini() {
   const vlefshme = !kenge && luan && kengaEVlefshme(g?.kenga);
   const { autori, titulli } = vlefshme ? ndajKengen(g.kenga) : { autori: '', titulli: '' };
   const emri = kenge ? (g.albumi || g.autori || g.titulli || 'Muzika') : st?.emri || 'Radio';
+  const kopertina = kenge && !g.video ? urlNgaCelesi(g.kopertina) : '';
   const rreshti1 = kenge ? g.titulli || 'Asnjë këngë' : vlefshme ? titulli : emri;
   const rreshti2 = kenge ? [g.autori, g.albumi].filter(Boolean).join(' · ') : vlefshme ? autori : nenEStacionit(st);
   // Kënga: sa ka ecur. Kur luan, nga çasti i nisjes (procesi kryesor dërgon
@@ -134,7 +136,7 @@ export default function Mini() {
       {figura ? (
         <div className="mini-art mini-fg" aria-hidden="true">
           <Figura figura={figura} burimi={burimiFig} luan={luan && !duke}
-            disk={<div className="st-ik fg-disk" style={{ background: ngjyraEStacionit(emri) }}>{inicialetEStacionit(emri)}</div>} />
+            disk={<div className="st-ik kop fg-disk" style={{ background: ngjyraEStacionit(emri) }}>{inicialetEStacionit(emri)}<FotoEKenges src={kopertina} /></div>} />
         </div>
       ) : piktura ? (
         <div className="mini-art mini-pk" aria-hidden="true">
@@ -143,6 +145,8 @@ export default function Mini() {
       ) : (
         <div className="mini-art" style={{ background: ngjyraEStacionit(emri) }} aria-hidden="true">
           <span>{inicialetEStacionit(emri)}</span>
+          {/* Mokapi 32: fotoja e skedarit në vend të katrorit me ngjyrë. */}
+          <FotoEKenges src={kopertina} />
         </div>
       )}
       <div className="mini-zbeh" />

@@ -72,6 +72,10 @@ svg { display: block; flex: 0 0 auto; }
 
 .st-ik { width: 38px; height: 38px; border-radius: 8px; display: grid; place-items: center; font-weight: 700; font-size: 12px;
   color: rgba(255,255,255,.88); flex: 0 0 auto; letter-spacing: .5px; }
+/* Mokapi 32: fotoja e skedarit mbi katrorin me ngjyrë; del vetëm kur ngarkohet. */
+.st-ik.kop { position: relative; overflow: hidden; }
+.kop-foto { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; opacity: 0; pointer-events: none; border-radius: inherit; }
+.kop-foto.gati { opacity: 1; }
 .st-ik.madh { width: 76px; height: 76px; font-size: 22px; border-radius: 12px; }
 .st-ik.lj { width: 54px; height: 54px; font-size: 16px; border-radius: 9px; }
 

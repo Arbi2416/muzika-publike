@@ -4,7 +4,8 @@
 import { useEffect, useRef, useState } from 'react';
 import { GripVertical, ScrollText, X } from 'lucide-react';
 import { rreshtiNeCast } from '../../perbashket/lrc.js';
-import { IkonaEStacionit } from './Radio.jsx';
+import { ngjyraEStacionit, inicialetEStacionit } from '../../perbashket/stacionet.js';
+import { FotoEKenges, urlEKopertines } from './Kopertina.jsx';
 import { kohezgjatja } from './koha.js';
 import { usePozicioni } from './useMuzika.js';
 import TeDhenat from './TeDhenat.jsx';
@@ -12,8 +13,15 @@ import TeDhenat from './TeDhenat.jsx';
 const SA_SHIHEN = 300;
 const BURIMET = { kenget: 'Këngët', lista: 'lista', autori: 'autori', dosja: 'dosja' };
 
-export function KopertinaEKenges({ k, klasa = '' }) {
-  return <IkonaEStacionit st={{ emri: k?.albumi || k?.autori || k?.titulli || 'Muzika' }} klasa={klasa} />;
+// Mokapi 32: fotoja e skedarit mbi katrorin me ngjyrë (pa foto → katrori, si më parë).
+export function KopertinaEKenges({ k, klasa = '', emri }) {
+  const e = emri || k?.albumi || k?.autori || k?.titulli || 'Muzika';
+  return (
+    <div className={'st-ik kop ' + klasa} style={{ background: ngjyraEStacionit(e) }} aria-hidden="true">
+      {inicialetEStacionit(e)}
+      <FotoEKenges src={urlEKopertines(k)} />
+    </div>
+  );
 }
 
 function Radha({ m }) {

@@ -28,7 +28,7 @@ import { fshiPikturat, skedariIPiktures, zgjidhNgaFotot } from './pikturaIme';
 import { useTema } from './tema';
 import { meAlfa } from './pamja';
 import Ikona from './Ikona';
-import { Pllaka } from './Radio';
+import { KopertinaEKenges } from './Kopertina';
 
 const E = { PaintStyle, StrokeCap, StrokeJoin, TileMode, BlurStyle, BlendMode };
 const PARAZGJEDHJET = figuratParazgjedhur(FIGURA_E_TELEFONIT);
@@ -203,10 +203,11 @@ export function FiguraEKenges({ k, m, fg, w, h, rreze = 16, dukshme, cepi = { to
     );
   } else if (figura === 'katrori') {
     // Portret: katrori i tërë (si sot). Horizontalisht: katrori në mes, mbi sfondin e figurave.
-    const a = w === h ? w : Math.round(Math.min(w, h) * 0.6);
+    // Anash (mokapi 32): më i vogël dhe më lart, që titulli dhe rreshti i tekstit poshtë të mos e mbulojnë.
+    const a = w === h ? w : Math.round(Math.min(w, h) * 0.46);
     pamja = (
       <Pressable style={[st.qendra, w !== h && st.sfondi, { width: w, height: h }]} onPress={tjetra} accessibilityLabel="Figura: Katrori — prek për tjetrën">
-        <Pllaka emri={emri} madh={a} rreze={w === h ? rreze : 18} shkronja={Math.round(a * 0.26)} style={w !== h && { marginBottom: Math.round(h * 0.12) }} />
+        <KopertinaEKenges k={k} emri={emri} madh={a} rreze={w === h ? rreze : 18} shkronja={Math.round(a * 0.26)} style={w !== h && { marginBottom: Math.round(h * 0.3) }} />
       </Pressable>
     );
   } else {

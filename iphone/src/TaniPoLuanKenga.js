@@ -7,14 +7,19 @@
 // Figurat (mokapi 27 A): katrori është figura (`FiguraEKenges`); telefoni
 // anash = figura në gjithë ekranin, me titullin poshtë majtas, rreshtin e
 // tekstit (.lrc) kur ka dhe shiritin e hollë të kohës. Kthehet drejt → si më parë.
-import { useEffect, useMemo, useRef, useState } from 'react';
+// Mokapi 32 (AB, 7 dhjetor): edhe drejt, rreshti që këndohet (.lrc) del mbi
+// pjesën e poshtme të katrorit, me hije, për çdo figurë. Anash: hapësira e
+// sigurt merret nga vetë Modal-i (`SafeAreaProvider` i vet — ajo e App-it
+// mbetej e portretit), dhe titulli llogaritet nga shiriti: orët poshtë
+// shiritit, titulli mbi të, rreshti i tekstit mbi titullin.
+import { useEffect, useMemo, useState } from 'react';
 import { Modal, Pressable, StyleSheet, Text, View, useWindowDimensions } from 'react-native';
-import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { SafeAreaProvider, useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useTema } from './tema';
 import { ngjyraBaze } from './pamja';
 import Ikona from './Ikona';
 import * as ScreenOrientation from 'expo-screen-orientation';
-import { Pllaka } from './Radio';
+import { KopertinaEKenges } from './Kopertina';
 import { FiguraEKenges, useFigurat } from './Figurat';
 import Shiriti from './Shiriti';
 import Gjumi from './Gjumi';
@@ -25,7 +30,7 @@ import Radha from './Radha';
 import { TeDhenat } from './MenyjaEKenges';
 import { usePozicioni } from './useMuzika';
 import { useKerkimiIShpejte } from './useKerkimiIShpejte';
-import { emriIPllakes, nenIKenges } from './ndihmeset';
+import { emriIPllakes, nenIKenges, koha } from './ndihmeset';
 import { etiketaEShpejtesise } from '../../perbashket/shpejtesia.js';
 import { rreshtiNeCast } from '../../perbashket/lrc.js';
 import { meAlfa } from './pamja';
@@ -38,6 +43,27 @@ const ngaKu = (b) => {
 };
 
 export default function TaniPoLuanKenga({ hapur, mbyll, m, gj }) {
+  // Vetëm sa është hapur kjo faqe, telefoni mund të kthehet anash.
+  useEffect(() => {
+    if (!hapur) return undefined;
+    ScreenOrientation.lockAsync(ScreenOrientation.OrientationLock.DEFAULT).catch(() => {});
+    return () => { ScreenOrientation.lockAsync(ScreenOrientation.OrientationLock.PORTRAIT_UP).catch(() => {}); };
+  }, [hapur]);
+  if (!m.aktuale) return null;
+  // NJË Modal për të dyja, në GJITHË ekranin (3 dhjetor): «pageSheet» e
+  // iPhone-it ka tërheqjen e vet, që ia merrte gishtin shiritit të kohës
+  // (RN-ja i anulon prekjet kur fiton gjesti i fletës) — shiriti s'lëvizte.
+  return (
+    <Modal visible={hapur} animationType="slide" presentationStyle="fullScreen" onRequestClose={mbyll}
+      supportedOrientations={['portrait', 'landscape-left', 'landscape-right']}>
+      <SafeAreaProvider>
+        <Faqja hapur={hapur} mbyll={mbyll} m={m} gj={gj} />
+      </SafeAreaProvider>
+    </Modal>
+  );
+}
+
+function Faqja({ hapur, mbyll, m, gj }) {
   const { n } = useTema();
   const st = useMemo(() => stilet(n), [n]);
   const insets = useSafeAreaInsets();
@@ -48,21 +74,14 @@ export default function TaniPoLuanKenga({ hapur, mbyll, m, gj }) {
   const fg = useFigurat();
   const ks = useKerkimiIShpejte(m);   // ⏮ ⏭ të mbajtur = prapa / përpara shpejt
   const horizontal = width > height;
-  // Vetëm sa është hapur kjo faqe, telefoni mund të kthehet anash.
+  // Rreshti i tekstit (.lrc) lexohet sa është hapur faqja, edhe pa fletën
+  // «Teksti» (që jeton brenda saj): mbyllja e fletës s'e fik.
+  const { setTekstiHapur } = m;
   useEffect(() => {
     if (!hapur) return undefined;
-    ScreenOrientation.lockAsync(ScreenOrientation.OrientationLock.DEFAULT).catch(() => {});
-    return () => { ScreenOrientation.lockAsync(ScreenOrientation.OrientationLock.PORTRAIT_UP).catch(() => {}); };
-  }, [hapur]);
-  // Anash: rreshti i tekstit (.lrc) lexohet edhe pa fletën «Teksti».
-  const { setTekstiHapur } = m;
-  const fleteRef = useRef(flete);
-  fleteRef.current = flete;
-  useEffect(() => {
-    if (!hapur || !horizontal) return undefined;
     setTekstiHapur(true);
-    return () => { if (fleteRef.current !== 'teksti') setTekstiHapur(false); };
-  }, [hapur, horizontal, setTekstiHapur]);
+    return () => setTekstiHapur(false);
+  }, [hapur, setTekstiHapur]);
   if (!k) return null;
   const madh = Math.min(width - 48, 340, height * 0.38);
   const gjat = (k.kohezgjatja || 0) / 1000;
@@ -81,13 +100,19 @@ export default function TaniPoLuanKenga({ hapur, mbyll, m, gj }) {
     </Pressable>
   );
 
+  const rr = m.teksti && m.teksti.id === k.id ? m.teksti.rreshtat : null;
+  const iR = rr ? rreshtiNeCast(rr, poz * 1000) : -1;
+  const rreshti = iR >= 0 ? rr[iR].teksti : '';
+
   let anash = null;
   if (horizontal) {
-    const rr = m.teksti && m.teksti.id === k.id ? m.teksti.rreshtat : null;
-    const i = rr ? rreshtiNeCast(rr, poz * 1000) : -1;
-    const rreshti = i >= 0 ? rr[i].teksti : '';
     const majtas = Math.max(insets.left, 16) + 12;
     const djathtas = Math.max(insets.right, 16) + 12;
+    // Nga poshtë lart: orët → shiriti → titulli → rreshti i tekstit.
+    const oret = Math.max(insets.bottom, 8) + 4;
+    const vija = oret + 18;
+    const titulli = vija + 3 + 14;
+    const lrc = titulli + 56 + 14;
     anash = (
         <View style={st.anash}>
           <FiguraEKenges k={k} m={m} fg={fg} w={width} h={height} rreze={0} dukshme={hapur} cepi={{ top: 14, right: djathtas }} kompakt />
@@ -95,27 +120,27 @@ export default function TaniPoLuanKenga({ hapur, mbyll, m, gj }) {
           <Pressable style={[st.rreth, { position: 'absolute', top: 14, left: majtas }]} onPress={mbyll} accessibilityLabel="Mbyll" hitSlop={6}>
             <Ikona emri="poshte" madh={20} ngjyra={n.soft} />
           </Pressable>
-          {!!rreshti && <Text style={[st.lrc, { left: majtas, right: djathtas }]} numberOfLines={1} pointerEvents="none">{rreshti}</Text>}
-          <View style={[st.titH, { left: majtas, right: djathtas }]} pointerEvents="none">
-            <Pllaka emri={emriIPllakes(k)} madh={56} rreze={10} />
+          {!!rreshti && <Text style={[st.lrc, { left: majtas, right: djathtas, bottom: lrc }]} numberOfLines={1} pointerEvents="none">{rreshti}</Text>}
+          <View style={[st.titH, { left: majtas, right: djathtas, bottom: titulli }]} pointerEvents="none">
+            <KopertinaEKenges k={k} madh={56} rreze={10} />
             <View style={{ flex: 1, minWidth: 0 }}>
               <Text style={st.emriH} numberOfLines={1}>{k.titulli || 'Pa titull'}</Text>
               <Text style={st.nenH} numberOfLines={1}>{nenIKenges(k)}</Text>
             </View>
           </View>
-          <View style={[st.kohaH, { left: majtas, right: djathtas, bottom: Math.max(insets.bottom, 10) + 6 }]} pointerEvents="none">
+          <View style={[st.kohaH, { left: majtas, right: djathtas, bottom: vija }]} pointerEvents="none">
             <View style={[st.kohaHPlot, { width: (gjat > 0 ? Math.min(100, (poz / gjat) * 100) : 0) + '%' }]} />
+          </View>
+          <View style={[st.oretH, { left: majtas, right: djathtas, bottom: oret }]} pointerEvents="none">
+            <Text style={st.oraH}>{koha(poz)}</Text>
+            <Text style={st.oraH}>{koha(gjat)}</Text>
           </View>
         </View>
     );
   }
 
-  // NJË Modal për të dyja, në GJITHË ekranin (3 dhjetor): «pageSheet» e
-  // iPhone-it ka tërheqjen e vet, që ia merrte gishtin shiritit të kohës
-  // (RN-ja i anulon prekjet kur fiton gjesti i fletës) — shiriti s'lëvizte.
   return (
-    <Modal visible={hapur} animationType="slide" presentationStyle="fullScreen" onRequestClose={mbyll}
-      supportedOrientations={['portrait', 'landscape-left', 'landscape-right']}>
+    <>
       {anash || <View style={[st.faqja, { backgroundImage: 'linear-gradient(180deg, ' + ngjyraBaze(emriIPllakes(k), 22) + ' 0%, ' + n.dark + ' 60%)', paddingTop: insets.top + 4, paddingBottom: insets.bottom + 14 }]}>
         <View style={st.koka}>
           <Pressable style={st.rreth} onPress={mbyll} accessibilityLabel="Mbyll" hitSlop={6}><Ikona emri="poshte" madh={20} ngjyra={n.soft} /></Pressable>
@@ -128,6 +153,11 @@ export default function TaniPoLuanKenga({ hapur, mbyll, m, gj }) {
 
         <View style={st.pllaka}>
           <FiguraEKenges k={k} m={m} fg={fg} w={madh} h={madh} rreze={16} dukshme={hapur} />
+          {!!rreshti && (
+            <View pointerEvents="none" style={[st.lrcD, { borderBottomLeftRadius: 16, borderBottomRightRadius: 16, backgroundImage: 'linear-gradient(0deg, ' + meAlfa(n.dark, 0.82) + ' 0%, ' + meAlfa(n.dark, 0) + ' 100%)' }]}>
+              <Text style={st.lrcDTx} numberOfLines={2}>{rreshti}</Text>
+            </View>
+          )}
         </View>
 
         <View style={st.tituj}>
@@ -165,17 +195,17 @@ export default function TaniPoLuanKenga({ hapur, mbyll, m, gj }) {
           {mjet('shpejtesia', 'shpejtesia', shp || '1×', false, () => setFlete('shpejtesia'), 'Shpejtësia dhe toni' + (shp ? ': ' + shp : ''), shp ? n.green : null)}
           {mjet('ab', 'ab', abTx, !!ab, m.klikoAB, !ab ? 'Vendos A' : ab.b == null ? 'Vendos B' : 'Hiq A–B')}
           {mjet('gjumi', 'gjumi', gj.gjumi ? (gj.fundKenge ? 'Në fund' : gj.mbetur + ' min') : 'Gjumi', !!gj.gjumi, () => setFlete('gjumi'))}
-          {mjet('teksti', 'teksti', 'Teksti', false, () => { m.setTekstiHapur(true); setFlete('teksti'); })}
+          {mjet('teksti', 'teksti', 'Teksti', false, () => setFlete('teksti'))}
           {mjet('radha', 'radha', 'Radha', false, () => setFlete('radha'))}
         </View>
       </View>}
       <Tingulli hapur={flete === 'tingulli'} mbyll={() => setFlete(null)} m={m} />
       <Shpejtesia hapur={flete === 'shpejtesia'} mbyll={() => setFlete(null)} m={m} />
       <Gjumi hapur={flete === 'gjumi'} mbyll={() => setFlete(null)} gj={gj} meKenge />
-      <Teksti hapur={flete === 'teksti'} mbyll={() => { setFlete(null); m.setTekstiHapur(false); }} m={m} />
+      <Teksti hapur={flete === 'teksti'} mbyll={() => setFlete(null)} m={m} />
       <Radha hapur={flete === 'radha'} mbyll={() => setFlete(null)} m={m} />
       <TeDhenat hapur={flete === 'info'} mbyll={() => setFlete(null)} k={k} m={m} />
-    </Modal>
+    </>
   );
 }
 
@@ -200,10 +230,14 @@ const stilet = (n) => StyleSheet.create({
   mjTx: { color: n.muted, fontSize: 11 },
   // Anash (mokapi 27, ekrani 3)
   anash: { flex: 1, backgroundColor: n.dark },
-  lrc: { position: 'absolute', bottom: 96, textAlign: 'center', color: n.gold2, fontSize: 20, fontWeight: '700', textShadowColor: 'rgba(0,0,0,0.7)', textShadowRadius: 14 },
-  titH: { position: 'absolute', bottom: 30, flexDirection: 'row', alignItems: 'center', gap: 14 },
+  lrcD: { position: 'absolute', left: 0, right: 0, bottom: 0, paddingTop: 44, paddingBottom: 16, paddingHorizontal: 18 },
+  lrcDTx: { textAlign: 'center', color: n.gold2, fontSize: 17, fontWeight: '700', textShadowColor: 'rgba(0,0,0,0.7)', textShadowRadius: 10 },
+  lrc: { position: 'absolute', textAlign: 'center', color: n.gold2, fontSize: 20, fontWeight: '700', textShadowColor: 'rgba(0,0,0,0.7)', textShadowRadius: 14 },
+  titH: { position: 'absolute', flexDirection: 'row', alignItems: 'center', gap: 14 },
   emriH: { color: n.text, fontSize: 20, fontWeight: '700' },
   nenH: { color: n.soft, fontSize: 14, marginTop: 2 },
   kohaH: { position: 'absolute', height: 3, borderRadius: 2, backgroundColor: meAlfa(n.text, 0.18), overflow: 'hidden' },
   kohaHPlot: { height: 3, backgroundColor: n.gold2 },
+  oretH: { position: 'absolute', flexDirection: 'row', justifyContent: 'space-between' },
+  oraH: { color: n.muted, fontSize: 11, fontVariant: ['tabular-nums'] },
 });
