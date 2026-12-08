@@ -2,8 +2,9 @@
 // «Të dhënat» nga mokapi 13). Del vetëm kur e thërret një buton, si «Të
 // ruajturat»; një sirtar në një kohë.
 import { useEffect, useRef, useState } from 'react';
-import { GripVertical, ScrollText, X } from 'lucide-react';
-import { rreshtiNeCast } from '../../perbashket/lrc.js';
+import { ChevronLeft, Clock, Download, GripVertical, Search, ScrollText, X } from 'lucide-react';
+import { lexoLRC, rreshtiNeCast } from '../../perbashket/lrc.js';
+import { kerkimiPerKengen, tekstiPerSkedar } from '../../perbashket/lrclib.js';
 import { ngjyraEStacionit, inicialetEStacionit } from '../../perbashket/stacionet.js';
 import { FotoEKenges, urlEKopertines } from './Kopertina.jsx';
 import { kohezgjatja } from './koha.js';
@@ -14,12 +15,14 @@ const SA_SHIHEN = 300;
 const BURIMET = { kenget: 'Këngët', lista: 'lista', autori: 'autori', dosja: 'dosja' };
 
 // Mokapi 32: fotoja e skedarit mbi katrorin me ngjyrë (pa foto → katrori, si më parë).
-export function KopertinaEKenges({ k, klasa = '', emri }) {
+// `foto: false` = vetëm ngjyra me inicialet (mokapi 33: «Katrori» dhe «Rrethi»
+// djathtas te brezi s'e përsërisin foton që del majtas).
+export function KopertinaEKenges({ k, klasa = '', emri, foto = true }) {
   const e = emri || k?.albumi || k?.autori || k?.titulli || 'Muzika';
   return (
     <div className={'st-ik kop ' + klasa} style={{ background: ngjyraEStacionit(e) }} aria-hidden="true">
       {inicialetEStacionit(e)}
-      <FotoEKenges src={urlEKopertines(k)} />
+      {foto && <FotoEKenges src={urlEKopertines(k)} />}
     </div>
   );
 }
@@ -79,7 +82,86 @@ function Radha({ m }) {
   );
 }
 
+const ura = typeof window !== 'undefined' ? window.muzika : undefined;
+const koha = (sek) => (sek ? Math.floor(sek / 60) + ':' + String(sek % 60).padStart(2, '0') : '—');
+
+/**
+ * «Gjej tekstin në internet» (mokapi 33): VETËM LRCLIB. Muzika kërkon me
+ * titullin (pa «(… remix)») dhe autorin; e njëjta kohë e para. Prek një
+ * rezultat → shiko tekstin → «Ruaje» shkruan «<kënga>.lrc» pranë këngës.
+ */
+function GjejTekstin({ m, kthehu }) {
+  const k = m.aktuale;
+  const [q, setQ] = useState(() => kerkimiPerKengen(k));
+  const [gj, setGj] = useState({ duke: false, rez: null, gabim: '' });
+  const [pare, setPare] = useState(null);
+  const [ruan, setRuan] = useState(false);
+  const kerko = async (qq) => {
+    setGj({ duke: true, rez: null, gabim: '' }); setPare(null);
+    let r;
+    try { r = await ura?.biblioteka?.kerkoTekstin?.(k.id, qq); } catch { r = null; }
+    if (!r?.ok) setGj({ duke: false, rez: null, gabim: r?.gabim || 'Kërkimi nuk u bë.' });
+    else setGj({ duke: false, rez: r.rezultatet, gabim: '' });
+  };
+  useEffect(() => { kerko(undefined); }, [k?.id]);   // eslint-disable-line react-hooks/exhaustive-deps
+  const ruaj = async () => {
+    setRuan(true);
+    let r;
+    try { r = await ura?.biblioteka?.ruajTekstin?.(k.id, tekstiPerSkedar(pare)); } catch { r = null; }
+    setRuan(false);
+    if (r?.ok) { m.rilexoTekstin(); kthehu(); } else setGj((x) => ({ ...x, gabim: r?.gabim || 'Teksti nuk u ruajt.' }));
+  };
+  if (pare) {
+    const l = pare.lrc ? lexoLRC(pare.lrc) : null;
+    return (
+      <div className="gjt">
+        <button type="button" className="pil gjt-mb" onClick={() => setPare(null)}><ChevronLeft size={14} /> Rezultatet</button>
+        <b className="gjt-tit">{pare.titulli} <span>· {pare.autori}{pare.albumi ? ' · ' + pare.albumi : ''}</span></b>
+        <div className="gjt-para">
+          {l ? l.rreshtat.slice(0, 400).map((r, i) => <p key={i}><i>{koha(Math.floor(r.ms / 1000))}</i>{r.teksti || '♪'}</p>)
+            : <div className="tekst-plot">{pare.teksti}</div>}
+        </div>
+        <p className="s-shenim">{pare.meKohe ? 'Me kohë — rreshti ndizet ndërsa këndohet.' : 'Vetëm tekst, pa kohë: del i plotë.'}</p>
+        <button type="button" className="pil plot gjt-ruaj" onClick={ruaj} disabled={ruan}><Download size={14} /> Ruaje si tekst i kësaj kënge</button>
+        <p className="s-shenim">Ruhet pranë këngës si «{String(k.rel || k.titulli || '').split(/[\\/]/).pop().replace(/\.[^.]+$/, '')}.lrc».</p>
+        {gj.gabim && <p className="s-shenim gjt-gabim">{gj.gabim}</p>}
+      </div>
+    );
+  }
+  return (
+    <div className="gjt">
+      <button type="button" className="pil gjt-mb" onClick={kthehu}><ChevronLeft size={14} /> Teksti</button>
+      <form className="gjt-kr" onSubmit={(e) => { e.preventDefault(); kerko(q); }}>
+        <Search size={14} />
+        <input value={q} onChange={(e) => setQ(e.target.value)} aria-label="Kërko tekstin" spellCheck={false} />
+        <button type="submit" className="pil">Kërko</button>
+      </form>
+      {gj.duke && <p className="s-shenim">Po kërkohet te LRCLIB…</p>}
+      {gj.gabim && <p className="s-shenim gjt-gabim">{gj.gabim}</p>}
+      {gj.rez && !gj.rez.length && <p className="s-shenim">S’u gjet asnjë tekst. Ndrysho kërkimin lart (p.sh. vetëm titullin).</p>}
+      {gj.rez?.map((r) => (
+        <button type="button" key={r.id + r.titulli + r.sek} className={'gjt-r' + (r.mire ? ' mire' : '')} onClick={() => setPare(r)}>
+          <b>{r.titulli}</b>
+          <span>{r.autori}{r.albumi ? ' · ' + r.albumi : ''}</span>
+          <span className="gjt-c">
+            <em className={r.meKohe ? 'ko' : ''}>{r.meKohe ? <><Clock size={11} /> me kohë</> : 'vetëm tekst'}</em>
+            <em>{koha(r.sek)}{r.njejtaKohe ? ' · e njëjta kohë' : ''}</em>
+          </span>
+        </button>
+      ))}
+      <p className="s-shenim">Burimi: lrclib.net — tekste falas, të ndara nga dëgjuesit. Atje dërgohen vetëm titulli dhe autori.</p>
+    </div>
+  );
+}
+
 function Teksti({ m }) {
+  const [gjej, setGjej] = useState(false);
+  useEffect(() => { setGjej(false); }, [m.aktuale?.id]);
+  if (gjej && m.aktuale) return <GjejTekstin m={m} kthehu={() => setGjej(false)} />;
+  return <TekstiIKenges m={m} gjej={() => setGjej(true)} />;
+}
+
+function TekstiIKenges({ m, gjej }) {
   const t = m.teksti;
   const sek = usePozicioni(m.motori, m.lojtja.luan, m.lojtja.sek);
   const kutia = useRef(null);
@@ -99,7 +181,7 @@ function Teksti({ m }) {
   if (rr) {
     return (
       <>
-        <div className="tekst-burimi"><ScrollText size={14} /> {burimi}</div>
+        <div className="tekst-burimi"><ScrollText size={14} /> {burimi}<button type="button" className="gjt-tjeter" onClick={gjej}>Gjej tekst tjetër</button></div>
         <div className="lrc" ref={kutia}>
           {rr.map((r, i) => (
             <button type="button" key={i} className={(i < tani ? 'kaluar' : i === tani ? 'tani' : '') + (r.teksti ? '' : ' hap')}
@@ -115,15 +197,19 @@ function Teksti({ m }) {
   if (t.teksti) {
     return (
       <>
-        <div className="tekst-burimi"><ScrollText size={14} /> {burimi}</div>
+        <div className="tekst-burimi"><ScrollText size={14} /> {burimi}<button type="button" className="gjt-tjeter" onClick={gjej}>Gjej tekst tjetër</button></div>
         <div className="tekst-plot">{t.teksti}</div>
       </>
     );
   }
   const skedari = String(m.aktuale.rel || '').split(/[\\/]/).pop() || m.aktuale.titulli;
   return (
-    <p className="s-shenim">Kjo këngë s’ka tekst. Vendos pranë saj një skedar <b>.lrc</b> me të njëjtin emër
-      («{skedari.replace(/\.[^.]+$/, '')}.lrc» pranë «{skedari}») — rreshtat do ndjekin këngën.</p>
+    <>
+      <p className="s-shenim">Kjo këngë s’ka tekst. Vendos pranë saj një skedar <b>.lrc</b> me të njëjtin emër
+        («{skedari.replace(/\.[^.]+$/, '')}.lrc» pranë «{skedari}») — rreshtat do ndjekin këngën. Ose:</p>
+      <button type="button" className="pil plot gjt-hap" onClick={gjej}><Download size={14} /> Gjej tekstin në internet</button>
+      <p className="s-shenim">nga LRCLIB — tekste falas, të ndara nga vetë dëgjuesit</p>
+    </>
   );
 }
 

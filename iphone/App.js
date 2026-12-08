@@ -386,7 +386,7 @@ function Muzika() {
           : <Mini radio={radio} kaYll={kaYll} ruajtur={ruajtur} ylli={ylli} hap={hapTPL} />}
         <TaniPoLuan hapur={flete === 'tpl'} mbyll={() => setFlete(null)} radio={radio} kaYll={kaYll} ruajtur={ruajtur} ylli={ylli}
           gj={gj} grupi={interneti ? 'internet' : emriIGrupit} kenget={kenget} hiqKengen={hiq} gabimRuajtjeje={gabimRuajtjeje} />
-        <TaniPoLuanKenga hapur={flete === 'tplk'} mbyll={() => setFlete(null)} m={muzika} gj={gj} />
+        <TaniPoLuanKenga hapur={flete === 'tplk'} mbyll={() => setFlete(null)} m={muzika} mj={mj} gj={gj} />
         <MenyjaEKenges k={menyja} mbyll={() => setMenyja(null)} m={muzika} lt={lt} lista={menyjaLista} ids={menyjaIds} mj={mj} prije={hapPrerjen} />
         <MenyjaEVideos v={menyjaVE} mbyll={() => setMenyjaV(null)} vd={vd} luaj={hapVideon} teMuzika={() => setSkeda('muzika')}
           kurFshihet={(id) => { if (videoHapur?.id === id) mbyllVideon(); }} prije={hapPrerjenV} />

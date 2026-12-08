@@ -42,7 +42,7 @@ const ngaKu = (b) => {
   return b.emri || 'Këngët';
 };
 
-export default function TaniPoLuanKenga({ hapur, mbyll, m, gj }) {
+export default function TaniPoLuanKenga({ hapur, mbyll, m, mj, gj }) {
   // Vetëm sa është hapur kjo faqe, telefoni mund të kthehet anash.
   useEffect(() => {
     if (!hapur) return undefined;
@@ -115,7 +115,7 @@ function Faqja({ hapur, mbyll, m, gj }) {
     const lrc = titulli + 56 + 14;
     anash = (
         <View style={st.anash}>
-          <FiguraEKenges k={k} m={m} fg={fg} w={width} h={height} rreze={0} dukshme={hapur} cepi={{ top: 14, right: djathtas }} kompakt />
+          <FiguraEKenges k={k} m={m} mj={mj} fg={fg} w={width} h={height} rreze={0} dukshme={hapur} cepi={{ top: 14, right: djathtas }} />
           <View pointerEvents="none" style={[StyleSheet.absoluteFill, { backgroundImage: 'linear-gradient(0deg, ' + meAlfa(n.dark, 0.78) + ' 0%, ' + meAlfa(n.dark, 0) + ' 42%)' }]} />
           <Pressable style={[st.rreth, { position: 'absolute', top: 14, left: majtas }]} onPress={mbyll} accessibilityLabel="Mbyll" hitSlop={6}>
             <Ikona emri="poshte" madh={20} ngjyra={n.soft} />
@@ -152,7 +152,7 @@ function Faqja({ hapur, mbyll, m, gj }) {
         </View>
 
         <View style={st.pllaka}>
-          <FiguraEKenges k={k} m={m} fg={fg} w={madh} h={madh} rreze={16} dukshme={hapur} />
+          <FiguraEKenges k={k} m={m} mj={mj} fg={fg} w={madh} h={madh} rreze={16} dukshme={hapur} />
           {!!rreshti && (
             <View pointerEvents="none" style={[st.lrcD, { borderBottomLeftRadius: 16, borderBottomRightRadius: 16, backgroundImage: 'linear-gradient(0deg, ' + meAlfa(n.dark, 0.82) + ' 0%, ' + meAlfa(n.dark, 0) + ' 100%)' }]}>
               <Text style={st.lrcDTx} numberOfLines={2}>{rreshti}</Text>
@@ -202,7 +202,7 @@ function Faqja({ hapur, mbyll, m, gj }) {
       <Tingulli hapur={flete === 'tingulli'} mbyll={() => setFlete(null)} m={m} />
       <Shpejtesia hapur={flete === 'shpejtesia'} mbyll={() => setFlete(null)} m={m} />
       <Gjumi hapur={flete === 'gjumi'} mbyll={() => setFlete(null)} gj={gj} meKenge />
-      <Teksti hapur={flete === 'teksti'} mbyll={() => setFlete(null)} m={m} />
+      <Teksti hapur={flete === 'teksti'} mbyll={() => setFlete(null)} m={m} mj={mj} />
       <Radha hapur={flete === 'radha'} mbyll={() => setFlete(null)} m={m} />
       <TeDhenat hapur={flete === 'info'} mbyll={() => setFlete(null)} k={k} m={m} />
     </>

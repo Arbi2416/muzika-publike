@@ -67,6 +67,7 @@ export function useMuzika({ fillimi, zeri = 1, onNis, fundKenge, onFundKenge }) 
   const [gabim, setGabim] = useState('');
   const [tekstiHapur, setTekstiHapur] = useState(false);
   const [teksti, setTeksti] = useState(null);   // { id, duke, rreshtat, teksti, v }
+  const [tekstiRi, setTekstiRi] = useState(0);  // «Gjej tekstin» (mokapi 33): .lrc-ja lexohet sërish
   const [versioni, setVersioni] = useState(0);  // rritet me çdo `rilexo` (emrat, prerja, fshirja)
 
   const sipasId = useMemo(() => new Map(bib.kenget.map((k) => [k.id, k])), [bib.kenget]);
@@ -429,18 +430,19 @@ export function useMuzika({ fillimi, zeri = 1, onNis, fundKenge, onFundKenge }) 
   useEffect(() => {
     const id = lojtja.id;
     if (!tekstiHapur || !id) return undefined;
+    const v = versioni + ':' + tekstiRi;
     // Pas prerjes / riemërtimit (`versioni`) .lrc-ja lexohet sërish.
-    if (teksti && teksti.id === id && teksti.v === versioni) return undefined;
+    if (teksti && teksti.id === id && teksti.v === v) return undefined;
     const k = sipasId.get(id);
     let gjalle = true;
-    setTeksti({ id, duke: true, rreshtat: null, teksti: '', v: versioni });
+    setTeksti({ id, duke: true, rreshtat: null, teksti: '', v });
     lexoTekstin(k?.shtegu).then((tx) => {
       if (!gjalle) return;
       const l = tx ? lexoLRC(tx) : null;
-      setTeksti({ id, duke: false, rreshtat: l ? l.rreshtat : null, teksti: l ? '' : tx, v: versioni });
+      setTeksti({ id, duke: false, rreshtat: l ? l.rreshtat : null, teksti: l ? '' : tx, v });
     });
     return () => { gjalle = false; };
-  }, [tekstiHapur, lojtja.id, versioni]);   // eslint-disable-line react-hooks/exhaustive-deps
+  }, [tekstiHapur, lojtja.id, versioni, tekstiRi]);   // eslint-disable-line react-hooks/exhaustive-deps
 
   const aktuale = lojtja.id ? sipasId.get(lojtja.id) || null : null;
   const shpAktuale = useMemo(() => shpejtesiaEKenges(aktuale, shpejtesia), [aktuale, shpejtesia]);
@@ -519,7 +521,7 @@ export function useMuzika({ fillimi, zeri = 1, onNis, fundKenge, onFundKenge }) 
 
   return {
     motori, bib, sipasId, radha, perserit, tingulli, lojtja, aktuale, ab, gabim, teksti, tekstiHapur,
-    setTingulli, setTekstiHapur, perseritTjeter, setGabim,
+    setTingulli, setTekstiHapur, rilexoTekstin: () => setTekstiRi((x) => x + 1), perseritTjeter, setGabim,
     shpejtesia, shpAktuale, kaKujtese, ndryshoShpejtesine, mbajMend,
     analiza, fitimet, vendosBPM, spektriI,
     luajId, luajListen, luajNgaRadha, luajMePas: luajMePasOseNis, shtoNeFund: shtoNeFundOseNis, radhaVeprime,

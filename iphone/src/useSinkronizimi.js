@@ -84,6 +84,8 @@ export function useSinkronizimi({ m, lt, mj, rifreskoStacionet }) {
         if (r.shkarkuar) pj.push(r.shkarkuar + ' këngë erdhën');
         if (r.ngarkuar) pj.push(r.ngarkuar + ' shkuan te kompjuteri');
         if (r.teNjejta) pj.push(r.teNjejta + (r.teNjejta === 1 ? ' ishte' : ' ishin') + ' tashmë këtu (në një skedar tjetër)');
+        const tk = (r.tekstet?.erdhen || 0) + (r.tekstet?.shkuan || 0);
+        if (tk) pj.push(tk + (tk === 1 ? ' tekst' : ' tekste') + ' (.lrc)');
         if (r.deshtuan) pj.push(r.deshtuan + ' s’u shkarkuan');
         setMesazhi(pj.length ? pj.join(' · ') : 'Gjithçka është njësoj në të dyja anët.');
       }

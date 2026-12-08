@@ -248,7 +248,7 @@ export function BreziISinkronizimit({ t }) {
   return (
     <div className={'tf-brezi' + (p.faza === 'gabim' ? ' gabim' : '')} role="status">
       <Smartphone size={18} className="tf-bi" />
-      <div className="tf-bt"><b>{titulli}</b><span>{pjeset.join(' · ') || (p.faza === 'te-dhenat' ? 'të dhënat…' : 'po nis…')}</span>
+      <div className="tf-bt"><b>{titulli}</b><span>{pjeset.join(' · ') || (p.faza === 'te-dhenat' ? 'të dhënat…' : p.faza === 'tekstet' ? 'tekstet…' : 'po nis…')}</span>
         {aktive && <div className="tf-shirit"><i style={{ width: Math.round(Math.min(1, pj) * 100) + '%' }} /></div>}</div>
       {aktive && <button type="button" className="pil" onClick={() => t.thirr('ndal')}>Ndal</button>}
     </div>

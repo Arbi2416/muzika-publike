@@ -40,7 +40,7 @@ const afer = (a, b, e = 1e-6) => Math.abs(a - b) <= e;
   pohim('parazgjedhja: shfaq, shtyllat, edhe te «Tani po luan», pa pikturë (Malet e zërit gati)', njesoj(F.normalizoFigurat(null), { shfaq: true, figura: 'shtyllat', mini: true, ndalur: false, piktura: 'malet' }));
   pohim('normalizimi: vetëm fushat që njeh', njesoj(F.normalizoFigurat({ shfaq: false, figura: 'vala', mini: false, ndalur: true, piktura: 'nata', tjeter: 1, __proto__: { x: 1 } }), { shfaq: false, figura: 'vala', mini: false, ndalur: true, piktura: 'nata' }));
   pohim('normalizimi: figura/piktura e panjohur → parazgjedhja, jo-boolean → parazgjedhja', njesoj(F.normalizoFigurat({ shfaq: 'po', figura: 'alchemy', mini: 0, ndalur: 1, piktura: '../x.png' }), { shfaq: true, figura: 'shtyllat', mini: true, ndalur: false, piktura: 'malet' }));
-  pohim('normalizimi: «ime» është pikturë (foto e AB-së)', F.normalizoFigurat({ piktura: 'ime' }).piktura === 'ime');
+  pohim('normalizimi: «ime» e vjetër → Malet e zërit (mokapi 33)', F.normalizoFigurat({ piktura: 'ime' }).piktura === 'malet');
   pohim('normalizimi: cilësimet e vjetra (para mokapit 21) mbeten pa pikturë', njesoj(F.normalizoFigurat({ shfaq: true, figura: 'aurora', mini: false }), { shfaq: true, figura: 'aurora', mini: false, ndalur: false, piktura: 'malet' }));
   pohim('figura tjetër: rrethore, «Katrori» pas «Aurorës»', F.figuraTjeter('katrori') === 'shtyllat' && F.figuraTjeter('shtyllat') === 'vala' && F.figuraTjeter('aurora') === 'katrori' && F.figuraTjeter('??') === 'katrori');
   pohim('eshteFigure', F.eshteFigure('yjet') && !F.eshteFigure('') && !F.eshteFigure('constructor'));
@@ -148,15 +148,14 @@ const afer = (a, b, e = 1e-6) => Math.abs(a - b) <= e;
 {
   const P = await import(pathToFileURL(path.join(KETU, '..', 'pikturat.js')).href);
   pohim('pesë piktura të Muzikës, në rendin e mokapit', njesoj(P.PIKTURAT.map((p) => p.id), ['malet', 'pllaka', 'piano', 'nata', 'gramafoni']));
-  pohim('radha: të pesat + «Piktura ime» e fundit', njesoj(P.listaEPikturave().map((p) => p.id), ['malet', 'pllaka', 'piano', 'nata', 'gramafoni', 'ime']));
-  pohim('piktura tjetër / e mëparshme: rrethore, edhe përmes «ime»',
-    P.pikturaTjeter('malet') === 'pllaka' && P.pikturaTjeter('gramafoni') === 'ime' && P.pikturaTjeter('ime') === 'malet'
-    && P.pikturaTjeter('malet', -1) === 'ime' && P.pikturaTjeter('pllaka', -1) === 'malet' && P.pikturaTjeter('??') === 'pllaka');
-  pohim('eshtePikture / eshtePiktureEMuzikes', P.eshtePikture('ime') && P.eshtePikture('nata') && !P.eshtePikture('') && !P.eshtePikture('constructor')
-    && P.eshtePiktureEMuzikes('nata') && !P.eshtePiktureEMuzikes('ime'));
-  pohim('emri: «Piktura ime», e panjohura → e para', P.emriIPiktures('ime') === 'Piktura ime' && P.emriIPiktures('piano') === 'Pianoja në muzg' && P.emriIPiktures('x') === 'Malet e zërit');
-  pohim('zgjerimet: JPG/PNG/WEBP (edhe me shkronja të mëdha), asgjë tjetër',
-    P.zgjerimiIPiktures('C:/a/Foto.JPG') === 'jpg' && P.zgjerimiIPiktures('b.jpeg') === 'jpeg' && P.zgjerimiIPiktures('c.png') === 'png' && P.zgjerimiIPiktures('d.WebP') === 'webp'
+  pohim('radha: vetëm të pesat (mokapi 33: pa «Piktura ime»)', njesoj(P.listaEPikturave().map((p) => p.id), ['malet', 'pllaka', 'piano', 'nata', 'gramafoni']));
+  pohim('piktura tjetër / e mëparshme: rrethore',
+    P.pikturaTjeter('malet') === 'pllaka' && P.pikturaTjeter('gramafoni') === 'malet'
+    && P.pikturaTjeter('malet', -1) === 'gramafoni' && P.pikturaTjeter('pllaka', -1) === 'malet' && P.pikturaTjeter('??') === 'pllaka');
+  pohim('eshtePikture: «ime» s’është më', !P.eshtePikture('ime') && P.eshtePikture('nata') && !P.eshtePikture('') && !P.eshtePikture('constructor'));
+  pohim('emri: e panjohura → e para', P.emriIPiktures('piano') === 'Pianoja në muzg' && P.emriIPiktures('x') === 'Malet e zërit');
+  pohim('zgjerimet e kopertinës: JPG/PNG (edhe me shkronja të mëdha), asgjë tjetër',
+    P.zgjerimiIPiktures('C:/a/Foto.JPG') === 'jpg' && P.zgjerimiIPiktures('b.jpeg') === 'jpeg' && P.zgjerimiIPiktures('c.png') === 'png' && P.zgjerimiIPiktures('d.WebP') === ''
     && P.zgjerimiIPiktures('e.svg') === '' && P.zgjerimiIPiktures('f.png.exe') === '' && P.zgjerimiIPiktures('png') === '' && P.zgjerimiIPiktures(null) === '');
   pohim('lloji MIME', P.llojiIPiktures('png') === 'image/png' && P.llojiIPiktures('webp') === 'image/webp' && P.llojiIPiktures('jpeg') === 'image/jpeg' && P.llojiIPiktures('jpg') === 'image/jpeg');
   const svgat = P.PIKTURAT.map((p) => P.svgEPiktures(p.id));

@@ -63,7 +63,7 @@ export default function Mini() {
 
   const kenge = g?.lloji === 'kenga';
   const figura = kenge && !g.video && g.figura ? g.figura : '';
-  // Piktura (mokapi 21 B): kur te brezi figura është ndalur. «ime» vjen me `pikturaV` nga procesi kryesor.
+  // Piktura (mokapi 21 B): kur te brezi figura është ndalur.
   const piktura = kenge && !g.video && !figura && g.piktura ? g.piktura : '';
   const para = kenge ? (g.video ? 'Videoja para' : 'Kënga para') : 'Stacioni para';
   const tjetri = kenge ? (g.video ? 'Videoja tjetër' : 'Kënga tjetër') : 'Stacioni tjetër';
@@ -136,11 +136,11 @@ export default function Mini() {
       {figura ? (
         <div className="mini-art mini-fg" aria-hidden="true">
           <Figura figura={figura} burimi={burimiFig} luan={luan && !duke}
-            disk={<div className="st-ik kop fg-disk" style={{ background: ngjyraEStacionit(emri) }}>{inicialetEStacionit(emri)}<FotoEKenges src={kopertina} /></div>} />
+            disk={<div className="st-ik kop fg-disk" style={{ background: ngjyraEStacionit(emri) }}>{inicialetEStacionit(emri)}</div>} />
         </div>
       ) : piktura ? (
         <div className="mini-art mini-pk" aria-hidden="true">
-          <Piktura id={piktura} ime={piktura === 'ime' && g.pikturaV ? { emri: '', v: g.pikturaV } : null} />
+          <Piktura id={piktura} />
         </div>
       ) : (
         <div className="mini-art" style={{ background: ngjyraEStacionit(emri) }} aria-hidden="true">

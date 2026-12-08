@@ -638,12 +638,34 @@ function krijoBiblioteken({ db, njofto = () => {} }) {
     return { ok: true, teksti: '', burimi: '' };
   }
 
+  // Mokapi 33: teksti i gjetur te LRCLIB → «<emri i këngës>.lrc» pranë saj
+  // (mbishkruhet kur AB-ja zgjedh një tjetër). Shkrimi i sigurt, si te emrat.
+  async function ruajTekstin(id, tekst) {
+    const p = shtegu(id);
+    const t = typeof tekst === 'string' ? tekst.replace(/\r\n?/g, '\n') : '';
+    if (!p) return { ok: false, gabim: 'kënga s’gjendet' };
+    if (!t.trim() || t.length > 256 * 1024) return { ok: false, gabim: 'teksti është bosh ose shumë i gjatë' };
+    const lrc = p.replace(/\.[^.\\/]+$/, '') + '.lrc';
+    try {
+      await zevendeso(lrc, Buffer.from(t.endsWith('\n') ? t : t + '\n', 'utf8'));
+      return { ok: true, emri: path.basename(lrc) };
+    } catch (err) {
+      return { ok: false, gabim: arsyeja(err) };
+    }
+  }
+  /** Ajo që i duhet kërkimit të tekstit: titulli, autori, albumi, kohëzgjatja (ms). */
+  function kengaPerTekst(id) {
+    const r = db.prepare('SELECT titulli, autori, albumi, kohezgjatja FROM kenget WHERE id = ?').get(id);
+    return r ? { titulli: r.titulli || '', autori: r.autori || '', albumi: r.albumi || '', ms: r.kohezgjatja || 0 } : null;
+  }
+
   // ── emrat (2e) ──────────────────────────────────────────────────────────
   const qe = {
     rreshti: db.prepare(`SELECT k.id, k.shtegu, k.gjurma, k.formati, k.titulli, k.autori, k.albumi, k.nr, k.viti, k.ngaEmri, k.emratIme, k.emratPara
       FROM kenget k JOIN dosjet d ON d.id = k.dosja WHERE k.id = ? AND k.mungon = 0 AND d.hequr = 0 AND d.mungon = 0`),
     ruaj: db.prepare(`UPDATE kenget SET shtegu = ?, madhesia = ?, ndryshuar = ?, titulli = ?, autori = ?, albumi = ?, nr = ?, viti = ?, ngaEmri = ?,
       emratIme = ?, emratPara = ? WHERE id = ?`),
+    madhesia: db.prepare('UPDATE kenget SET madhesia = ?, ndryshuar = ? WHERE id = ?'),
   };
   const MAKS_PER_RISHKRIM = 1024 * 1024 * 1024;
 
@@ -780,6 +802,39 @@ function krijoBiblioteken({ db, njofto = () => {} }) {
    * «Ruaje si këngë të re» (`eRe`): «Emri (e prerë).ext» pranë, me titullin
    * «… (e prerë)»; origjinali s'preket fare.
    */
+  /**
+   * Kopertina e këngës (mokapi 33): `bajtet` (JPG/PNG) = fotoja e re brenda
+   * skedarit, `null` = hiqe. Zëri s'preket (gjurma e vërteton), as emrat.
+   */
+  async function ndryshoKopertinen(id, bajtet) {
+    const r = qe.rreshti.get(id);
+    if (!r) return { ok: false, gabim: 'kënga s’gjendet' };
+    if (!mundTeShkruhet(r.formati)) return { ok: false, gabim: 'te ky format (' + (r.formati || '?') + ') Muzika s’shkruan dot foto' };
+    try {
+      const st = await fsp.stat(r.shtegu);
+      if (st.size > MAKS_PER_RISHKRIM) return { ok: false, gabim: 'skedari është mbi 1 GB' };
+      const b = new Uint8Array(await fsp.readFile(r.shtegu));
+      const para = await etiketatEBufferit(b, path.basename(r.shtegu));
+      let d;
+      try { d = shkruajEtiketat(b, { kopertina: bajtet ? { bajtet: new Uint8Array(bajtet) } : null }); } catch (err) {
+        if (err?.vetemTeMuzika) return { ok: false, gabim: 'fotoja s’nxë te ky skedar OGG/Opus pa e rishkruar zërin — provo një foto më të vogël' };
+        throw err;
+      }
+      const e = await etiketatEBufferit(d, path.basename(r.shtegu));
+      if (e.gjurma !== para.gjurma) throw new Error('zëri do të ndryshonte — u ndal');
+      const g = await lexoKopertinen({ madhesia: d.length, lexo: async (a, n) => d.subarray(a, a + n) });
+      if (bajtet ? !g : g) throw new Error('fotoja nuk doli si duhej te skedari');
+      await zevendeso(r.shtegu, d);
+      const s2 = await fsp.stat(r.shtegu);
+      qe.madhesia.run(s2.size, s2.mtimeMs, id);
+      kopertinat.delete(id);
+      ndryshoi(true);
+      return { ok: true };
+    } catch (err) {
+      return { ok: false, gabim: arsyeja(err) };
+    }
+  }
+
   async function prije(id, opsionet = {}) {
     const r = qp.rreshti.get(id);
     if (!r) return { ok: false, gabim: 'kënga s’gjendet' };
@@ -943,9 +998,9 @@ function krijoBiblioteken({ db, njofto = () => {} }) {
   }
 
   return {
-    lexo, shtoDosjet, hiqDosjen, rilexo, ylli, shpejtesia, degjuar, teksti, shtegu, sherbe, nis, mbyll, dosja: (id) => q.dosja.get(id) || null,
+    lexo, shtoDosjet, hiqDosjen, rilexo, ylli, shpejtesia, degjuar, teksti, ruajTekstin, kengaPerTekst, shtegu, sherbe, nis, mbyll, dosja: (id) => q.dosja.get(id) || null,
     tjetraPerAnalize, ruajAnalizen, gjendjaEAnalizes, spektri, vendosBPM,
-    ruajEmrat, ktheEmrat, prije, shtoSkedarin, dosjaEPareEMuzikes, brendaMuzikes,
+    ruajEmrat, ktheEmrat, ndryshoKopertinen, prije, shtoSkedarin, dosjaEPareEMuzikes, brendaMuzikes,
   };
 }
 
@@ -979,4 +1034,4 @@ async function sherbeSkedarin(kerkesa, p, lloji) {
   return new Response(Readable.toWeb(fs.createReadStream(p, { start: a, end: z })), { status, headers: koka });
 }
 
-module.exports = { krijoBiblioteken, lexoSkedarin, krijoTabelat, sherbeSkedarin, jo, zevendeso, emriILireNeDosje, arsyeja, celesi, brenda, ANASHKALO };
+module.exports = { krijoBiblioteken, lexoSkedarin, dekodoTekstin, krijoTabelat, sherbeSkedarin, jo, zevendeso, emriILireNeDosje, arsyeja, celesi, brenda, ANASHKALO };

@@ -138,6 +138,20 @@ const MiniHap = ({ hapMinin }) => (
   </button>
 );
 
+// Mokapi 33: nën këtë gjerësi mjetet e këngës kalojnë majtas (shih `mjetet`).
+const NGUSHT = '(max-width: 1360px)';
+function useNgusht() {
+  const [n, setN] = useState(() => typeof window !== 'undefined' && window.matchMedia(NGUSHT).matches);
+  useEffect(() => {
+    const q = window.matchMedia(NGUSHT);
+    const f = () => setN(q.matches);
+    f();
+    q.addEventListener('change', f);
+    return () => q.removeEventListener('change', f);
+  }, []);
+  return n;
+}
+
 function LojtariIKengeve({ m, ks, zeri, setZeri, heshtur, setHeshtur, gjumi, vendosGjumin, hapMinin, sirtari, ndryshoSirtarin, dritarja, setDritarja, butoniTingullit, butoniShp, figurat, ndryshoFigurat }) {
   const k = m.aktuale;
   const { luan, pret } = m.lojtja;
@@ -145,6 +159,7 @@ function LojtariIKengeve({ m, ks, zeri, setZeri, heshtur, setHeshtur, gjumi, ven
   // ⏮ ⏭: klikimi = kënga para / tjetër; i mbajtur = prapa / përpara shpejt.
   const mbajPara = useMbajtja(() => ks.nis(-1), () => ks.ndal(), () => m.para());
   const mbajTjetri = useMbajtja(() => ks.nis(1), () => ks.ndal(), () => m.tjetri());
+  const ngusht = useNgusht();
   if (!k) {
     const pa = m.bib.gati && m.bib.dosjet.length === 0;
     return (
@@ -177,8 +192,28 @@ function LojtariIKengeve({ m, ks, zeri, setZeri, heshtur, setHeshtur, gjumi, ven
   const ndryshoDritaren = (d) => setDritarja((v) => (v === d ? null : d));
   // Kur kënga s'luan normalisht, butoni tregon vetë vlerën: një këngë e ngadalësuar s'harrohet.
   const shp = etiketaEShpejtesise(m.shpAktuale);
+  // Mokapi 33: ▶ dhe shiriti i kohës rrinë në mes; kur dritarja është e ngushtë,
+  // Tingulli, A–B, shpejtësia dhe gjumi kalojnë majtas, pas këngës.
+  const mjetet = (
+    <div className="lj-mj">
+          <button type="button" ref={butoniTingullit} className={'vegel' + (tingulliHapur ? ' on' : '') + (m.tingulli.ndezur ? ' on-g' : '')}
+            onClick={() => ndryshoDritaren('tingulli')} aria-expanded={tingulliHapur} aria-label="Tingulli" title="Tingulli: barazuesi dhe kalimi mes këngëve">
+            <SlidersVertical size={18} />
+          </button>
+          <button type="button" className={'vegel ab-b0' + (m.ab ? ' on-g' : '')} onClick={m.klikoAB} aria-label="Përsërit një pjesë (A–B)"
+            title={!m.ab ? 'Përsërit një pjesë: klikimi i parë vë A' : m.ab.b == null ? 'Klikimi i dytë vë B' : 'Hiqe A–B'}>
+            {m.ab && m.ab.b == null ? 'A–?' : 'A–B'}
+          </button>
+          <button type="button" ref={butoniShp} className={'vegel shp' + (shpHapur ? ' on' : '') + (shp ? ' on-g' : '')}
+            onClick={() => ndryshoDritaren('shp')} aria-expanded={shpHapur} aria-label="Shpejtësia dhe toni"
+            title={shp ? 'Shpejtësia dhe toni: ' + shp : 'Shpejtësia dhe toni'}>
+            {shp || <Gauge size={18} />}
+          </button>
+          <Gjumi gjumi={gjumi} vendosGjumin={vendosGjumin} kenge />
+    </div>
+  );
   return (
-    <footer className="lojtari kenge">
+    <footer className={'lojtari kenge' + (ngusht ? ' ngusht' : '')}>
       <div className="lj1">
         <KopertinaEKenges k={k} klasa="lj" />
         <div className="tx">
@@ -189,6 +224,7 @@ function LojtariIKengeve({ m, ks, zeri, setZeri, heshtur, setHeshtur, gjumi, ven
           aria-label={k.ylli ? 'Hiqe nga të preferuarat' : 'Shtoje te të preferuarat'} title={k.ylli ? 'Hiqe nga të preferuarat' : 'Shtoje te të preferuarat'}>
           <Star size={18} fill={k.ylli ? 'currentColor' : 'none'} />
         </button>
+        {ngusht && mjetet}
       </div>
 
       <div className="lj2">
@@ -215,21 +251,8 @@ function LojtariIKengeve({ m, ks, zeri, setZeri, heshtur, setHeshtur, gjumi, ven
       </div>
 
       <div className="lj3">
-        <button type="button" ref={butoniTingullit} className={'vegel' + (tingulliHapur ? ' on' : '') + (m.tingulli.ndezur ? ' on-g' : '')}
-          onClick={() => ndryshoDritaren('tingulli')} aria-expanded={tingulliHapur} aria-label="Tingulli" title="Tingulli: barazuesi dhe kalimi mes këngëve">
-          <SlidersVertical size={18} />
-        </button>
-        <button type="button" className={'vegel ab-b0' + (m.ab ? ' on-g' : '')} onClick={m.klikoAB} aria-label="Përsërit një pjesë (A–B)"
-          title={!m.ab ? 'Përsërit një pjesë: klikimi i parë vë A' : m.ab.b == null ? 'Klikimi i dytë vë B' : 'Hiqe A–B'}>
-          {m.ab && m.ab.b == null ? 'A–?' : 'A–B'}
-        </button>
-        <button type="button" ref={butoniShp} className={'vegel shp' + (shpHapur ? ' on' : '') + (shp ? ' on-g' : '')}
-          onClick={() => ndryshoDritaren('shp')} aria-expanded={shpHapur} aria-label="Shpejtësia dhe toni"
-          title={shp ? 'Shpejtësia dhe toni: ' + shp : 'Shpejtësia dhe toni'}>
-          {shp || <Gauge size={18} />}
-        </button>
-        <Gjumi gjumi={gjumi} vendosGjumin={vendosGjumin} kenge />
-        <span className="ndares" />
+        {!ngusht && mjetet}
+        {!ngusht && <span className="ndares" />}
         <Zeri zeri={zeri} setZeri={setZeri} heshtur={heshtur} setHeshtur={setHeshtur} />
         <span className="ndares" />
         {figurat && (

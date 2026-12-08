@@ -273,6 +273,46 @@ pohim('emri i skedarit: «Elvana Gjata - Çmendur.mp3»', EM.emriISkedarit({ aut
 pohim('emri i skedarit: shkronjat e ndaluara', EM.emriISkedarit({ autori: 'AC/DC', titulli: 'What? "Yes": No*' }, 'mp3') === 'AC-DC - What Yes - No.mp3');
 pohim('emri i skedarit: pa autor, emër i rezervuar, pika në fund', EM.emriISkedarit({ autori: '', titulli: 'CON' }, 'flac') === 'CON_.flac' && EM.emriISkedarit({ titulli: 'Fund...' }, 'mp3') === 'Fund.mp3');
 
+// ── Kopertina (mokapi 33): × e heq, + e zëvendëson — zëri s'preket ──
+{
+  const K = await imp('kopertina.js');
+  const foto = (n, png) => { const d = new Uint8Array(n); for (let i = 0; i < n; i++) d[i] = (i * 37 + 11) & 255; d.set(png ? [0x89, 0x50, 0x4E, 0x47, 0x0D, 0x0A, 0x1A, 0x0A] : [0xFF, 0xD8, 0xFF, 0xE0], 0); return d; };
+  const kop = async (b) => { const g = await K.lexoKopertinen(N.burimNgaBajtet(b, 'x')); if (!g) return null; return g.bajtet || b.subarray(g.nga, g.nga + g.sa); };
+  const SKEDARET = [
+    ['MP3', 'a.mp3', N.mp3({ para: N.id3v2({ fusha: [['TIT2', 'Titulli']] }), pas: N.id3v1({ titulli: 'Titulli' }) })],
+    ['MP3 pa etiketë', 'b.mp3', N.mp3({})],
+    ['FLAC', 'c.flac', N.flac({ komente: ['TITLE=Titulli'] })],
+    ['M4A (moov në fund)', 'd.m4a', N.m4a({ tags: { '©nam': 'Titulli' } })],
+    ['M4A (moov para)', 'e.m4a', N.m4a({ tags: { '©nam': 'Titulli' }, moovNeFund: false })],
+    ['WAV', 'f.wav', N.wav({ n: 4000 })],
+    ['Opus', 'g.opus', N.oggZe({ kodeku: 'opus' }).b],
+    ['Vorbis', 'h.ogg', N.oggZe({ kodeku: 'vorbis' }).b],
+  ];
+  for (const [emri, sk, b] of SKEDARET) {
+    const g0 = await gjurma(b, sk);
+    const f1 = foto(3000, false);
+    let d;
+    try { d = SH.shkruajEtiketat(b, { kopertina: { bajtet: f1 } }); } catch (e) { pohim(emri + ': kopertina shkruhet (' + e.message + ')', false); continue; }
+    pohim(emri + ': + → lexohet kjo foto', njesoj([...(await kop(d) || [])], [...f1]));
+    pohim(emri + ': + → zëri i njëjtë', (await gjurma(d, sk)) === g0);
+    const t = (await lexo(d, sk)).titulli;
+    pohim(emri + ': + → titulli mbetet', t === (await lexo(b, sk)).titulli);
+    const f2 = foto(1800, true);
+    const d2 = SH.shkruajEtiketat(d, { kopertina: { bajtet: f2 } });
+    pohim(emri + ': zëvendësimi → vetëm e reja', njesoj([...(await kop(d2) || [])], [...f2]));
+    const d3 = SH.shkruajEtiketat(d2, { kopertina: null });
+    pohim(emri + ': × → pa foto, zëri i njëjtë', (await kop(d3)) === null && (await gjurma(d3, sk)) === g0);
+    const d4 = SH.shkruajEtiketat(d2, { titulli: 'Tjetër' });
+    pohim(emri + ': emrat s’e prekin foton', njesoj([...(await kop(d4) || [])], [...f2]));
+  }
+  let gabim = null;
+  try { SH.shkruajEtiketat(N.mp3({}), { kopertina: { bajtet: new TextEncoder().encode('jo figurë fare') } }); } catch (e) { gabim = e; }
+  pohim('kopertina: jo figurë → gabim', !!gabim);
+  gabim = null;
+  try { SH.shkruajEtiketat(N.oggZe({ kodeku: 'opus' }).b, { kopertina: { bajtet: foto(400000, false) } }); } catch (e) { gabim = e; }
+  pohim('Opus: foto e madhe s’nxë → vetemTeMuzika', !!gabim?.vetemTeMuzika);
+}
+
 if (ankesa.length) {
   console.log('\n  ✗ ' + ankesa.length + ' nga ' + prova + ' dështuan:');
   for (const a of ankesa) console.log('    – ' + a);

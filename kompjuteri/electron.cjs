@@ -22,7 +22,8 @@ const { kerkoStacione, normalizoStacionin, HEQUR_HEREN_E_PARE, STACIONET_FILLEST
 const { normalizoKenget, eshteKerkimIYouTube } = require('../perbashket/kenget.js');
 const { normalizoTemen, ngjyratEDritares } = require('../perbashket/temat.js');
 const { kaKanavace, GJATESIA_E_PAKETES } = require('../perbashket/figurat.js');
-const { eshtePikture, zgjerimiIPiktures, llojiIPiktures, MADHESIA_MAKS_E_PIKTURES, ZGJERIMET_E_PIKTURES } = require('../perbashket/pikturat.js');
+const { kerkoTekstin } = require('../perbashket/lrclib.js');
+const { eshtePikture, zgjerimiIPiktures, MADHESIA_MAKS_E_PIKTURES, ZGJERIMET_E_PIKTURES } = require('../perbashket/pikturat.js');
 const { normalizoIkonen, IKONA_E_PARAZGJEDHUR } = require('../perbashket/ikonat.js');
 // Ikona (mokapi 26, AB 27 nën): nëntë ngjyrat e «Rrethit», e parazgjedhura
 // Indigo. Te shiriti i detyrave, Alt+Tab dhe të dyja dritaret; zgjidhet te nota ♫
@@ -225,7 +226,6 @@ function lexoGjendjen() {
   } catch { g.kaKenge = false; }
   g.tema = temaETanishme();
   g.ikona = ikonaETanishme();
-  g.pikturaIme = pikturaImePerFaqen();   // mokapi 21 B: { emri, v } | null
   return g;
 }
 
@@ -250,37 +250,11 @@ const temaETanishme = () => normalizoTemen(lexoCilesimin('tema'));
 // Ikona (mokapi 26): po ashtu vetëm procesi kryesor, me `ikona:vendos`.
 const ikonaETanishme = () => normalizoIkonen(lexoCilesimin('ikona'));
 
-// «Piktura ime» (mokapi 21 B): një foto e AB-së në vend të figurës që lëviz.
-// Shtegun e mban VETËM procesi kryesor (`cilesimet.pikturaIme`, jo te
-// `CELESAT`): faqja zgjedh me dritaren e Windows-it dhe e merr foton me
-// `muzika://piktura/ime?v=…`, kurrë me një shteg që e shkruan vetë. Skedari
-// s'kopjohet dhe s'preket; `v` ndryshon kur ndryshon ai.
-function pikturaIme() {
-  const r = lexoCilesimin('pikturaIme');
-  if (!r || typeof r.shteg !== 'string' || !path.isAbsolute(r.shteg) || !zgjerimiIPiktures(r.shteg)) return null;
-  try {
-    const st = fs.statSync(r.shteg);
-    if (!st.isFile() || st.size <= 0 || st.size > MADHESIA_MAKS_E_PIKTURES) return null;
-    return { shteg: r.shteg, emri: path.basename(r.shteg), v: st.size + '-' + Math.round(st.mtimeMs) };
-  } catch { return null; }
-}
-const pikturaImePerFaqen = () => { const p = pikturaIme(); return p ? { emri: p.emri, v: p.v } : null; };
-// Piktura te «Tani po luan»: vetëm këngët (si figura); «ime» vetëm kur ekziston.
+// Piktura te «Tani po luan»: vetëm këngët (si figura); pesë pikturat e Muzikës
+// («Piktura ime» u hoq me mokapin 33: fotoja është e këngës, te kopertina).
 function pikturaPerMinin(s) {
-  if (s.lloji !== 'kenga' || s.video === true || !eshtePikture(s.piktura)) return { piktura: '', pikturaV: '' };
-  if (s.piktura !== 'ime') return { piktura: s.piktura, pikturaV: '' };
-  const p = pikturaIme();
-  return p ? { piktura: 'ime', pikturaV: p.v } : { piktura: '', pikturaV: '' };
-}
-async function sherbePikturen(kerkesa) {
-  let u = null;
-  try { u = new URL(kerkesa.url); } catch { /* */ }
-  const p = u && u.pathname === '/ime' ? pikturaIme() : null;
-  if (!p) return new Response('s’ka pikturë', { status: 404 });
-  try {
-    const b = await fs.promises.readFile(p.shteg);
-    return new Response(b, { status: 200, headers: { 'Content-Type': llojiIPiktures(zgjerimiIPiktures(p.shteg)), 'Cache-Control': 'no-cache' } });
-  } catch { return new Response('s’u lexua', { status: 404 }); }
+  if (s.lloji !== 'kenga' || s.video === true || !eshtePikture(s.piktura)) return { piktura: '' };
+  return { piktura: s.piktura };
 }
 
 // ── DRITARJA ──────────────────────────────────────────────────────────────
@@ -429,7 +403,7 @@ function pastroGjendjen(s) {
     heshtur: s.heshtur === true,
     // Figura te «Tani po luan»: vetëm për këngët (jo radio, jo video); '' = katrori me ngjyrë (edhe figura «Katrori»).
     figura: s.lloji === 'kenga' && s.video !== true && kaKanavace(s.figura) ? s.figura : '',
-    // ... ose piktura (mokapi 21 B). «ime» vetëm kur procesi kryesor e ka; `pikturaV` e jep ai.
+    // ... ose piktura (mokapi 21 B).
     ...pikturaPerMinin(s),
     // Mokapi 32: kopertina e këngës, «<id>?v=<madhësia>-<ndryshuar>» (e vogla e merr me muzika://kenga/<id>/kopertina).
     kopertina: s.lloji === 'kenga' && s.video !== true && typeof s.kopertina === 'string' && /^\d{1,12}\?v=\d{1,16}-\d{1,16}$/.test(s.kopertina) ? s.kopertina : '',
@@ -641,7 +615,6 @@ app.whenReady().then(() => {
   protocol.handle('muzika', (kerkesa) => {
     let h = '';
     try { h = new URL(kerkesa.url).hostname; } catch { h = ''; }
-    if (h === 'piktura') return sherbePikturen(kerkesa);
     return h === 'video' ? videot.sherbe(kerkesa) : biblioteka.sherbe(kerkesa);
   });
 
@@ -778,31 +751,30 @@ app.whenReady().then(() => {
     ikonaTeShkurtoret(ikona);
     return { ok: ikonaETanishme() === ikona, ikona };
   });
-  // «Piktura ime…» (mokapi 21 B): dritarja e Windows-it, vetëm JPG/PNG/WEBP,
-  // ≤ 40 MB. Ruhet vetëm shtegu; faqja merr { emri, v }.
-  ipcMain.handle('piktura:zgjidh', async (e) => {
-    if (!ngaEMadhja(e)) return { ok: false };
+  // Kopertina e këngës (mokapi 33): + = dritarja e Windows-it (JPG/PNG ≤ 8 MB),
+  // fotoja shkruhet BRENDA skedarit të asaj kënge; × e heq që andej.
+  ipcMain.handle('kopertina:zgjidh', async (e, id) => {
+    if (!ngaEMadhja(e) || !Number.isInteger(id) || id <= 0) return { ok: false };
     const r = await dialog.showOpenDialog(dritarja, {
-      title: 'Zgjidh një foto ose pikturë',
-      filters: [{ name: 'Foto (JPG, PNG, WEBP)', extensions: ZGJERIMET_E_PIKTURES }],
+      title: 'Zgjidh foton e këngës',
+      filters: [{ name: 'Foto (JPG, PNG)', extensions: ZGJERIMET_E_PIKTURES }],
       properties: ['openFile'],
     });
     if (r.canceled || !r.filePaths?.length) return { ok: false, anuluar: true };
     const shteg = r.filePaths[0];
-    if (!zgjerimiIPiktures(shteg)) return { ok: false, gabim: 'vetëm JPG, PNG ose WEBP' };
+    if (!zgjerimiIPiktures(shteg)) return { ok: false, gabim: 'vetëm JPG ose PNG' };
+    let b;
     try {
       const st = fs.statSync(shteg);
       if (!st.isFile() || st.size <= 0) return { ok: false, gabim: 'skedari s’u lexua' };
-      if (st.size > MADHESIA_MAKS_E_PIKTURES) return { ok: false, gabim: 'skedari është më i madh se 40 MB' };
+      if (st.size > MADHESIA_MAKS_E_PIKTURES) return { ok: false, gabim: 'fotoja është më e madhe se 8 MB' };
+      b = fs.readFileSync(shteg);
     } catch { return { ok: false, gabim: 'skedari s’u lexua' }; }
-    ruajCilesimin('pikturaIme', { shteg });
-    const ime = pikturaImePerFaqen();
-    return ime ? { ok: true, ime } : { ok: false, gabim: 'skedari s’u lexua' };
+    return biblioteka.ndryshoKopertinen(id, b);
   });
-  ipcMain.handle('piktura:hiq', (e) => {
-    if (!ngaEMadhja(e)) return { ok: false };
-    ruajCilesimin('pikturaIme', null);
-    return { ok: true };
+  ipcMain.handle('kopertina:hiq', (e, id) => {
+    if (!ngaEMadhja(e) || !Number.isInteger(id) || id <= 0) return { ok: false };
+    return biblioteka.ndryshoKopertinen(id, null);
   });
   ipcMain.on('mini:gati', (e) => { if (ngaEVogla(e)) mini.__shfaq?.(); });
   const KOMANDAT = new Set(['nisNdal', 'para', 'tjetri', 'ylli', 'zeri', 'kerkoNis', 'kerkoNdal']);
@@ -858,6 +830,15 @@ app.whenReady().then(() => {
   ipcMain.handle('biblioteka:shpejtesia', meId((v, x) => biblioteka.shpejtesia(v, typeof x === 'string' ? x.slice(0, 200) : '')));
   ipcMain.handle('biblioteka:degjuar', meId((v) => biblioteka.degjuar(v)));
   ipcMain.handle('biblioteka:teksti', meId((v) => biblioteka.teksti(v)));
+  // Mokapi 33: «Gjej tekstin në internet» — VETËM LRCLIB, vetëm kur AB-ja shtyp.
+  // Rrjeti rri këtu (procesi kryesor); te LRCLIB shkojnë vetëm titulli dhe autori.
+  ipcMain.handle('teksti:kerko', meId(async (v, q) => {
+    const k = biblioteka.kengaPerTekst(v);
+    if (!k) return { ok: false, gabim: 'kënga s’gjendet' };
+    const fetchi = (u, op) => fetch(u, { ...op, signal: AbortSignal.timeout(12000) });
+    return kerkoTekstin(fetchi, k, typeof q === 'string' ? q.slice(0, 200) : undefined);
+  }));
+  ipcMain.handle('teksti:ruaj', meId((v, tekst) => biblioteka.ruajTekstin(v, tekst)));
   ipcMain.handle('biblioteka:shfaq', meId((v) => { const p = biblioteka.shtegu(v); if (p) shell.showItemInFolder(p); return { ok: !!p }; }));
   // 2c — analiza: faqja mat, procesi kryesor zgjedh këngën dhe ruan.
   ipcMain.handle('analiza:tjetra', (e, preferoj) => (ngaEMadhja(e) ? biblioteka.tjetraPerAnalize(preferoj) : { id: null }));

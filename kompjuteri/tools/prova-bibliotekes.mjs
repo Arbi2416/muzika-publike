@@ -191,7 +191,14 @@ try {
     + 'for(var i=0;i<l.length;i++){if(' + JSON.stringify(teksti ?? null) + '===null||l[i].textContent.indexOf(' + JSON.stringify(teksti ?? '') + ')>=0){e=l[i];break}}'
     + 'if(!e) return null;e.scrollIntoView({block:"nearest"});var r=e.getBoundingClientRect();return {x:r.left+r.width/2,y:r.top+r.height/2}})()');
   const klikTe = async (cdp, sel, { teksti, dy = false, djathtas = false } = {}) => {
-    const r = await vendi(cdp, sel, teksti);
+    // Vendi matet derisa të qëndrojë: mjetet e shiritit ndjekin titullin (mokapi 33) dhe lëvizin kur ndërrohet kënga.
+    let r = await vendi(cdp, sel, teksti);
+    for (let i = 0; i < 10 && r && /lj-mj/.test(sel); i++) {
+      await fli(60);
+      const r2 = await vendi(cdp, sel, teksti);
+      if (!r2 || (Math.abs(r2.x - r.x) < 0.5 && Math.abs(r2.y - r.y) < 0.5)) { r = r2 || r; break; }
+      r = r2;
+    }
     if (!r) return false;
     const b = djathtas ? 'right' : 'left';
     await miu(cdp, 'mouseMoved', r.x, r.y, { button: 'none' }); await fli(40);
@@ -364,9 +371,9 @@ try {
   // ── G ──
   console.log('\n  G. A–B');
   await prit('parseFloat((document.querySelector(".bar .doreza")||{style:{}}).style.left) > 8', 3000);
-  await klik('.lj3 .ab-b0');
+  await klik('.lj-mj .ab-b0');
   await fli(1300);
-  await klik('.lj3 .ab-b0');
+  await klik('.lj-mj .ab-b0');
   rresht('A dhe B te shiriti i kohës', await prit('document.querySelector(".bar .ab-a") && document.querySelector(".bar .ab-b")', 2000));
   const a = await c.eval('parseFloat((document.querySelector(".bar .ab-a")||{style:{}}).style.left)');
   const b = await c.eval('parseFloat((document.querySelector(".bar .ab-b")||{style:{}}).style.left)');
@@ -374,21 +381,21 @@ try {
   for (let i = 0; i < 28; i++) { mostrat.push(await pozicioni()); await fli(100); }
   rresht('luan VETËM brenda A–B (2,8 s, më shumë se një xhiro)', mostrat.every((x) => x >= a - 1.5 && x <= b + 2.5) && (await titulli()) === 'Mbrëmja' && (await luan()),
     'A ' + a.toFixed(1) + '% B ' + b.toFixed(1) + '% · ' + Math.min(...mostrat).toFixed(1) + '–' + Math.max(...mostrat).toFixed(1) + '%');
-  await klik('.lj3 .ab-b0');
+  await klik('.lj-mj .ab-b0');
   rresht('klikimi i tretë e heq', await prit('!document.querySelector(".bar .ab")', 2000));
 
   // ── H ──
   console.log('\n  H. ndalimi «në fund të kësaj kënge»');
-  await klik('.lj3 .gjumi > .vegel');
+  await klik('.lj-mj .gjumi > .vegel');
   rresht('menyja ka «Në fund të kësaj kënge»', await prit('/Në fund të kësaj kënge/.test((document.querySelector(".gjumi-menyja")||{}).textContent||"")', 2000));
   await klik('.gjumi-menyja button', { teksti: 'Në fund të kësaj kënge' });
-  rresht('butoni tregon «fundi»', (await tekst('.lj3 .gjumi .gjumi-mbetur')) === 'fundi');
+  rresht('butoni tregon «fundi»', (await tekst('.lj-mj .gjumi .gjumi-mbetur')) === 'fundi');
   rresht('te fundi ndalet, s\'nis tjetrën', await prit('document.querySelector(\'.lojtari.kenge .luaj[aria-label="Luaj"]\')', 9000) && (await titulli()) === 'Mbrëmja', await titulli());
-  rresht('dhe ndalimi fiket', !(await c.eval('!!document.querySelector(".lj3 .gjumi .gjumi-mbetur")')));
+  rresht('dhe ndalimi fiket', !(await c.eval('!!document.querySelector(".lj-mj .gjumi .gjumi-mbetur")')));
 
   // ── I ──
   console.log('\n  I. tingulli');
-  await klik('.lj3 [aria-label="Tingulli"]');
+  await klik('.lj-mj [aria-label="Tingulli"]');
   rresht('dritarja e tingullit: 7 profile, 10 breza', await prit('document.querySelector(".pop.eq")', 2000)
     && (await c.eval('document.querySelectorAll(".eq-trupi .eq-cipat button").length')) === 7 && (await c.eval('document.querySelectorAll(".brezat input").length')) === 10);
   await klik('.eq-cipat button', { teksti: 'Bas' });
@@ -419,26 +426,28 @@ try {
   // ── O ──
   console.log('\n  O. shpejtësia dhe toni');
   const shpKenges = (t) => { const v = lexo('SELECT shpejtesia FROM kenget WHERE titulli = ? AND mungon = 0', t)[0]?.shpejtesia; return v ? JSON.parse(v) : v; };
-  const etiketa = () => tekst('.lj3 .vegel.shp');
+  const etiketa = () => tekst('.lj-mj .vegel.shp');
   await klik(rreshtiI('Agimi') + ' .tit', { dy: true });
   await prit('document.querySelector(\'.lojtari.kenge .luaj[aria-label="Ndalo"]\') && document.querySelector(".lojtari.kenge .lj1 .tx b").textContent === "Agimi"', 6000);
-  rresht('butoni: ikonë e qetë kur kënga luan normalisht', (await etiketa()) === '' && !(await c.eval('document.querySelector(".lj3 .vegel.shp").classList.contains("on-g")')));
-  await klik('.lj3 .vegel.shp');
+  rresht('butoni: ikonë e qetë kur kënga luan normalisht', (await etiketa()) === '' && !(await c.eval('document.querySelector(".lj-mj .vegel.shp").classList.contains("on-g")')));
+  await klik('.lj-mj .vegel.shp');
   rresht('dritarja: 6 shpejtësi të shpejta, toni, dy çelësa', await prit('document.querySelector(".pop.shp")', 2000)
     && (await c.eval('document.querySelectorAll(".pop.shp .eq-cipat button").length')) === 6 && (await c.eval('document.querySelectorAll(".pop.shp .celes").length')) === 2);
   await klik('.pop.shp .eq-cipat button', { teksti: '1,25×' });
-  rresht('1,25×: butoni e tregon me të gjelbër', await prit('document.querySelector(".lj3 .vegel.shp").textContent === "1,25×" && document.querySelector(".lj3 .vegel.shp").classList.contains("on-g")', 2000), await etiketa());
+  rresht('1,25×: butoni e tregon me të gjelbër', await prit('document.querySelector(".lj-mj .vegel.shp").textContent === "1,25×" && document.querySelector(".lj-mj .vegel.shp").classList.contains("on-g")', 2000), await etiketa());
   rresht('1,25×: te baza (e përgjithshme)', !!(await pritBazen(() => cilesimi('shpejtesia')?.shpejtesia === 1.25)), JSON.stringify(cilesimi('shpejtesia')));
   rresht('«zgjat 0:03 në vend të 0:04»', /zgjat 0:03 në vend të 0:04/.test(await tekst('.pop.shp .shp-sh')), await tekst('.pop.shp .shp-sh'));
   // Koha e këngës ecën 1,25 herë më shpejt se ora: nga fillimi, 1,5 s orë.
+  // (Te dritarja e ngushtë dritarja del majtas, mbi tabelë: mbyllet më parë.)
+  await esc(); await prit('!document.querySelector(".pop.shp")', 2000);
   await klik(rreshtiI('Agimi') + ' .tit', { dy: true });
   await prit('document.querySelector(\'.lojtari.kenge .luaj[aria-label="Ndalo"]\')', 4000);
   const ritmi = await c.eval('new Promise(function(z){var d=function(){return parseFloat(document.querySelector(".bar .doreza").style.left)*0.04};setTimeout(function(){var a=d(),t=performance.now();setTimeout(function(){z((d()-a)/((performance.now()-t)/1000))},1500)},300)})');
   rresht('koha te shiriti ecën 1,25 herë më shpejt se ora', Math.abs(ritmi - 1.25) < 0.15, ritmi?.toFixed(2) + '×');
-  await klik('.lj3 .vegel.shp');
+  await klik('.lj-mj .vegel.shp');
   await prit('document.querySelector(".pop.shp")', 2000);
   await klik('.pop.shp [aria-label="Ngri tonin"]'); await klik('.pop.shp [aria-label="Ngri tonin"]');
-  rresht('toni +2: «1,25× +2», te baza', await prit('document.querySelector(".lj3 .vegel.shp").textContent === "1,25× +2"', 2000) && !!(await pritBazen(() => cilesimi('shpejtesia')?.toni === 2)), await etiketa());
+  rresht('toni +2: «1,25× +2», te baza', await prit('document.querySelector(".lj-mj .vegel.shp").textContent === "1,25× +2"', 2000) && !!(await pritBazen(() => cilesimi('shpejtesia')?.toni === 2)), await etiketa());
   await klik('.pop.shp [aria-label="Mbaje mend për këtë këngë"]');
   rresht('«Mbaje mend»: kënga i mban te baza, e përgjithshmja kthehet normale',
     !!(await pritBazen(() => shpKenges('Agimi')?.shpejtesia === 1.25 && shpKenges('Agimi')?.toni === 2 && cilesimi('shpejtesia')?.shpejtesia === 1 && cilesimi('shpejtesia')?.toni === 0)),
@@ -446,24 +455,25 @@ try {
   rresht('cipi «1,25× · +2» te rreshti i këngës', (await tekst(rreshtiI('Agimi') + ' .cip-shp')) === '1,25× · +2', await tekst(rreshtiI('Agimi') + ' .cip-shp'));
   // Faqja e merr kujtesën pasi baza është shkruar: pritet, s'lexohet një herë.
   rresht('«vetëm «Agimi» luan kështu»', await prit('/vetëm «Agimi» luan kështu/.test((document.querySelector(".pop.shp")||{}).textContent||"")', 3000), await tekst('.pop.shp .celes-r, .pop.shp'));
+  await esc(); await prit('!document.querySelector(".pop.shp")', 2000);
   await klik(rreshtiI('Dita') + ' .tit', { dy: true });
-  rresht('kënga tjetër luan normalisht', await prit('document.querySelector(".lojtari.kenge .lj1 .tx b").textContent === "Dita" && document.querySelector(".lj3 .vegel.shp").textContent === ""', 4000), await etiketa());
+  rresht('kënga tjetër luan normalisht', await prit('document.querySelector(".lojtari.kenge .lj1 .tx b").textContent === "Dita" && document.querySelector(".lj-mj .vegel.shp").textContent === ""', 4000), await etiketa());
   await klik(rreshtiI('Agimi') + ' .tit', { dy: true });
-  rresht('«Agimi» sërish me vlerat e veta', await prit('document.querySelector(".lojtari.kenge .lj1 .tx b").textContent === "Agimi" && document.querySelector(".lj3 .vegel.shp").textContent === "1,25× +2"', 4000), await etiketa());
-  await klik('.lj3 .vegel.shp');
+  rresht('«Agimi» sërish me vlerat e veta', await prit('document.querySelector(".lojtari.kenge .lj1 .tx b").textContent === "Agimi" && document.querySelector(".lj-mj .vegel.shp").textContent === "1,25× +2"', 4000), await etiketa());
+  await klik('.lj-mj .vegel.shp');
   await prit('document.querySelector(".pop.shp")', 2000);
   await klik('.pop.shp [aria-label="Mbaje mend për këtë këngë"]');
   rresht('«Mbaje mend» fikur: vlerat bëhen të përgjithshme, kënga s\'mban gjë',
     !!(await pritBazen(() => shpKenges('Agimi') === '' && cilesimi('shpejtesia')?.shpejtesia === 1.25 && cilesimi('shpejtesia')?.toni === 2)) && !(await c.eval('!!document.querySelector(".tk-r .cip-shp")')));
   await klik('.pop.shp .pil-v');
-  rresht('«Kthe në normal»: 1×, toni 0, butoni ikonë', !!(await pritBazen(() => cilesimi('shpejtesia')?.shpejtesia === 1 && cilesimi('shpejtesia')?.toni === 0)) && (await prit('document.querySelector(".lj3 .vegel.shp").textContent === ""', 2000)));
+  rresht('«Kthe në normal»: 1×, toni 0, butoni ikonë', !!(await pritBazen(() => cilesimi('shpejtesia')?.shpejtesia === 1 && cilesimi('shpejtesia')?.toni === 0)) && (await prit('document.querySelector(".lj-mj .vegel.shp").textContent === ""', 2000)));
   await klik('.pop.shp [aria-label="Ruaje tonin"]');
   rresht('«Ruaje tonin» fikur: «si pllakë», te baza', !!(await pritBazen(() => cilesimi('shpejtesia')?.ruajTonin === false)) && /si pllakë/.test(await tekst('.pop.shp')));
   await klik('.pop.shp [aria-label="Ruaje tonin"]');
   await pritBazen(() => cilesimi('shpejtesia')?.ruajTonin === true);
-  await klik('.lj3 [aria-label="Tingulli"]');
+  await klik('.lj-mj [aria-label="Tingulli"]');
   rresht('një dritare në një kohë: «Tingulli» e mbyll shpejtësinë', await prit('document.querySelector(".pop.eq") && !document.querySelector(".pop.shp")', 2000));
-  await klik('.lj3 .vegel.shp');
+  await klik('.lj-mj .vegel.shp');
   rresht('dhe anasjelltas', await prit('document.querySelector(".pop.shp") && !document.querySelector(".pop.eq")', 2000));
   // «Agimi» mban 0,5× për pjesën tjetër: e vogla (L) dhe rihapja (M) e
   // kontrollojnë. 0,5× me QËLLIM: kënga 4 s zgjat 8 s, ndaj s'mbaron vetë para
@@ -471,7 +481,7 @@ try {
   // dështonin 5 kontrolle radhazi). Rrëshqitësi me tastierë: Home = 0,5×.
   await c.eval('document.querySelector(".pop.shp input.rrs").focus(); true');
   await tast('Home', 'Home', 36);
-  rresht('rrëshqitësi me tastierë: Home = 0,5×', await prit('document.querySelector(".lj3 .vegel.shp").textContent === "0,5×"', 2000), await etiketa());
+  rresht('rrëshqitësi me tastierë: Home = 0,5×', await prit('document.querySelector(".lj-mj .vegel.shp").textContent === "0,5×"', 2000), await etiketa());
   await klik('.pop.shp [aria-label="Mbaje mend për këtë këngë"]');
   rresht('«Agimi» 0,5× me kujtesë', !!(await pritBazen(() => shpKenges('Agimi')?.shpejtesia === 0.5 && cilesimi('shpejtesia')?.shpejtesia === 1)));
   await esc();
@@ -688,7 +698,7 @@ try {
   await klik(rreshtiI('Zhurmë e plotë') + ' .tit', { dy: true });
   rresht('motori i jep worklet-it fitimin e këngës', await prit(kaFitim('luaj', gKenge), 4000),
     'pritej ' + gKenge.toFixed(3) + ' · ' + JSON.stringify((await c.eval('window.__fitimet||[]')).filter((x) => x.id === zh.id).slice(-3)));
-  await klik('.lj3 [aria-label="Tingulli"]');
+  await klik('.lj-mj [aria-label="Tingulli"]');
   const dB = F.fitimiIBarazuar(zh.lufs, zh.maja);
   rresht('«Tingulli»: «Zhurmë e plotë» ' + (dB < 0 ? 'ulet' : 'ngrihet') + ' ' + Math.abs(dB).toFixed(1).replace('.', ',') + ' dB',
     await prit('document.querySelector(".pop.eq") && document.querySelector(".pop.eq").textContent.indexOf("«Zhurmë e plotë» ' + (dB < 0 ? 'ulet ' : 'ngrihet ') + String(Math.abs(dB)).replace('.', ',') + ' dB") >= 0', 3000),
@@ -1685,26 +1695,53 @@ try {
   };
   rresht('klikimi mbi pikturë: «Pllaka në dritë»', await klikoPikturen(PK_B, 'pllaka') && !!(await pritBazen(() => cilesimi('figurat')?.piktura === 'pllaka', 3000)));
   rresht('…sërish: «Pianoja në muzg»', await klikoPikturen(PK_B, 'piano') && (await pritImg(c, PK_B)) === 1600);
-  const deriTeIme = (await klikoPikturen(PK_B, 'nata')) && (await klikoPikturen(PK_B, 'gramafoni')) && (await klikoPikturen(PK_B, 'ime'));
-  rresht('… «Nata» · «Gramafoni» · «Piktura ime» pa foto → kutia «Zgjidh një foto…»', deriTeIme && await prit(ka('.fg-brez .pk.pk-ime .pk-zgjidh') + ' && !document.querySelector(".fg-brez img.pk-img")', 2000)
-    && /Piktura ime/.test(await tekst('.fg-brez .pk-ime b')));
-  // «Piktura ime…»: një PNG e vërtetë, e bërë nga kanavaca e faqes.
+  const deriTeMalet = (await klikoPikturen(PK_B, 'nata')) && (await klikoPikturen(PK_B, 'gramafoni')) && (await klikoPikturen(PK_B, 'malet'));
+  rresht('… «Nata» · «Gramafoni» · «Malet» (rrethore: pesë pikturat, pa «Piktura ime»)', deriTeMalet && !(await c.eval(ka('.fg-brez .pk-ime'))) && (await pritImg(c, PK_B)) === 1600);
+  const pasIme = await c.eval('fetch("muzika://piktura/ime").then(function(r){return r.status})');
+  rresht('muzika://piktura s’është më (404)', pasIme === 404, String(pasIme));
+
+  // Kopertina e KËNGËS (mokapi 33): + / × te katrori majtas i brezit, shkruhet te skedari.
+  const idDita = lexo("SELECT id FROM kenget WHERE titulli = 'Dita'")[0].id;
   const FOTO_E_AB = path.join(SANDBOX, 'Foto e provës.png');
-  const png = await c.eval('(function(){var k=document.createElement("canvas");k.width=320;k.height=180;var g=k.getContext("2d");g.fillStyle="#2f7a5a";g.fillRect(0,0,320,180);g.fillStyle="#f2cf7d";g.fillRect(110,50,100,80);return k.toDataURL("image/png").split(",")[1]})()');
+  const png = await c.eval('(function(){var k=document.createElement("canvas");k.width=320;k.height=320;var g=k.getContext("2d");g.fillStyle="#2f7a5a";g.fillRect(0,0,320,320);g.fillStyle="#f2cf7d";g.fillRect(110,110,100,100);return k.toDataURL("image/png").split(",")[1]})()');
   fs.writeFileSync(FOTO_E_AB, Buffer.from(png, 'base64'));
-  await neKryesor('(function(){var e=require("electron");e.dialog.showOpenDialog=async function(a,b){globalThis.__dritarjaPiktures=b||a;return {canceled:false,filePaths:[' + JSON.stringify(FOTO_E_AB) + ']}};return true})()');
-  await klik('.fg-brez .pk-zgjidh');
-  rresht('«Zgjidh një foto…»: foto e AB-së te brezi (butoni s’e kalon te tjetra)', (await pritImg(c, PK_B)) === 320 && !!(await c.eval(ka('.fg-brez .pk[data-piktura="ime"]'))));
-  rresht('…procesi kryesor mban shtegun (JPG/PNG/WEBP), faqja vetëm «ime»', !!(await pritBazen(() => cilesimi('pikturaIme')?.shteg === FOTO_E_AB && cilesimi('figurat')?.piktura === 'ime', 3000))
-    && /png/.test(JSON.stringify(await neKryesor('globalThis.__dritarjaPiktures && globalThis.__dritarjaPiktures.filters'))), JSON.stringify(cilesimi('pikturaIme')));
-  const sherbimi = await c.eval('Promise.all([fetch("muzika://piktura/ime").then(function(r){return r.status+" "+r.headers.get("content-type")}),'
-    + 'fetch("muzika://piktura/C:/Windows/win.ini").then(function(r){return r.status}),fetch("muzika://piktura/").then(function(r){return r.status})]).then(function(a){return a.join(" | ")})');
-  rresht('muzika://piktura: vetëm «ime» (image/png); çdo gjë tjetër 404', sherbimi === '200 image/png | 404 | 404', sherbimi);
-  rresht('«Ndërro foton…» dhe «Hiqe foton» dalin mbi foton', !!(await c.eval(ka('.fg-brez .pk .pk-nderro .pk-hiq'))) && /Ndërro foton/.test(await tekst('.fg-brez .pk .pk-nderro')), await tekst('.fg-brez .pk .pk-nderro'));
-  fs.writeFileSync(path.join(FOTO, 'piktura-ime.png'), Buffer.from((await c.send('Page.captureScreenshot', { format: 'png' })).data, 'base64'));
+  const DITA_TANI = lexo("SELECT shtegu FROM kenget WHERE titulli = 'Dita'")[0].shtegu;
+  const ditaParaKop = fs.readFileSync(DITA_TANI);
+  await neKryesor('(function(){var e=require("electron");e.dialog.showOpenDialog=async function(a,b){globalThis.__dritarjaKop=b||a;return {canceled:false,filePaths:[' + JSON.stringify(FOTO_E_AB) + ']}};return true})()');
+  rresht('brezi: katrori majtas ka «+», pa «×» (kënga s’ka foto)', await prit(ka('.fg-brez .kop-mj [aria-label="Shto një foto te kënga"]') + ' && !document.querySelector(\'.fg-brez .kop-mj [aria-label="Hiqe foton e këngës"]\')', 3000));
+  await klik('.fg-brez .kop-mj [aria-label="Shto një foto te kënga"]');
+  const kopUrl = 'muzika://kenga/' + idDita + '/kopertina';
+  rresht('+: fotoja shkon te skedari i «Dita» dhe del te brezi, me «×»', await prit(ka('.fg-brez .kop-mj.ka img.kop-foto') + ' && ' + ka('.fg-brez .kop-mj [aria-label="Hiqe foton e këngës"]'), 6000)
+    && (await pritImg(c, '.fg-brez .kop-mj img.kop-foto')) === 320 && fs.readFileSync(DITA_TANI).length > ditaParaKop.length);
+  rresht('…dritarja pranon vetëm JPG/PNG', /png/.test(JSON.stringify(await neKryesor('globalThis.__dritarjaKop && globalThis.__dritarjaKop.filters'))) && !/webp/.test(JSON.stringify(await neKryesor('globalThis.__dritarjaKop && globalThis.__dritarjaKop.filters'))));
+  rresht('…zëri s’u prek (e njëjta gjurma, i njëjti rresht)', lexo('SELECT COUNT(*) AS n FROM kenget WHERE titulli = ? AND mungon = 0', 'Dita')[0].n === 1 && lexo("SELECT id FROM kenget WHERE titulli = 'Dita'")[0].id === idDita);
+  fs.writeFileSync(path.join(FOTO, 'kopertina-brezi.png'), Buffer.from((await c.send('Page.captureScreenshot', { format: 'png' })).data, 'base64'));
+  await c.eval('window.confirm = function(){ return true }; true');
+  await klik('.fg-brez .kop-mj [aria-label="Hiqe foton e këngës"]');
+  rresht('×: fotoja hiqet nga skedari, mbetet «+»', await prit('!document.querySelector(".fg-brez .kop-mj.ka") && ' + ka('.fg-brez .kop-mj [aria-label="Shto një foto te kënga"]'), 6000)
+    && (await c.eval('fetch(' + JSON.stringify(kopUrl + '?v=x' + Date.now()) + ').then(function(r){return r.status})')) === 404);
+
+  // «Gjej tekstin» (mokapi 33): LRCLIB i rremë te procesi kryesor (pa rrjet).
+  await neKryesor('(function(){globalThis.__lrclib=[];globalThis.fetch=async function(u){globalThis.__lrclib.push(String(u));return new Response(JSON.stringify([{id:7,trackName:"Dita",artistName:"Grupi i Provës",albumName:"Albumi A",duration:4,instrumental:false,plainLyrics:"Dita e re",syncedLyrics:"[00:00.40]Dita e re nga LRCLIB"},{id:8,trackName:"Dita (live)",artistName:"Tjetër",albumName:"",duration:200,plainLyrics:"tjetër",syncedLyrics:null}]),{status:200,headers:{"content-type":"application/json"}})};return true})()');
+  await klik('.lj3 [aria-label="Teksti"]');
+  await prit(ka('.sirtari .gjt-tjeter'), 4000);
+  await klik('.sirtari .gjt-tjeter');
+  rresht('«Gjej tekst tjetër»: rezultatet e LRCLIB, e njëjta kohë e para', await prit('document.querySelectorAll(".sirtari .gjt-r").length === 2 && document.querySelector(".sirtari .gjt-r").classList.contains("mire")', 4000)
+    && /Dita/.test(await tekst('.sirtari .gjt-r b')));
+  const kerkesat = await neKryesor('JSON.stringify(globalThis.__lrclib)');
+  rresht('…atje shkon vetëm titulli dhe autori (lrclib.net)', /lrclib\.net\/api\/search\?track_name=Dita&artist_name=Grupi/.test(kerkesat) && !/Albumi|wav|Muzika/.test(kerkesat), kerkesat);
+  await klik('.sirtari .gjt-r');
+  await prit(ka('.sirtari .gjt-ruaj'), 2000);
+  await klik('.sirtari .gjt-ruaj');
+  const lrcDita = DITA_TANI.replace(/\.wav$/i, '.lrc');
+  rresht('«Ruaje»: .lrc pranë këngës, teksti i ri te sirtari', await prit('!document.querySelector(".sirtari .gjt-ruaj") && /Dita e re nga LRCLIB/.test((document.querySelector(".sirtari")||{}).textContent||"")', 4000)
+    && fs.readFileSync(lrcDita, 'utf8').trim() === '[00:00.40]Dita e re nga LRCLIB', fs.existsSync(lrcDita) ? fs.readFileSync(lrcDita, 'utf8').slice(0, 80) : 'mungon');
+  await klik('.lj3 [aria-label="Teksti"]');
+  await prit('!document.querySelector(".sirtari .gjt-tjeter")', 2000);
+  const ngjyrat = await c.eval('(function(){var a=document.querySelector(".pil.luaj-gj"),b=a&&a.nextElementSibling;if(!a||!b)return "";var x=getComputedStyle(a),y=getComputedStyle(b);return [x.backgroundColor===y.backgroundColor,x.color===y.color,x.borderColor===y.borderColor].join(",")})()');
+  rresht('«Luaji të gjitha» me të njëjtën ngjyrë si «Përzieji»', ngjyrat === 'true,true,true', ngjyrat);
 
   // Faqja e plotë me pikturë.
-  rresht('klikimi mbi foton: «Malet e zërit» (rrethore)', await klikoPikturen(PK_B, 'malet'));
   await klik('.fg-brez [aria-label="Figura në gjithë faqen"]');
   rresht('⤢: piktura në gjithë faqen, me hijen dhe titullin', await prit(ka('.qendra.fg-plote.me-pikture .pk[data-piktura="malet"]') + ' && ' + ka('.fg-plote .pk-hije') + ' && !document.querySelector("canvas.fg-c")', 2000)
     && (await pritImg(c, '.fg-plote .pk img.pk-img')) === 1600 && /Dita/.test(await tekst('.fg-plote .fg-titulli')));
@@ -1739,40 +1776,23 @@ try {
   await pritBazen(() => cilesimi('figurat')?.piktura === 'gramafoni' && cilesimi('figurat')?.ndalur === true, 3000);
   await klik('.lojtari.kenge .lj-ctrl .luaj');
   await prit(ka('.lojtari.kenge .luaj[aria-label="Luaj"]'), 3000);
-  fs.rmSync(FOTO_E_AB, { force: true });
   await c.eval('window.__faqjaEVjeter = true; true');
   await c.send('Page.reload', { ignoreCache: false });
   rresht('rihapja: Muzika hapet me pikturë («Gramafoni»)', await prit('!window.__faqjaEVjeter && !!document.querySelector(\'.fg-brez .pk[data-piktura="gramafoni"]\') && !document.querySelector("canvas.fg-c")', 20000)
     && (await pritImg(c, PK_B)) === 1600);
   await pa();
-  await klik(PK_B);
-  rresht('foto e AB-së e fshirë: kutia «Zgjidh një foto…» (pa «Hiqe foton»: s’ka gjë), asgjë e prishur', await prit(ka('.fg-brez .pk.pk-ime .pk-zgjidh') + ' && !document.querySelector(".fg-brez img.pk-img")', 2000)
-    && !(await c.eval(ka('.fg-brez .pk-hiq'))));
-  rresht('klikimi te kutia (jashtë butonave): «Malet e zërit»', await klikoPikturen('.fg-brez .pk.pk-ime b', 'malet'));
+  rresht('klikimi pas «Gramafonit»: «Malet e zërit»', await klikoPikturen(PK_B, 'malet'));
   await klik('.fg-brez [aria-label="Lëvize sërish"]');
   rresht('▶ pas rihapjes: figura lëviz', await prit(ka('.fg-brez .fg-kanv[data-figura="yjet"]'), 2000) && !!(await pritBazen(() => cilesimi('figurat')?.ndalur === false, 3000)));
 
-  // «Hiqe foton» (AB, 2 dhjetor): Muzika e harron foton (skedari s'preket) → «Katrori».
-  await klik('.fg-brez [aria-label="Ndale — vër një pikturë"]');
-  await prit(ka('.fg-brez .pk[data-piktura="malet"]'), 2000);
-  const teIme = (await klikoPikturen(PK_B, 'pllaka')) && (await klikoPikturen(PK_B, 'piano')) && (await klikoPikturen(PK_B, 'nata'))
-    && (await klikoPikturen(PK_B, 'gramafoni')) && (await klikoPikturen(PK_B, 'ime'));
-  fs.writeFileSync(FOTO_E_AB, Buffer.from(png, 'base64'));
-  await klik('.fg-brez .pk-zgjidh');
-  rresht('foto sërish: «Hiqe foton» pranë «Ndërro foton…»', teIme && (await pritImg(c, PK_B)) === 320 && !!(await c.eval(ka('.fg-brez .pk .pk-nderro .pk-hiq'))));
-  await klik('.fg-brez .pk-nderro .pk-hiq');
-  rresht('«Hiqe foton»: Muzika e harron (skedari mbetet), del «Katrori»', fs.existsSync(FOTO_E_AB) && await prit(ka('.fg-brez .fg-katrori') + ' && !document.querySelector(".fg-brez .pk")', 2000)
-    && !!(await pritBazen(() => !cilesimi('pikturaIme') && cilesimi('figurat')?.figura === 'katrori' && cilesimi('figurat')?.ndalur === false && cilesimi('figurat')?.piktura === 'malet', 3000)),
-    JSON.stringify([cilesimi('pikturaIme'), cilesimi('figurat')]));
-  const pasHeqjes = await c.eval('fetch("muzika://piktura/ime").then(function(r){return r.status})');
-  await klik('.fg-brez [aria-label="Ndale — vër një pikturë"]');
-  await prit(ka('.fg-brez .pk[data-piktura="malet"]'), 2000);
-  const teKutia = (await klikoPikturen(PK_B, 'pllaka')) && (await klikoPikturen(PK_B, 'piano')) && (await klikoPikturen(PK_B, 'nata'))
-    && (await klikoPikturen(PK_B, 'gramafoni')) && (await klikoPikturen(PK_B, 'ime'));
-  rresht('…muzika://piktura/ime 404; «Piktura ime» pa foto: vetëm «Zgjidh një foto…»', pasHeqjes === 404 && teKutia
-    && !!(await c.eval(ka('.fg-brez .pk.pk-ime .pk-zgjidh'))) && !(await c.eval(ka('.fg-brez .pk-hiq'))) && !/s’u gjet/.test(await tekst('.fg-brez .pk-ime span')), String(pasHeqjes));
-  await klik('.fg-brez [aria-label="Lëvize sërish"]');
-  rresht('▶: «Katrori» sërish', await prit(ka('.fg-brez .fg-katrori'), 2000));
+  // «Katrori» djathtas: vetëm ngjyra me inicialet, edhe kur kënga ka foto (AB, 8 dhjetor: «do ishte përsëritje»).
+  await klik('.fg-brez .kop-mj [aria-label="Shto një foto te kënga"]');
+  await prit(ka('.fg-brez .kop-mj.ka img.kop-foto'), 6000);
+  for (let i = 0; i < 6 && !(await c.eval(ka('.fg-brez .fg-katrori'))); i++) { await klik(C_BREZI); await fli(250); }
+  rresht('«Katrori» pa foton e këngës (vetëm majtas)', !!(await c.eval(ka('.fg-brez .fg-katrori'))) && !(await c.eval(ka('.fg-brez .fg-katrori img.kop-foto'))) && !!(await c.eval(ka('.fg-brez .kop-mj img.kop-foto'))));
+  await c.eval('window.confirm = function(){ return true }; true');
+  await klik('.fg-brez .kop-mj [aria-label="Hiqe foton e këngës"]');
+  await prit('!document.querySelector(".fg-brez .kop-mj.ka")', 6000);
 
   rresht('asnjë gabim te faqet', gabimet.length === 0, gabimet.slice(0, 2).join(' | ').slice(0, 200));
   console.log('    \x1b[90mfotot: ' + FOTO + '\x1b[0m');

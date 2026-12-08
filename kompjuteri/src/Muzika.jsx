@@ -131,7 +131,7 @@ function Menyja({ menyja, mbyll, m, hapTeDhenat, teMiat, shtoTeLista, listeERe, 
 
 // ── pamja kryesore ───────────────────────────────────────────────────────
 export default function Muzika({ m, ls, filtri, segmenti, setSegmenti, renditja, setRenditja, zgjedhur, setZgjedhur, hapTeDhenat, an, kerkesa,
-  figurat, ndryshoFigurat, pamja, setPamja, burimiFig, dukshmeFig, pikturaIme, zgjidhPikturenIme, hiqPikturenIme }) {
+  figurat, ndryshoFigurat, pamja, setPamja, burimiFig, dukshmeFig }) {
   const { bib } = m;
   const [menyja, setMenyja] = useState(null);       // menyja e një kënge (ose disave)
   const [menyjaL, setMenyjaL] = useState(null);     // menyja e një liste
@@ -322,7 +322,8 @@ export default function Muzika({ m, ls, filtri, segmenti, setSegmenti, renditja,
   );
   const luajDhePerzier = (ids, emri, etiketa = 'Luaje listën') => (
     <>
-      <button type="button" className="pil plot" disabled={!ids.length} onClick={() => m.luajListen(ids, 0, { burimi: { lloji: segmenti, emri } })}>
+      {/* Mokapi 33: «Luaji të gjitha» me të njëjtën ngjyrë si «Përzieji» (si te telefoni, mokapi 28 A). */}
+      <button type="button" className="pil luaj-gj" disabled={!ids.length} onClick={() => m.luajListen(ids, 0, { burimi: { lloji: segmenti, emri } })}>
         <Play size={12} fill="currentColor" /> {etiketa}
       </button>
       <button type="button" className="pil" disabled={!ids.length}
@@ -541,12 +542,10 @@ export default function Muzika({ m, ls, filtri, segmenti, setSegmenti, renditja,
   // FIGURAT (mokapi 20): «gjithë faqja» zë vendin e listës; brezi rri mbi çdo
   // tabelë këngësh (Këngët, një listë, një autor), kur ka një këngë për të treguar.
   if (pamja === 'plote' && figurat?.shfaq && m.aktuale) {
-    return <FiguraEPlote m={m} figurat={figurat} ndryshoFigurat={ndryshoFigurat} kthehu={() => setPamja(null)} burimi={burimiFig} dukshme={dukshmeFig}
-      pikturaIme={pikturaIme} zgjidhPikturenIme={zgjidhPikturenIme} hiqPikturenIme={hiqPikturenIme} />;
+    return <FiguraEPlote m={m} figurat={figurat} ndryshoFigurat={ndryshoFigurat} kthehu={() => setPamja(null)} burimi={burimiFig} dukshme={dukshmeFig} />;
   }
   const brezi = rradha !== null && figurat?.shfaq && m.aktuale
-    ? <BreziIFigures m={m} figurat={figurat} ndryshoFigurat={ndryshoFigurat} hapPlote={() => setPamja('plote')} burimi={burimiFig} dukshme={dukshmeFig}
-      pikturaIme={pikturaIme} zgjidhPikturenIme={zgjidhPikturenIme} hiqPikturenIme={hiqPikturenIme} />
+    ? <BreziIFigures m={m} figurat={figurat} ndryshoFigurat={ndryshoFigurat} hapPlote={() => setPamja('plote')} burimi={burimiFig} dukshme={dukshmeFig} />
     : null;
   return (
     <main className="qendra muzika">

@@ -22,6 +22,7 @@
 
 import { ngaBase64Url, neBase64Url } from './nenshkrimi.js';
 import { kengetEListes } from './listat.js';
+import { sha1Hex } from './sha1.js';
 
 export const PORTAT = [47821, 47822, 47823, 47824, 47825];
 export const KOHA_E_KODIT = 2 * 60 * 1000;
@@ -397,4 +398,40 @@ export function kengetEZgjedhjes(zgjedhja, kenget, listat, tani = Date.now()) {
     }
   }
   return [...ids];
+}
+
+// ── TEKSTET (.lrc) me sinkronizimin (mokapi 33, AB 8 dhjetor: «kur të bëj
+// sinkronizim ne kompjuter të marrë dhe lyrics me vete») ─────────────────
+// Teksti kalon për çdo këngë që e kanë TË DYJA anët (e njëjta gjurmë), në të dy
+// drejtimet, si të dhënat: aty ku mungon shkon; kur janë të ndryshëm fiton më i
+// riu (koha e skedarit .lrc). Teksti s'fshihet kurrë në anën tjetër.
+export const MAKS_TEKSTI = 256 * 1024;
+export const normalizoTekstin = (s) => String(s ?? '').replace(/^﻿/, '').replace(/\r\n?/g, '\n').trim();
+/** Shenja e tekstit: sha1 e tekstit të normalizuar ('' = pa tekst). */
+export function shenjaETekstit(s) {
+  const t = normalizoTekstin(s);
+  return t ? sha1Hex(new TextEncoder().encode(t)) : '';
+}
+/**
+ * `kompjuteri`: Map gjurma → { h, t } (vetëm këngët që ka); `telefoni`: [{ g, h, t }].
+ * → { jep: [gjurma] (kompjuteri → telefon), merr: [gjurma] (telefoni → kompjuter) }.
+ */
+export function planiITeksteve(kompjuteri, telefoni) {
+  const jep = [];
+  const merr = [];
+  const pa = new Set();
+  for (const x of Array.isArray(telefoni) ? telefoni : []) {
+    if (!x || typeof x.g !== 'string' || pa.has(x.g)) continue;
+    pa.add(x.g);
+    const k = kompjuteri.get(x.g);
+    if (!k) continue;
+    const hT = typeof x.h === 'string' ? x.h : '';
+    const hK = k.h || '';
+    if (hT === hK) continue;
+    if (!hT) jep.push(x.g);
+    else if (!hK) merr.push(x.g);
+    else if ((Number(x.t) || 0) > (Number(k.t) || 0)) merr.push(x.g);
+    else jep.push(x.g);
+  }
+  return { jep, merr };
 }

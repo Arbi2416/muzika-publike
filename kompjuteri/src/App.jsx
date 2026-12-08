@@ -13,7 +13,6 @@ import { Film, Music, Radio as RadioIkona, Search, Star, X } from 'lucide-react'
 import { normalizoTemen } from '../../perbashket/temat.js';
 import { normalizoIkonen } from '../../perbashket/ikonat.js';
 import { kaKanavace, normalizoFigurat } from '../../perbashket/figurat.js';
-import { PIKTURA_E_PARAZGJEDHUR } from '../../perbashket/pikturat.js';
 import { burimiNgaMotori, useFiguraEMinit } from './Figurat.jsx';
 import { vendosTemen } from './tema.js';
 import Cilesimet from './Cilesimet.jsx';
@@ -70,7 +69,6 @@ function lexoFillimin() {
     ikona: normalizoIkonen(g?.ikona),   // mokapi 26
     analiza: { ndalur: g?.analiza?.ndalur === true },
     figurat: normalizoFigurat(g?.figurat),   // mokapi 20 (+ 21 B: ndalur, piktura)
-    pikturaIme: g?.pikturaIme && typeof g.pikturaIme.v === 'string' ? { emri: String(g.pikturaIme.emri || ''), v: g.pikturaIme.v } : null,
     perseritV: PERSERITJET.includes(g?.perseritV) ? g.perseritV : 'jo',   // AB, 26 nën
   };
 }
@@ -110,20 +108,6 @@ export default function App() {
   const [figurat, setFigurat] = useState(fillimi.figurat);
   const [pamjaM, setPamjaM] = useState(null);
   const ndryshoFigurat = useCallback((v) => setFigurat((f) => normalizoFigurat({ ...f, ...v })), []);
-  // «Piktura ime…» (mokapi 21 B): shtegun e mban procesi kryesor; këtu vetëm { emri, v }.
-  const [pikturaIme, setPikturaIme] = useState(fillimi.pikturaIme);
-  const zgjidhPikturenIme = useCallback(async () => {
-    try {
-      const r = await ura?.piktura?.zgjidh?.();
-      if (r?.ok && r.ime) { setPikturaIme(r.ime); ndryshoFigurat({ ndalur: true, piktura: 'ime' }); }
-    } catch { /* s'u zgjodh: mbetet ajo që ishte */ }
-  }, [ndryshoFigurat]);
-  // «Hiqe foton» (AB, 2 dhjetor): Muzika e harron foton (skedari s'preket) dhe kthehet te «Katrori».
-  const hiqPikturenIme = useCallback(async () => {
-    try { await ura?.piktura?.hiq?.(); } catch { /* s'ka rëndësi: faqja e harron gjithsesi */ }
-    setPikturaIme(null);
-    ndryshoFigurat({ ndalur: false, figura: 'katrori', piktura: PIKTURA_E_PARAZGJEDHUR });
-  }, [ndryshoFigurat]);
   // A shihet e madhja, a është hapur «Tani po luan» (procesi kryesor e thotë).
   const [pamjaD, setPamjaD] = useState({ dukshme: true, mini: false });
   useEffect(() => { if (!figurat.shfaq) setPamjaM(null); }, [figurat.shfaq]);
@@ -384,7 +368,7 @@ export default function App() {
       kaYll, ruajtur, zeri, heshtur,
     });
   }, [aktivi, k, m.lojtja.luan, m.lojtja.pret, m.lojtja.sek, m.gabim, m.motori, m.shpAktuale, radio.stacioni, radio.kenga, radio.luan, radio.duke, radio.gabim, radio.nisur, kaYll, ruajtur, zeri, heshtur,
-    va, v.el, v.lojtja.luan, v.lojtja.pret, v.lojtja.gabim, v.lojtja.kohezgjatja, v.lojtja.id, Math.floor(v.lojtja.sek / 5), figurat.mini, figurat.figura, figurat.ndalur, figurat.piktura, pikturaIme?.v]);
+    va, v.el, v.lojtja.luan, v.lojtja.pret, v.lojtja.gabim, v.lojtja.kohezgjatja, v.lojtja.id, Math.floor(v.lojtja.sek / 5), figurat.mini, figurat.figura, figurat.ndalur, figurat.piktura]);
 
   const komandat = useRef(null);
   komandat.current = {
@@ -506,8 +490,7 @@ export default function App() {
         {muzike ? (
           <Muzika m={m} ls={ls} filtri={filtriM} segmenti={segmenti} setSegmenti={setSegmenti} renditja={renditja} setRenditja={setRenditja}
             zgjedhur={zgjedhur} setZgjedhur={setZgjedhur} hapTeDhenat={hapTeDhenat} an={an} kerkesa={kerkesaM}
-            figurat={figurat} ndryshoFigurat={ndryshoFigurat} pamja={pamjaM} setPamja={setPamjaM} burimiFig={burimiFig} dukshmeFig={pamjaD.dukshme}
-            pikturaIme={pikturaIme} zgjidhPikturenIme={zgjidhPikturenIme} hiqPikturenIme={hiqPikturenIme} />
+            figurat={figurat} ndryshoFigurat={ndryshoFigurat} pamja={pamjaM} setPamja={setPamjaM} burimiFig={burimiFig} dukshmeFig={pamjaD.dukshme} />
         ) : videoS ? (
           <Video v={v} filtri={filtriV} zeri={zeriIVertete} hapKengenPerPrerje={hapKengenPerPrerje} luajKengen={(id) => m.luajId(id)} pamja={pamjaV} setPamja={setPamjaV} />
         ) : (

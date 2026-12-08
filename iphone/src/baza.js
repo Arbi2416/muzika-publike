@@ -149,7 +149,7 @@ export function vendosTeHequrin(id, hequr) {
 // segmenti/renditja e skedës «Muzika». 3c: shpejtësia e përgjithshme. 3d:
 // analiza ({ ndalur }). 3f: renditja dhe përsëritja e videove. 3e: periudha e statistikave.
 // Mokapi 27: figurat ({ figura, ndalur, piktura }) dhe «Piktura ime» ({ skedari, emri }).
-const CELESAT = new Set(['tema', 'stacioni', 'grupi', 'skeda', 'radha', 'pozicioni', 'perserit', 'tingulli', 'segmenti', 'renditja', 'shpejtesia', 'analiza', 'renditjaV', 'perseritV', 'periudha', 'figurat', 'pikturaIme']);
+const CELESAT = new Set(['tema', 'stacioni', 'grupi', 'skeda', 'radha', 'pozicioni', 'perserit', 'tingulli', 'segmenti', 'renditja', 'shpejtesia', 'analiza', 'renditjaV', 'perseritV', 'periudha', 'figurat']);
 
 /** Një çelës i vetëm (sinkron); `undefined` kur mungon ose s'lexohet. */
 export function lexoCilesimin(celesi) {

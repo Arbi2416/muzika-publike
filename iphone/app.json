@@ -52,7 +52,7 @@
       [
         "expo-image-picker",
         {
-          "photosPermission": "Muzika hap Fotot vetëm kur zgjedh «Piktura ime…», që një foto jote të dalë te «Tani po luan».",
+          "photosPermission": "Muzika hap Fotot vetëm kur shtyp + te kopertina e një kënge, që ajo foto të bëhet arti i këngës.",
           "cameraPermission": false,
           "microphonePermission": false
         }

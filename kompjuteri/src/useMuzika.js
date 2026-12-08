@@ -429,6 +429,8 @@ export function useMuzika({ fillimi, zeri, aktiv, onNis, fundKenge, onFundKenge 
   useEffect(() => { if (!ab) motori.vendosAB(null); }, [ab, motori]);
 
   // ── teksti ──────────────────────────────────────────────────────────────
+  // Mokapi 33: pas «Ruaje» nga LRCLIB teksti lexohet sërish nga skedari.
+  const rilexoTekstin = useCallback(() => { setTeksti(null); setTekstiRi((x) => x + 1); }, []);
   useEffect(() => {
     const id = lojtja.id;
     if (!tekstiHapur || !id) return undefined;
@@ -477,7 +479,7 @@ export function useMuzika({ fillimi, zeri, aktiv, onNis, fundKenge, onFundKenge 
     setTingulli, setTekstiHapur, perseritTjeter, setGabim,
     luajId, luajListen, luajNgaRadha, luajMePas: luajMePasOseNis, radhaVeprime,
     tjetri, para, nisNdal, pauzo, kerko, ylli, klikoAB, rilexoListen,
-    fitimet, kurMatet, vendosBPM, ruajEmrat, ktheEmrat, prije,
+    fitimet, kurMatet, vendosBPM, ruajEmrat, ktheEmrat, prije, rilexoTekstin,
   };
 }
 

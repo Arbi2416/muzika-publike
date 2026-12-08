@@ -23,7 +23,7 @@ const fs = require('fs');
 const fsp = fs.promises;
 const crypto = require('crypto');
 const { pipeline } = require('stream/promises');
-const { lexoSkedarin, emriILireNeDosje } = require('./biblioteka.cjs');
+const { lexoSkedarin, emriILireNeDosje, dekodoTekstin } = require('./biblioteka.cjs');
 const N = require('../perbashket/nenshkrimi.js');
 const S = require('../perbashket/sinkronizimi.js');
 const { normalizoRregullat, normalizoEmrin, emriILire, IKONAT_E_LISTAVE } = require('../perbashket/listat.js');
@@ -254,6 +254,29 @@ function krijoTelefonin({ db, biblioteka, njofto = () => {}, njoftoFaqen = () =>
       ndryshoi('puna');
       return ok({ ok: true, ndal });
     }
+    // Mokapi 33: tekstet (.lrc) e këngëve që i kanë të dyja anët.
+    if (rruga === '/tekstet' && metoda === 'POST') {
+      const o = lexoJSON(trupi, {}) || {};
+      const tel = (Array.isArray(o.kenget) ? o.kenget : []).filter((x) => x && typeof x.g === 'string').slice(0, 100000);
+      const kompjuteri = new Map();
+      for (const x of tel) {
+        if (kompjuteri.has(x.g)) continue;
+        const p = shtegulGjurmes(x.g);
+        if (!p) continue;
+        kompjuteri.set(x.g, { ...(await tekstiIKenges(p)), p });
+      }
+      const { jep, merr } = S.planiITeksteve(kompjuteri, tel);
+      const dalja = [];
+      let sa = 0;
+      for (const g of jep) {
+        const k = kompjuteri.get(g);
+        if (!k?.teksti || sa > 8 * 1024 * 1024) continue;
+        sa += k.teksti.length;
+        dalja.push({ g, teksti: k.teksti, t: k.t });
+      }
+      return ok({ ok: true, jep: dalja, merr });
+    }
+    if (rruga === '/teksti' && metoda === 'POST') return ok(await merrTekstin(lexoJSON(trupi, {}) || {}));
     const m = /^\/kenga\/(\d{1,12})$/.exec(rruga);
     if (m && metoda === 'GET') return dergoKengen(res, Number(m[1]), u.searchParams.get('g') || '');
     return ok({ ok: false }, 404);
@@ -262,13 +285,55 @@ function krijoTelefonin({ db, biblioteka, njofto = () => {}, njoftoFaqen = () =>
   function punaEPastra(o) {
     const n = (v) => Math.max(0, Number(v) || 0);
     return {
-      faza: ['nis', 'ngarkon', 'te-dhenat', 'shkarkon', 'mbaroi', 'gabim', 'ndalur'].includes(o.faza) ? o.faza : 'nis',
+      faza: ['nis', 'ngarkon', 'te-dhenat', 'shkarkon', 'tekstet', 'mbaroi', 'gabim', 'ndalur'].includes(o.faza) ? o.faza : 'nis',
       bere: n(o.bere), gjithsej: n(o.gjithsej), bajte: n(o.bajte), bajteGjithsej: n(o.bajteGjithsej),
       ngarkuar: n(o.ngarkuar), ngarkuarGjithsej: n(o.ngarkuarGjithsej),
       teDhenat: o.teDhenat && typeof o.teDhenat === 'object' ? Object.fromEntries(Object.entries(o.teDhenat).slice(0, 12).map(([k, v]) => [String(k).slice(0, 20), n(v)])) : null,
       gabim: String(o.gabim || '').slice(0, 300),
       kur: Date.now(),
     };
+  }
+
+  // ── tekstet (.lrc), mokapi 33 ───────────────────────────────────────────
+  const lrcE = (p) => p.replace(/\.[^.\\/]+$/, '') + '.lrc';
+  function shtegulGjurmes(g) {
+    const rr = db.prepare('SELECT id FROM kenget WHERE gjurma = ? AND mungon = 0 ORDER BY id').all(g);
+    for (const r of rr) { const p = biblioteka.shtegu(r.id); if (p) return p; }
+    return null;
+  }
+  async function tekstiIKenges(p) {
+    try {
+      const s = await fsp.stat(lrcE(p));
+      if (!s.isFile() || s.size > S.MAKS_TEKSTI) return { h: '', t: 0, teksti: '' };
+      const teksti = S.normalizoTekstin(dekodoTekstin(await fsp.readFile(lrcE(p))));
+      return { h: S.shenjaETekstit(teksti), t: Math.round(s.mtimeMs), teksti };
+    } catch { return { h: '', t: 0, teksti: '' }; }
+  }
+  // Teksti nga telefoni → «<kënga>.lrc» pranë këngës me këtë gjurmë.
+  async function merrTekstin(o) {
+    const g = typeof o?.g === 'string' ? o.g : '';
+    const t = Math.round(Number(o?.t) || 0);
+    if (!/^\d{1,12}:[0-9a-f]{40}$/.test(g)) return { ok: false, gabim: 'gjurma' };
+    const trupi = typeof o?.teksti === 'string' ? o.teksti : '';
+    if (trupi.length > S.MAKS_TEKSTI) return { ok: false, gabim: 'madhesia' };
+    const teksti = S.normalizoTekstin(trupi);
+    if (!teksti) return { ok: false, gabim: 'bosh' };
+    const p = shtegulGjurmes(g);
+    if (!p) return { ok: false, gabim: 'pa-kenge' };
+    const ishte = await tekstiIKenges(p);
+    // I njëjti, ose ky i kompjuterit është më i ri: s'preket.
+    if (ishte.h === S.shenjaETekstit(teksti) || (ishte.h && ishte.t >= t)) return { ok: true, kishte: true };
+    const lrc = lrcE(p);
+    const tmp = path.join(path.dirname(lrc), '.' + path.basename(lrc) + '.muzika-' + crypto.randomBytes(4).toString('hex') + '.tmp');
+    try {
+      await fsp.writeFile(tmp, teksti + '\n', { flag: 'wx' });
+      await fsp.rename(tmp, lrc);
+      if (t > 0) await fsp.utimes(lrc, new Date(), new Date(t)).catch(() => {});
+      return { ok: true };
+    } catch (err) {
+      await fsp.rm(tmp, { force: true }).catch(() => {});
+      return { ok: false, gabim: String(err?.message || err) };
+    }
   }
 
   // ── këngët që shkojnë te telefoni ───────────────────────────────────────

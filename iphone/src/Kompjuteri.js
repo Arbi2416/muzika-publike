@@ -27,6 +27,7 @@ export function punaNeFjale(p) {
     case 'nis': return { tx: 'Po gjen kompjuterin…', pj: 0 };
     case 'ngarkon': return { tx: 'Nga telefoni: ' + (p.ngarkuar || 0) + ' nga ' + (p.ngarkuarGjithsej || 0) + ' këngë', pj: pj(p.ngarkuar || 0, p.ngarkuarGjithsej || 0) };
     case 'te-dhenat': return { tx: 'Po bashkon të dhënat…', pj: 0 };
+    case 'tekstet': return { tx: 'Po kalojnë tekstet (.lrc)…', pj: 0 };
     case 'shkarkon': return {
       tx: 'Këngët ' + (p.bere || 0) + ' nga ' + (p.gjithsej || 0) + (p.bajteGjithsej ? ' · ' + madhesiaE(p.bajte || 0) + ' / ' + madhesiaE(p.bajteGjithsej) : ''),
       pj: pj(p.bajte || 0, p.bajteGjithsej || 0),

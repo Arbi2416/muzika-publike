@@ -38,6 +38,8 @@ contextBridge.exposeInMainWorld('muzika', {
     shpejtesia: (id, v) => ipcRenderer.invoke('biblioteka:shpejtesia', id, v),
     degjuar: (id) => ipcRenderer.invoke('biblioteka:degjuar', id),
     teksti: (id) => ipcRenderer.invoke('biblioteka:teksti', id),
+    kerkoTekstin: (id, q) => ipcRenderer.invoke('teksti:kerko', id, q),
+    ruajTekstin: (id, t) => ipcRenderer.invoke('teksti:ruaj', id, t),
     shfaq: (id) => ipcRenderer.invoke('biblioteka:shfaq', id),
     hapDosjen: (id) => ipcRenderer.invoke('biblioteka:hapDosjen', id),
     bpm: (id, v, burimi) => ipcRenderer.invoke('biblioteka:bpm', id, v, burimi),
@@ -121,10 +123,10 @@ contextBridge.exposeInMainWorld('muzika', {
       return () => ipcRenderer.removeListener('dritarja:pamja', f);
     },
   },
-  // «Piktura ime…» (mokapi 21 B): shtegun e mban procesi kryesor.
-  piktura: {
-    zgjidh: () => ipcRenderer.invoke('piktura:zgjidh'),
-    hiq: () => ipcRenderer.invoke('piktura:hiq'),
+  // Kopertina e këngës (mokapi 33): + zgjedh foton, × e heq — brenda skedarit.
+  kopertina: {
+    zgjidh: (id) => ipcRenderer.invoke('kopertina:zgjidh', id),
+    hiq: (id) => ipcRenderer.invoke('kopertina:hiq', id),
   },
   // Hapi 5 (mokapi 30): sinkronizimi me iPhone-in. Kthejnë gjendjen e re.
   telefoni: {

@@ -18,6 +18,7 @@ import { mundTeShkruhet, shkruajEtiketat } from '../../perbashket/shkruesi.js';
 import { emriISkedarit as emriNgaEmrat } from '../../perbashket/emrat.js';
 import { mundTePritet, prijeSkedarin } from '../../perbashket/prerja.js';
 import { zhvendosLRC } from '../../perbashket/lrc.js';
+import { lexoKopertinen } from '../../perbashket/kopertina.js';
 import { emriILire } from './shtigjet.js';
 import { lexoSkedarin, ruajKengen, shtegulLRC, dekodoTekstin } from './biblioteka.js';
 
@@ -183,6 +184,52 @@ export async function ndryshoEmrat({ db, fs }, id, fushat0, { neSkedar = true, r
   Object.keys(ime).length ? JSON.stringify(ime) : '', paraJSON, id);
   if (gabimRi) return { id, ok: false, ku, emri: emriE(shtegu), gabim: 'emrat u ruajtën, po riemërtimi jo: ' + gabimRi };
   return { id, ok: true, ku, emri: emriE(shtegu) };
+}
+
+/**
+ * Kopertina e këngës (mokapi 33, AB 8 dhjetor: «secila këngë të ketë artin e
+ * saj»): `bajtet` (JPG/PNG) zë vendin e fotove te skedari; `null` i heq. Zëri
+ * s'preket (gjurma e vërteton). → { ok, gabim? }
+ */
+export async function ndryshoKopertinen({ db, fs }, id, bajtet) {
+  const r = db.getFirstSync('SELECT id, shtegu, formati FROM kenget WHERE id = ? AND mungon = 0', id);
+  if (!r) return { ok: false, gabim: 'kënga s’gjendet' };
+  if (!mundTeShkruhet(r.formati)) return { ok: false, gabim: 'te ky format (' + (r.formati || '?') + ') Muzika s’shkruan dot foto' };
+  const info = fs.info(r.shtegu);
+  if (!info) return { ok: false, gabim: 'skedari s’gjendet më' };
+  if (info.madhesia > MAKS_PER_RISHKRIM) return { ok: false, gabim: 'skedari është shumë i madh për t’u rishkruar te telefoni' };
+  try {
+    const b = await lexoTeGjithin(fs, r.shtegu, info.madhesia);
+    const para = await etiketatEBajteve(b, emriE(r.shtegu));
+    let d;
+    try { d = shkruajEtiketat(b, { kopertina: bajtet ? { bajtet } : null }); } catch (err) {
+      if (err?.vetemTeMuzika) return { ok: false, gabim: 'fotoja s’nxë te ky skedar OGG/Opus pa e rishkruar zërin — provo një foto më të vogël' };
+      throw err;
+    }
+    const e = await etiketatEBajteve(d, emriE(r.shtegu));
+    if (e.gjurma !== para.gjurma) throw new Error('zëri do të ndryshonte — u ndal');
+    const g = await lexoKopertinen({ madhesia: d.length, lexo: async (a, n) => d.subarray(a, a + n) });
+    if (bajtet ? !g : g) throw new Error('fotoja nuk doli si duhej te skedari');
+    await shkruajMeSiguri(fs, r.shtegu, d, { zevendeso: true });
+    const i2 = fs.info(r.shtegu);
+    if (i2) db.runSync('UPDATE kenget SET madhesia = ?, ndryshuar = ? WHERE id = ?', i2.madhesia, i2.ndryshuar, id);
+    return { ok: true };
+  } catch (err) {
+    return { ok: false, gabim: tekstiIGabimit(err) };
+  }
+}
+
+/** «Gjej tekstin» (mokapi 33): `.lrc` pranë këngës (zë vendin e të vjetrës). → { ok, gabim? } */
+export async function ruajTekstin({ db, fs }, id, teksti) {
+  const r = db.getFirstSync('SELECT shtegu FROM kenget WHERE id = ? AND mungon = 0', id);
+  if (!r) return { ok: false, gabim: 'kënga s’gjendet' };
+  const t = String(teksti || '').replace(/\r\n?/g, '\n').trim();
+  if (!t || t.length > 256 * 1024) return { ok: false, gabim: 'teksti është bosh ose shumë i gjatë' };
+  const lrc = shtegulLRC(r.shtegu);
+  try {
+    await shkruajMeSiguri(fs, lrc, utf8(t + '\n'), { zevendeso: fs.ekziston(lrc) });
+    return { ok: true, emri: emriE(lrc) };
+  } catch (err) { return { ok: false, gabim: tekstiIGabimit(err) }; }
 }
 
 /** Disa këngë me radhë (Ndreq emrat). `lista` = [{ id, fushat }]. */

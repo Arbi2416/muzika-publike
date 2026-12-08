@@ -13,7 +13,8 @@ import path from 'node:path';
 import os from 'node:os';
 import { DatabaseSync } from 'node:sqlite';
 import { krijoTabelat, skanoDosjen, lexoKenget, lexoSkedarin } from '../src/biblioteka.js';
-import { ndryshoEmrat, ruajEmrat, ktheEmrat, kaEmraPara, prijeKengen, etiketatEBajteve, fshiKengen } from '../src/mjetetEKengeve.js';
+import { ndryshoEmrat, ruajEmrat, ktheEmrat, kaEmraPara, prijeKengen, etiketatEBajteve, fshiKengen, ndryshoKopertinen, ruajTekstin } from '../src/mjetetEKengeve.js';
+import { lexoKopertinen } from '../../perbashket/kopertina.js';
 import { krijoListat, krijoListen, lexoListat } from '../src/listatEBazes.js';
 import { listoRekursivisht } from '../src/shtigjet.js';
 import * as N from '../../perbashket/prova/ndertuesit.mjs';
@@ -245,6 +246,28 @@ try {
   pohim(await zarfiIBuferit(buferi([sinjali(0, 30, 0)]), { pushim: async () => { thirrje++; }, anuluar: () => thirrje > 2 }) === null, 'zarfi ndalet kur mbyllet prerja');
   pohim(kohaMeDhjete(274200) === '4:34,2' && kohaMeDhjete(0) === '0:00,0' && kohaShkurt(3725000) === '1:02:05', 'kohët: «4:34,2», «1:02:05»');
   pohim(emriIPrere('Fugees - Killing.m4a') === 'Fugees - Killing (e prerë).m4a' && emriIPrere('pa') === 'pa (e prerë)', 'emri «(e prerë)»');
+
+  // ── kopertina e këngës dhe «Gjej tekstin» (mokapi 33) ──
+  const foto = (sa) => { const d = new Uint8Array(sa); for (let i = 0; i < sa; i++) d[i] = (i * 37 + 11) & 255; d.set([0xFF, 0xD8, 0xFF, 0xE0], 0); return d; };
+  const va = lexoKenget(db).find((x) => x.shtegu === 'Këngët/valle.flac');
+  const gjV = (await etiketatEBajteve(lexoRel('Këngët/valle.flac'), 'valle.flac')).gjurma;
+  const f1 = foto(3000);
+  r = await ndryshoKopertinen(ctx, va.id, f1);
+  let kp = await lexoKopertinen({ madhesia: lexoRel('Këngët/valle.flac').length, lexo: async (a, sa) => lexoRel('Këngët/valle.flac').subarray(a, a + sa) });
+  pohim(r.ok && kp && Buffer.compare(Buffer.from(kp.bajtet), Buffer.from(f1)) === 0, 'kopertina: + e shkruan foton te FLAC-u — ' + JSON.stringify(r));
+  pohim((await etiketatEBajteve(lexoRel('Këngët/valle.flac'), 'valle.flac')).gjurma === gjV, 'kopertina: zëri s’u prek');
+  pohim(db.getFirstSync('SELECT madhesia FROM kenget WHERE id = ?', va.id).madhesia === lexoRel('Këngët/valle.flac').length, 'kopertina: rreshti merr madhësinë e re (kesh-i i kopertinës ndryshon)');
+  r = await ndryshoKopertinen(ctx, va.id, null);
+  kp = await lexoKopertinen({ madhesia: lexoRel('Këngët/valle.flac').length, lexo: async (a, sa) => lexoRel('Këngët/valle.flac').subarray(a, a + sa) });
+  pohim(r.ok && !kp, 'kopertina: × e heq');
+  r = await ndryshoKopertinen(ctx, 999999, f1);
+  pohim(!r.ok && /gjendet/.test(r.gabim), 'kopertina: kënga që s’është → fjalë e qartë');
+  r = await ruajTekstin(ctx, va.id, '[00:01.00]Valle e re\r\n[00:02.00]Rreshti 2');
+  pohim(r.ok && fs.readFileSync(abs('Këngët/valle.lrc'), 'utf8') === '[00:01.00]Valle e re\n[00:02.00]Rreshti 2\n', 'teksti: .lrc pranë këngës');
+  r = await ruajTekstin(ctx, va.id, '[00:01.00]Tjetër');
+  pohim(r.ok && fs.readFileSync(abs('Këngët/valle.lrc'), 'utf8') === '[00:01.00]Tjetër\n', 'teksti: zë vendin e të vjetrit');
+  pohim(!(await ruajTekstin(ctx, va.id, '   ')).ok, 'teksti bosh s’ruhet');
+  pohim(!tmpMbetur().length, 'kopertina/teksti: asnjë skedar i përkohshëm');
 } catch (err) {
   gabime++;
   console.error(err);

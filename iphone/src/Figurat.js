@@ -5,8 +5,10 @@
 //   sot — i pari dhe i parazgjedhuri), Shtyllat, Vala, Rrethi, Yjet, Aurora.
 //   Prekja mbi figurë = tjetra; Muzika s'e ndërron vetë. Pa fjalë mbi figurë.
 // • ⏸ lart djathtas ndal figurën dhe vë një pikturë (si mokapi 21 B te
-//   kompjuteri): pesë pikturat e Muzikës + «Piktura ime…» nga Fotot. ▶ e kthen
-//   figurën aty ku ishte. «Hiqe foton» → kopja fshihet, del «Katrori».
+//   kompjuteri): pesë pikturat e Muzikës. ▶ e kthen figurën aty ku ishte.
+// • Mokapi 33 (AB, 8 dhjetor): «Katrori» tregon foton e KËNGËS (te skedari);
+//   × e heq, + zgjedh një tjetër nga Fotot — secila këngë me artin e saj.
+//   «Piktura ime» (një foto për të gjitha) u hoq.
 // • Vizatimi është I NJËJTI kod si te kompjuteri (`perbashket/vizatimiIFigurave.js`)
 //   përmes `perbashket/kanavacaSkia.js` mbi Skia (react-native-skia): çdo kuadër
 //   regjistrohet si SkPicture dhe i jepet <Picture>.
@@ -14,21 +16,22 @@
 //   parë) DHE kënga luan ose diçka ende bie; ~30 në sekondë. Katrori dhe
 //   piktura s'vizatojnë asgjë. Radioja s'ka figurë (zëri s'kalon nga motori).
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { Alert, AppState, Pressable, StyleSheet, Text, View } from 'react-native';
+import { Alert, AppState, Pressable, StyleSheet, View } from 'react-native';
 import { Image } from 'expo-image';
 import { BlendMode, BlurStyle, Canvas, PaintStyle, Picture, Skia, StrokeCap, StrokeJoin, TileMode } from '@shopify/react-native-skia';
 import {
   FIGURA_E_TELEFONIT, burimiNgaMotori, figuraTjeter, figuratParazgjedhur, kaKanavace, kaLevizje, normalizoFigurat, zbehTeDhenat,
 } from '../../perbashket/figurat.js';
 import { PIKTURA_E_PARAZGJEDHUR, emriIPiktures, pikturaTjeter } from '../../perbashket/pikturat.js';
+import { mundTeShkruhet } from '../../perbashket/shkruesi.js';
 import { krijoVizatuesin, ngjyratEFigurave } from '../../perbashket/vizatimiIFigurave.js';
 import { krijoKanavacenSkia } from '../../perbashket/kanavacaSkia.js';
 import { lexoCilesimin, ruajCilesimin } from './baza';
-import { fshiPikturat, skedariIPiktures, zgjidhNgaFotot } from './pikturaIme';
+import { fshiPikturatEVjetra, zgjidhFotonEKenges } from './fotoEKenges';
 import { useTema } from './tema';
 import { meAlfa } from './pamja';
 import Ikona from './Ikona';
-import { KopertinaEKenges } from './Kopertina';
+import { KopertinaEKenges, useKopertina } from './Kopertina';
 
 const E = { PaintStyle, StrokeCap, StrokeJoin, TileMode, BlurStyle, BlendMode };
 const PARAZGJEDHJET = figuratParazgjedhur(FIGURA_E_TELEFONIT);
@@ -43,41 +46,18 @@ const PIKTURAT = {
   gramafoni: require('../assets/pikturat/gramafoni.jpg'),
 };
 
-// ── gjendja: `cilesimet.figurat` + «Piktura ime» ─────────────────────────
-function lexoIme() {
-  const v = lexoCilesimin('pikturaIme');
-  const f = skedariIPiktures(v);
-  return f ? { skedari: v.skedari, emri: v.emri, uri: f.uri } : null;
-}
-
+// ── gjendja: `cilesimet.figurat` ─────────────────────────────────────────
+let pastruar = false;
 export function useFigurat() {
   const [figurat, setFigurat] = useState(() => normalizoFigurat(lexoCilesimin('figurat'), PARAZGJEDHJET));
-  const [ime, setIme] = useState(lexoIme);
   const pare = useRef(true);
   useEffect(() => {
+    if (!pastruar) { pastruar = true; fshiPikturatEVjetra(); }
     if (pare.current) { pare.current = false; return; }
     ruajCilesimin('figurat', figurat);
   }, [figurat]);
   const ndrysho = useCallback((v) => setFigurat((f) => normalizoFigurat({ ...f, ...v }, PARAZGJEDHJET)), []);
-  const zgjidhIme = useCallback(async () => {
-    try {
-      const r = await zgjidhNgaFotot();
-      if (!r) return;               // AB-ja anuloi: mbetet ajo që ishte
-      fshiPikturat(r.skedari);      // kopja e vjetër s'duhet më
-      ruajCilesimin('pikturaIme', r);
-      setIme(lexoIme());
-      ndrysho({ ndalur: true, piktura: 'ime' });
-    } catch (e) {
-      Alert.alert('Foto nuk u hap', String(e?.message || e));
-    }
-  }, [ndrysho]);
-  const hiqIme = useCallback(() => {
-    fshiPikturat();
-    ruajCilesimin('pikturaIme', null);
-    setIme(null);
-    ndrysho({ ndalur: false, figura: 'katrori', piktura: PIKTURA_E_PARAZGJEDHUR });
-  }, [ndrysho]);
-  return { figurat, ndrysho, ime, zgjidhIme, hiqIme };
+  return { figurat, ndrysho };
 }
 
 /** Muzika në plan të parë (ekrani ndezur). */
@@ -148,35 +128,51 @@ export function FiguraSkia({ figura, motori, luan, dukshme, w, h }) {
 }
 
 // ── piktura ─────────────────────────────────────────────────────────────
-function Piktura({ id, ime, w, h, onPress, zgjidhIme, hiqIme, kompakt }) {
-  const { n } = useTema();
-  const st = useMemo(() => stilet(n), [n]);
-  if (id === 'ime' && !ime) {
-    // Pa foto: kutia «Piktura ime…»; prekja jashtë butonit = piktura tjetër.
-    return (
-      <Pressable style={[st.kutia, { width: w, height: h }]} onPress={onPress} accessibilityLabel="Piktura ime — prek për pikturën tjetër">
-        <View style={[StyleSheet.absoluteFill, { backgroundImage: 'linear-gradient(135deg, ' + n.panel + ', ' + n.dark2 + ')' }]} />
-        <Ikona emri="dosja" madh={26} ngjyra={n.gold2} />
-        <Text style={st.kutiaB}>Piktura ime…</Text>
-        {!kompakt && <Text style={st.kutiaS}>një foto nga iPhone-i yt</Text>}
-        <Pressable style={st.pil} onPress={zgjidhIme} hitSlop={6} accessibilityLabel="Zgjidh një foto">
-          <Text style={st.pilTx}>Zgjidh një foto…</Text>
-        </Pressable>
-      </Pressable>
-    );
-  }
-  const burimi = id === 'ime' ? { uri: ime.uri } : PIKTURAT[id] || PIKTURAT[PIKTURA_E_PARAZGJEDHUR];
-  const emri = id === 'ime' ? ime.emri : emriIPiktures(id);
+function Piktura({ id, w, h, onPress }) {
+  const burimi = PIKTURAT[id] || PIKTURAT[PIKTURA_E_PARAZGJEDHUR];
   return (
-    <Pressable style={{ width: w, height: h }} onPress={onPress} accessibilityLabel={'Piktura: ' + emri + ' — prek për tjetrën'}>
+    <Pressable style={{ width: w, height: h }} onPress={onPress} accessibilityLabel={'Piktura: ' + emriIPiktures(id) + ' — prek për tjetrën'}>
       <Image source={burimi} style={{ width: w, height: h }} contentFit="cover" transition={160} cachePolicy="memory" />
-      {id === 'ime' && (
-        <View style={st.fotoBt}>
-          <Pressable style={st.pil} onPress={zgjidhIme} hitSlop={6}><Text style={st.pilTx}>Ndërro foton…</Text></Pressable>
-          <Pressable style={st.pil} onPress={hiqIme} hitSlop={6}><Text style={st.pilTx}>Hiqe foton</Text></Pressable>
-        </View>
-      )}
     </Pressable>
+  );
+}
+
+// ── × dhe + mbi foton e këngës (mokapi 33) ──────────────────────────────
+function MjetetEFotos({ k, mj, st, n }) {
+  const ka = !!useKopertina(k);
+  const [duke, setDuke] = useState(false);
+  if (!k || !mj?.kopertina || !mundTeShkruhet(k.formati)) return null;
+  const emri = k.titulli || 'kjo këngë';
+  const punoj = async (f) => {
+    if (duke) return;
+    setDuke(true);
+    try {
+      const r = await f();
+      if (r && !r.ok) Alert.alert('Fotoja nuk u ndryshua', r.gabim || '');
+    } catch (e) {
+      Alert.alert('Fotoja nuk u ndryshua', String(e?.message || e));
+    } finally { setDuke(false); }
+  };
+  const shto = () => punoj(async () => {
+    const b = await zgjidhFotonEKenges();
+    return b ? mj.kopertina(k.id, b) : null;
+  });
+  const hiq = () => Alert.alert('Hiqe foton?', 'Fotoja hiqet nga skedari i «' + emri + '». Zëri s’preket.', [
+    { text: 'Anulo', style: 'cancel' },
+    { text: 'Hiqe', style: 'destructive', onPress: () => punoj(() => mj.kopertina(k.id, null)) },
+  ]);
+  return (
+    <View style={st.fotoBt}>
+      {ka && (
+        <Pressable style={st.fotoB} onPress={hiq} disabled={duke} hitSlop={6} accessibilityLabel="Hiqe foton e këngës">
+          <Ikona emri="mbyll" madh={18} ngjyra={n.text} />
+        </Pressable>
+      )}
+      <Pressable style={[st.fotoB, !ka && { opacity: 0.85 }]} onPress={shto} disabled={duke} hitSlop={6}
+        accessibilityLabel={ka ? 'Ndërro foton e këngës' : 'Shto një foto për këngën'}>
+        <Ikona emri="plus" madh={19} ngjyra={n.text} />
+      </Pressable>
+    </View>
   );
 }
 
@@ -184,11 +180,11 @@ function Piktura({ id, ime, w, h, onPress, zgjidhIme, hiqIme, kompakt }) {
  * Vendi i figurës: katrori i «Tani po luan» (portret) ose gjithë ekrani
  * (horizontalisht). `fg` = useFigurat(). `cepi` = { top, right } i ⏸.
  */
-export function FiguraEKenges({ k, m, fg, w, h, rreze = 16, dukshme, cepi = { top: 10, right: 10 }, kompakt = false }) {
+export function FiguraEKenges({ k, m, mj, fg, w, h, rreze = 16, dukshme, cepi = { top: 10, right: 10 } }) {
   const { n } = useTema();
   const st = useMemo(() => stilet(n), [n]);
   const aktive = usePlaniIPare();
-  const { figurat, ndrysho, ime, zgjidhIme, hiqIme } = fg;
+  const { figurat, ndrysho } = fg;
   const luan = m.lojtja.luan && !m.lojtja.pret;
   const emri = k?.albumi || k?.autori || k?.titulli || 'Muzika';
   const ndalur = figurat.ndalur;
@@ -198,8 +194,7 @@ export function FiguraEKenges({ k, m, fg, w, h, rreze = 16, dukshme, cepi = { to
   let pamja;
   if (ndalur) {
     pamja = (
-      <Piktura id={figurat.piktura} ime={ime} w={w} h={h} kompakt={kompakt}
-        onPress={() => ndrysho({ piktura: pikturaTjeter(figurat.piktura) })} zgjidhIme={zgjidhIme} hiqIme={hiqIme} />
+      <Piktura id={figurat.piktura} w={w} h={h} onPress={() => ndrysho({ piktura: pikturaTjeter(figurat.piktura) })} />
     );
   } else if (figura === 'katrori') {
     // Portret: katrori i tërë (si sot). Horizontalisht: katrori në mes, mbi sfondin e figurave.
@@ -207,7 +202,10 @@ export function FiguraEKenges({ k, m, fg, w, h, rreze = 16, dukshme, cepi = { to
     const a = w === h ? w : Math.round(Math.min(w, h) * 0.46);
     pamja = (
       <Pressable style={[st.qendra, w !== h && st.sfondi, { width: w, height: h }]} onPress={tjetra} accessibilityLabel="Figura: Katrori — prek për tjetrën">
-        <KopertinaEKenges k={k} emri={emri} madh={a} rreze={w === h ? rreze : 18} shkronja={Math.round(a * 0.26)} style={w !== h && { marginBottom: Math.round(h * 0.3) }} />
+        <View style={w !== h && { marginBottom: Math.round(h * 0.3) }}>
+          <KopertinaEKenges k={k} emri={emri} madh={a} rreze={w === h ? rreze : 18} shkronja={Math.round(a * 0.26)} />
+          <MjetetEFotos k={k} mj={mj} st={st} n={n} />
+        </View>
       </Pressable>
     );
   } else {
@@ -234,10 +232,6 @@ const stilet = (n) => StyleSheet.create({
   qendra: { alignItems: 'center', justifyContent: 'center' },
   sfondi: { backgroundImage: 'linear-gradient(180deg, ' + n.dark2 + ', ' + n.panel + ')' },
   ndal: { position: 'absolute', width: 32, height: 32, borderRadius: 16, alignItems: 'center', justifyContent: 'center', backgroundColor: meAlfa(n.dark, 0.72), borderWidth: 1, borderColor: n.line },
-  kutia: { alignItems: 'center', justifyContent: 'center', gap: 6, overflow: 'hidden', paddingHorizontal: 16 },
-  kutiaB: { color: n.text, fontSize: 15, fontWeight: '700' },
-  kutiaS: { color: n.muted, fontSize: 12 },
-  pil: { paddingHorizontal: 14, paddingVertical: 7, borderRadius: 999, backgroundColor: meAlfa(n.dark, 0.78), borderWidth: 1, borderColor: n.line },
-  pilTx: { color: n.gold2, fontSize: 13, fontWeight: '600' },
-  fotoBt: { position: 'absolute', left: 10, bottom: 10, flexDirection: 'row', gap: 8 },
+  fotoBt: { position: 'absolute', left: 6, top: 6, flexDirection: 'row', gap: 4 },
+  fotoB: { width: 34, height: 34, alignItems: 'center', justifyContent: 'center', shadowColor: '#000', shadowOpacity: 0.55, shadowRadius: 3, shadowOffset: { width: 0, height: 1 } },
 });

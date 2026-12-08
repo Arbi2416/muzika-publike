@@ -12,12 +12,12 @@
 //   teksti kur ka .lrc, tri këngët e radhës, F = ekran i plotë.
 // • `useFiguraEMinit` — e madhja i dërgon «Tani po luan»-it çdo 33 ms një
 //   paketë të vogël (242 bajte): e vogla s'e ka zërin.
-// • `Piktura` (mokapi 21 B; AB 2 dhjetor: «B», «mbetet ajo që zgjedh»,
-//   «Piktura ime… po») — ⏸ «Ndale» e ndal figurën dhe vë një pikturë të
+// • `Piktura` (mokapi 21 B; AB 2 dhjetor: «B», «mbetet ajo që zgjedh»;
+//   «Piktura ime» u hoq me mokapin 33) — ⏸ «Ndale» e ndal figurën dhe vë një pikturë të
 //   palëvizshme; një klikim mbi të kalon te tjetra; ▶ e kthen
 //   figurën. Me pikturë kanavaca s'montohet fare: asnjë kuadër, asnjë paketë.
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { ChevronLeft, ChevronUp, Expand, FolderOpen, Maximize2, Minimize, Pause, Play } from 'lucide-react';
+import { ChevronLeft, ChevronUp, Expand, Maximize2, Minimize, Pause, Play, Plus, X } from 'lucide-react';
 import {
   FIGURAT, GJATESIA_E_PAKETES, PAKETA, burimiNgaMotori, figuraTjeter, kaLevizje, paketo, shpaketo, teDhenaBosh, zbehTeDhenat,
 } from '../../perbashket/figurat.js';
@@ -26,6 +26,7 @@ import { rreshtiNeCast } from '../../perbashket/lrc.js';
 import { bpmEKenges, shkruajBPM } from '../../perbashket/bpm.js';
 import { krijoVizatuesin, lexoNgjyrat } from './vizatimiIFigurave.js';
 import { KopertinaEKenges } from './SirtariIKenges.jsx';
+import { urlEKopertines, useGjendjaEFotos } from './Kopertina.jsx';
 import { CipiICilesise, formatiIKenges } from './Tabela.jsx';
 import { usePozicioni } from './useMuzika.js';
 
@@ -114,16 +115,15 @@ export function Figura({ figura, burimi, luan, dukshme = true, onClick, disk = n
 
 /**
  * «Katrori» (AB, 2 dhjetor): kopertina me ngjyrë dhe inicialet, si katrori i
- * «Tani po luan» — e para te radha e figurave. Pa kanavacë, pa zë. Mokapi 32:
- * kënga me foto në skedar → fotoja.
+ * «Tani po luan» — e para te radha e figurave. Pa kanavacë, pa zë. Mokapi 33:
+ * VETËM ngjyra me inicialet — fotoja e këngës del majtas (pa përsëritje).
  */
 export function Katrori({ k, onClick, klasa = '' }) {
   const emri = k?.albumi || k?.autori || k?.titulli || 'Muzika';
   return (
     <div className={'fg-katrori ' + klasa} data-figura="katrori" onClick={onClick} aria-label="Figura: Katrori"
       title={onClick ? 'Katrori · kliko për figurën tjetër' : undefined}>
-      {/* Mokapi 32: fotoja e skedarit, kur ka; përndryshe ngjyra me inicialet. */}
-      <KopertinaEKenges k={k} emri={emri} klasa="fg-kat" />
+      <KopertinaEKenges k={k} emri={emri} klasa="fg-kat" foto={false} />
     </div>
   );
 }
@@ -137,46 +137,58 @@ export function urlEPiktures(id) {
   return URLET_E_PIKTURAVE.get(id);
 }
 
-/**
- * Piktura e palëvizshme. `ime` = { emri, v } e procesit kryesor ose null.
- * «Piktura ime» pa foto (ose me foto që s'gjendet më) → kutia «Zgjidh një foto…».
- */
-export function Piktura({ id, ime, onClick, zgjidhIme, hiqIme, klasa = '' }) {
-  const [gabim, setGabim] = useState('');
-  const v = id === 'ime' ? ime?.v || '' : '';
-  useEffect(() => { setGabim(''); }, [id, v]);
-  // «Hiqe foton» (AB, 2 dhjetor): foto del nga Muzika (skedari s'preket) → «Katrori».
-  const hiq = ime && hiqIme
-    ? <button type="button" className="pil pk-hiq" onClick={(e) => { e.stopPropagation(); hiqIme(); }}>Hiqe foton</button>
-    : null;
-  if (id === 'ime' && (!ime || gabim === v)) {
-    // Pa ‹ › (AB, 2 dhjetor): klikimi te kutia, jashtë butonave, kalon te tjetra.
-    return (
-      <div className={'pk pk-ime ' + klasa} data-piktura="ime" onClick={onClick} title={onClick ? 'Piktura ime · kliko për pikturën tjetër' : undefined}>
-        <FolderOpen size={26} />
-        <b>Piktura ime…</b>
-        <span>{ime?.emri ? '«' + ime.emri + '» s’u gjet' : 'një foto ose pikturë nga kompjuteri yt (JPG, PNG)'}</span>
-        {zgjidhIme && (
-          <div className="pk-bt">
-            <button type="button" className="pil pk-zgjidh" onClick={(e) => { e.stopPropagation(); zgjidhIme(); }}>Zgjidh një foto…</button>
-            {hiq}
-          </div>
-        )}
-      </div>
-    );
-  }
-  const src = id === 'ime' ? 'muzika://piktura/ime?v=' + encodeURIComponent(v) : urlEPiktures(id);
-  const emri = id === 'ime' ? ime.emri : emriIPiktures(id);
+/** Piktura e palëvizshme: një nga pesë pikturat e Muzikës. */
+export function Piktura({ id, onClick, klasa = '' }) {
+  const emri = emriIPiktures(id);
   return (
     <div className={'pk ' + klasa} data-piktura={id}>
-      <img className="pk-img" src={src} alt={'Piktura: ' + emri} draggable={false}
-        onClick={onClick} onError={() => setGabim(v)} title={onClick ? emri + ' · kliko për pikturën tjetër' : undefined} />
-      {id === 'ime' && zgjidhIme && (
-        <div className="pk-bt pk-nderro">
-          <button type="button" className="pil" onClick={zgjidhIme}>Ndërro foton…</button>
-          {hiq}
-        </div>
-      )}
+      <img className="pk-img" src={urlEPiktures(id)} alt={'Piktura: ' + emri} draggable={false}
+        onClick={onClick} title={onClick ? emri + ' · kliko për pikturën tjetër' : undefined} />
+    </div>
+  );
+}
+
+/**
+ * Kopertina majtas te brezi me × dhe + (mokapi 33, AB 8 dhjetor: «foto të
+ * dalë te katrori majtas… x dhe + te kutia… për secilën këngë foton e saj»).
+ * + = dritarja e Windows-it; fotoja shkruhet BRENDA skedarit të kësaj kënge.
+ * × = e heq nga skedari (pyet një herë). Zëri s'preket.
+ */
+export function KopertinaMeMjete({ k, klasa = 'fg' }) {
+  const gj = useGjendjaEFotos(urlEKopertines(k));
+  const [puna, setPuna] = useState(false);
+  const [gabim, setGabim] = useState('');
+  useEffect(() => { setGabim(''); }, [k?.id]);
+  useEffect(() => { if (!gabim) return undefined; const t = setTimeout(() => setGabim(''), 6000); return () => clearTimeout(t); }, [gabim]);
+  const bej = async (f) => {
+    if (puna || !k?.id) return;
+    setPuna(true); setGabim('');
+    try {
+      const r = await f();
+      if (r && !r.ok && !r.anuluar && r.gabim) setGabim(r.gabim);
+    } catch { setGabim('fotoja s’u ndryshua'); } finally { setPuna(false); }
+  };
+  const shto = () => bej(() => ura?.kopertina?.zgjidh?.(k.id));
+  const hiq = () => {
+    if (!window.confirm('Hiqe foton nga skedari i «' + (k.titulli || 'kësaj kënge') + '»?')) return;
+    bej(() => ura?.kopertina?.hiq?.(k.id));
+  };
+  const ka = gj === 'gati';
+  return (
+    <div className={'kop-mj' + (puna ? ' punon' : '') + (ka ? ' ka' : '')}>
+      <KopertinaEKenges k={k} klasa={klasa} />
+      <div className="kop-bt">
+        {ka && (
+          <button type="button" className="kop-b" onClick={hiq} disabled={puna} aria-label="Hiqe foton e këngës" title="Hiqe foton">
+            <X size={17} strokeWidth={2.4} />
+          </button>
+        )}
+        <button type="button" className="kop-b" onClick={shto} disabled={puna} aria-label={ka ? 'Ndërro foton e këngës' : 'Shto një foto te kënga'}
+          title={ka ? 'Ndërro foton' : 'Shto një foto'}>
+          <Plus size={17} strokeWidth={2.4} />
+        </button>
+      </div>
+      {gabim && <div className="kop-gabim" role="alert">{gabim}</div>}
     </div>
   );
 }
@@ -208,7 +220,7 @@ function CipatEKenges({ k }) {
 
 // ── A: brezi lart, mbi listën ─────────────────────────────────────────────
 
-export function BreziIFigures({ m, figurat, ndryshoFigurat, hapPlote, burimi, dukshme, pikturaIme, zgjidhPikturenIme, hiqPikturenIme }) {
+export function BreziIFigures({ m, figurat, ndryshoFigurat, hapPlote, burimi, dukshme }) {
   const k = m.aktuale;
   if (!k) return null;
   const luan = m.lojtja.luan && !m.lojtja.pret;
@@ -216,7 +228,7 @@ export function BreziIFigures({ m, figurat, ndryshoFigurat, hapPlote, burimi, du
   return (
     <section className="fg-brez" aria-label="Figura e këngës">
       <div className="fg-info">
-        <KopertinaEKenges k={k} klasa="fg" />
+        <KopertinaMeMjete k={k} klasa="fg" />
         <div className="tx">
           <b title={k.titulli}>{k.titulli}</b>
           <span>{[k.autori, k.albumi].filter(Boolean).join(' · ') || '—'}</span>
@@ -225,14 +237,14 @@ export function BreziIFigures({ m, figurat, ndryshoFigurat, hapPlote, burimi, du
       </div>
       <div className="fg-djathtas">
         {ndalur ? (
-          <Piktura id={figurat.piktura} ime={pikturaIme} zgjidhIme={zgjidhPikturenIme} hiqIme={hiqPikturenIme}
+          <Piktura id={figurat.piktura}
             onClick={() => ndryshoFigurat({ piktura: pikturaTjeter(figurat.piktura) })} />
         ) : figurat.figura === 'katrori' ? (
           <Katrori k={k} onClick={() => ndryshoFigurat({ figura: figuraTjeter('katrori') })} />
         ) : (
           <Figura figura={figurat.figura} burimi={burimi} luan={luan} dukshme={dukshme}
             onClick={() => ndryshoFigurat({ figura: figuraTjeter(figurat.figura) })}
-            disk={<KopertinaEKenges k={k} klasa="fg-disk" />} />
+            disk={<KopertinaEKenges k={k} klasa="fg-disk" foto={false} />} />
         )}
         <div className="fg-veg">
           <ButoniINdalur ndalur={ndalur} ndrysho={(v) => ndryshoFigurat({ ndalur: v })} />
@@ -250,7 +262,7 @@ export function BreziIFigures({ m, figurat, ndryshoFigurat, hapPlote, burimi, du
 
 // ── C: e gjithë faqja ─────────────────────────────────────────────────────
 
-export function FiguraEPlote({ m, figurat, ndryshoFigurat, kthehu, burimi, dukshme, pikturaIme, zgjidhPikturenIme, hiqPikturenIme }) {
+export function FiguraEPlote({ m, figurat, ndryshoFigurat, kthehu, burimi, dukshme }) {
   const k = m.aktuale;
   const ref = useRef(null);
   const [plote, setPlote] = useState(false);
@@ -296,7 +308,7 @@ export function FiguraEPlote({ m, figurat, ndryshoFigurat, kthehu, burimi, duksh
     <main className={'qendra muzika fg-plote' + (plote ? ' ekran' : '') + (ndalur ? ' me-pikture' : '')} ref={ref}>
       {ndalur ? (
         <>
-          <Piktura id={figurat.piktura} ime={pikturaIme} zgjidhIme={zgjidhPikturenIme} hiqIme={hiqPikturenIme}
+          <Piktura id={figurat.piktura}
             onClick={() => ndryshoFigurat({ piktura: pikturaTjeter(figurat.piktura) })} />
           <div className="pk-hije" aria-hidden="true" />
         </>
@@ -305,7 +317,7 @@ export function FiguraEPlote({ m, figurat, ndryshoFigurat, kthehu, burimi, duksh
       ) : (
         <Figura figura={figurat.figura} burimi={burimi} luan={luan} dukshme={dukshme}
           onClick={() => ndryshoFigurat({ figura: figuraTjeter(figurat.figura) })}
-          disk={<KopertinaEKenges k={k} klasa="fg-disk" />} />
+          disk={<KopertinaEKenges k={k} klasa="fg-disk" foto={false} />} />
       )}
       {!plote && <button type="button" className="pil fg-kthe" onClick={kthehu}><ChevronLeft size={14} /> Këngët</button>}
       <div className="fg-veg">

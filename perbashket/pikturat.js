@@ -20,25 +20,25 @@ export const PIKTURAT = [
   { id: 'gramafoni', emri: 'Gramafoni', pershkrimi: 'një gramafon art-deco; zëri del si unaza ari' },
 ];
 
-/** E gjashta: foto e AB-së (procesi kryesor e mban; faqja s'e di shtegun). */
-export const PIKTURA_IME = { id: 'ime', emri: 'Piktura ime', pershkrimi: 'një foto ose pikturë nga kompjuteri yt (JPG, PNG)' };
+// «Piktura ime» (mokapi 21 B) U HOQ me mokapin 33 (AB, 8 dhjetor: «dua që për
+// secilën këngë të mund të zgjedh foton e saj»): fotoja i përket këngës, brenda
+// skedarit (× / + te kopertina), jo një foto e vetme për të gjitha. Cilësimet e
+// vjetra me 'ime' kthehen te e parazgjedhura.
 export const PIKTURA_E_PARAZGJEDHUR = 'malet';
-/** Zgjerimet që pranohen për «Piktura ime». */
-export const ZGJERIMET_E_PIKTURES = ['jpg', 'jpeg', 'png', 'webp'];
-/** Më e madhja që pranohet (bajte). */
-export const MADHESIA_MAKS_E_PIKTURES = 40 * 1024 * 1024;
+/** Zgjerimet që pranohen si kopertinë (JPG dhe PNG: i lexon çdo program). */
+export const ZGJERIMET_E_PIKTURES = ['jpg', 'jpeg', 'png'];
+/** Më e madhja që pranohet si kopertinë (bajte; = `MAKS_KOPERTINA` i leximit). */
+export const MADHESIA_MAKS_E_PIKTURES = 8 * 1024 * 1024;
 
-const RADHA = [...PIKTURAT, PIKTURA_IME];
+const RADHA = [...PIKTURAT];
 const ID = new Set(RADHA.map((p) => p.id));
 
-/** A është id e një pikture (edhe «ime»). */
+/** A është id e një nga pesë pikturat. */
 export const eshtePikture = (id) => ID.has(id);
-/** A është një nga të pesat e Muzikës. */
-export const eshtePiktureEMuzikes = (id) => id !== 'ime' && ID.has(id);
 export const listaEPikturave = () => RADHA.map((p) => ({ ...p }));
 export const emriIPiktures = (id) => (RADHA.find((p) => p.id === id) || RADHA[0]).emri;
 
-/** Piktura pas (hapi 1) ose para (hapi −1) kësaj, rrethore; «ime» është e fundit. */
+/** Piktura pas (hapi 1) ose para (hapi −1) kësaj, rrethore. */
 export function pikturaTjeter(id, hapi = 1) {
   const i = Math.max(0, RADHA.findIndex((p) => p.id === id));
   const n = RADHA.length;
@@ -221,6 +221,6 @@ const VIZATUESIT = { malet, pllaka, piano, nata, gramafoni };
 
 /** SVG e plotë (1600×900) e njërës nga të pesat; e parazgjedhura për çdo id tjetër. */
 export function svgEPiktures(id) {
-  const i = eshtePiktureEMuzikes(id) ? id : PIKTURA_E_PARAZGJEDHUR;
+  const i = eshtePikture(id) ? id : PIKTURA_E_PARAZGJEDHUR;
   return svg(i, VIZATUESIT[i]());
 }

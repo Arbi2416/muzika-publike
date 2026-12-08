@@ -17,8 +17,12 @@
 //
 // `fushat`: { titulli, autori, albumi, nr, viti } — vetëm ato që jepen
 // ndryshojnë; '' ose 0 e heq fushën nga skedari.
+// `fushat.kopertina` (mokapi 33): `null` = hiq çdo foto nga skedari;
+// `{ bajtet }` (JPG/PNG/GIF/WEBP/BMP) = kjo bëhet e vetmja foto, «e përparme»;
+// mungon = fotot s'preken.
 
 import { faqetOgg, paketatOgg, bajtetEPaketes, crcOgg } from './ogg.js';
+import { llojiIFigures } from './kopertina.js';
 
 const FUSHAT = ['titulli', 'autori', 'albumi', 'nr', 'viti'];
 
@@ -64,6 +68,31 @@ function nga8(b) {
   if (typeof TextDecoder !== 'undefined') return new TextDecoder('utf-8').decode(b);
   let s = '';
   for (let i = 0; i < b.length; i++) s += String.fromCharCode(b[i]);
+  return s;
+}
+const MIME_E_FIGURES = { jpg: 'image/jpeg', png: 'image/png', gif: 'image/gif', webp: 'image/webp', bmp: 'image/bmp' };
+/** Kopertina e kërkuar: `undefined` = mos e prek, `null` = hiqe, ose { bajtet, lloji, mime }. */
+function kopertinaE(fushat) {
+  if (!fushat || !('kopertina' in fushat)) return undefined;
+  const k = fushat.kopertina;
+  if (!k) return null;
+  const b = k.bajtet instanceof Uint8Array ? k.bajtet : null;
+  const lloji = llojiIFigures(b);
+  if (!b || !lloji) throw new Error('fotoja s’njihet (vetëm JPG, PNG, GIF, WEBP ose BMP)');
+  return { bajtet: b, lloji, mime: MIME_E_FIGURES[lloji] };
+}
+// Blloku PICTURE i FLAC-ut (edhe brenda METADATA_BLOCK_PICTURE të Ogg-ut).
+function bllokuIFigures(kop) {
+  const m = bajteAscii(kop.mime);
+  return bashko([ub32(3), ub32(m.length), m, ub32(0), ub32(0), ub32(0), ub32(0), ub32(0), ub32(kop.bajtet.length), kop.bajtet]);
+}
+const B64 = 'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/';
+function base64(b) {
+  let s = '';
+  for (let i = 0; i < b.length; i += 3) {
+    const n = (b[i] << 16) | ((b[i + 1] || 0) << 8) | (b[i + 2] || 0);
+    s += B64[(n >> 18) & 63] + B64[(n >> 12) & 63] + (i + 1 < b.length ? B64[(n >> 6) & 63] : '=') + (i + 2 < b.length ? B64[n & 63] : '=');
+  }
   return s;
 }
 const latin1Mund = (s) => [...s].every((c) => c.charCodeAt(0) <= 0xFF && c.length === 1);
@@ -192,6 +221,11 @@ export function ndertoID3(eVjetra, fushat) {
     for (const id of vitiIds) hiq.add(id);
     if (v.viti) shto.push(kuadriTekst(ver === 4 ? 'TDRC' : 'TYER', String(v.viti), ver));
   }
+  const kop = kopertinaE(fushat);
+  if (kop !== undefined) {
+    hiq.add('APIC'); hiq.add('PIC');
+    if (kop) shto.push({ id: 'APIC', flamujt: 0, te: bashko([Uint8Array.of(0), bajteAscii(kop.mime), Uint8Array.of(0, 3, 0), kop.bajtet]) });
+  }
   const mbeten = kuadrot.filter((k) => !hiq.has(k.id));
   const te = [];
   for (const k of [...mbeten, ...shto]) {
@@ -265,6 +299,12 @@ function ndertoVorbisComment(te, fushat) {
   if ('albumi' in v) vendos(['ALBUM'], 'ALBUM', v.albumi);
   if ('nr' in v) vendos(['TRACKNUMBER'], 'TRACKNUMBER', v.nr ? String(v.nr) : '');
   if ('viti' in v) vendos(['DATE', 'YEAR'], 'DATE', v.viti ? String(v.viti) : '');
+  // FLAC-u e mban foton te blloku PICTURE (`foto: false`); Ogg-u te komenti.
+  const kop = kopertinaE(fushat);
+  if (kop !== undefined) {
+    for (const x of ['METADATA_BLOCK_PICTURE', 'COVERART', 'COVERARTMIME']) hiq.add(x);
+    if (kop && fushat.__fotoTeKomenti) shto.push(utf8('METADATA_BLOCK_PICTURE=' + base64(bllokuIFigures(kop))));
+  }
   komentet = [...komentet.filter((c) => !hiq.has(celesi(c))), ...shto];
   return bashko([ul32(shitesi.length), shitesi, ul32(komentet.length), ...komentet.flatMap((c) => [ul32(c.length), c])]);
 }
@@ -283,7 +323,8 @@ function fundiIKomentit(te) {
 // ── Ogg (Vorbis, Opus, FLAC) ──────────────────────────────────────────────
 function gabimVetemTeMuzika(s) { const e = new Error(s); e.vetemTeMuzika = true; return e; }
 
-function shkruajOgg(b, fushat) {
+function shkruajOgg(b, fushat0) {
+  const fushat = fushat0 && 'kopertina' in fushat0 ? { ...fushat0, __fotoTeKomenti: true } : fushat0;
   const { faqet } = faqetOgg(b);
   if (faqet.length < 2) throw new Error('Ogg pa faqe');
   const seriali = faqet[0].seriali;
@@ -380,7 +421,10 @@ function shkruajFLAC(b, fushat) {
     if (koka & 0x80) break;
   }
   if (!blloqet.length || blloqet[0].lloji !== 0) throw new Error('FLAC pa STREAMINFO');
-  const teReja = [...blloqet, { lloji: 4, te: ndertoVorbisComment(vc, fushat) }, { lloji: 1, te: new Uint8Array(1024) }];
+  const kop = kopertinaE(fushat);
+  const teMbetura = kop === undefined ? blloqet : blloqet.filter((x) => x.lloji !== 6);
+  if (kop) teMbetura.push({ lloji: 6, te: bllokuIFigures(kop) });
+  const teReja = [...teMbetura, { lloji: 4, te: ndertoVorbisComment(vc, fushat) }, { lloji: 1, te: new Uint8Array(1024) }];
   const pjeset = [b.subarray(0, pas), bajteAscii('fLaC')];
   teReja.forEach((x, i) => {
     if (x.te.length > 0xFFFFFF) throw new Error('blloku FLAC shumë i madh');
@@ -431,6 +475,12 @@ function ndertoIlst(b, ilst, fushat) {
       if (ishte) { const d = kutite(b, ishte.a, ishte.z).find((x) => x.lloji === 'data'); if (d && d.z - d.a >= 14) gjithsej = (b[d.a + 12] << 8) | b[d.a + 13]; }
       shto.push(kuti('trkn', kuti('data', ub32(0), ub32(0), Uint8Array.of(0, 0, (v.nr >> 8) & 255, v.nr & 255, (gjithsej >> 8) & 255, gjithsej & 255, 0, 0))));
     }
+  }
+  const kop = kopertinaE(fushat);
+  if (kop !== undefined) {
+    hiq.add('covr');
+    const tipi = { jpg: 13, png: 14, bmp: 27, gif: 12 }[kop?.lloji] || 0;
+    if (kop) shto.push(kuti('covr', kuti('data', ub32(tipi), ub32(0), kop.bajtet)));
   }
   // Emrat «©…» krahasohen si bajtë: «©» është 0xA9 te kutia.
   const emri = (x) => x.lloji;
@@ -548,17 +598,19 @@ function shkruajWAV(b, fushat) {
   let p = 12;
   const copat = [];
   let kaInfo = false;
+  let kaID3 = false;
   while (p + 8 <= b.length) {
     const id = ascii(b, p, p + 4);
     let sa = le32(b, p + 4);
     if (id === 'data' && (sa === 0 || p + 8 + sa > b.length)) sa = b.length - p - 8;
     const te = b.subarray(p + 8, Math.min(b.length, p + 8 + sa));
     if (id === 'LIST' && ascii(te, 0, 4) === 'INFO' && !kaInfo) { copat.push({ id, te: ndertoInfo(te, fushat) }); kaInfo = true; }
-    else if ((id === 'id3 ' || id === 'ID3 ') && eshte(te, 0, 'ID3')) copat.push({ id, te: ndertoID3(kuadrotID3(te), fushat) });
+    else if ((id === 'id3 ' || id === 'ID3 ') && eshte(te, 0, 'ID3') && !kaID3) { copat.push({ id, te: ndertoID3(kuadrotID3(te), fushat) }); kaID3 = true; }
     else copat.push({ id, te });
     p += 8 + sa + (sa & 1);
   }
   if (!kaInfo) copat.push({ id: 'LIST', te: ndertoInfo(null, fushat) });
+  if (!kaID3 && kopertinaE(fushat)) copat.push({ id: 'id3 ', te: ndertoID3(null, fushat) });
   const trupi = bashko(copat.flatMap((c) => [bajteAscii(c.id), ul32(c.te.length), c.te, ...(c.te.length & 1 ? [Uint8Array.of(0)] : [])]));
   return bashko([bajteAscii('RIFF'), ul32(trupi.length + 4), bajteAscii('WAVE'), trupi]);
 }

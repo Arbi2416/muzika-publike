@@ -67,13 +67,12 @@ export default function Videot({ vd, filtri, renditja, setRenditja, hap, hapMeny
     <View style={st.faqja}>
       <View style={st.veprimet}>
         <Text style={st.sa} numberOfLines={1}>{sa1(vd.videot.length, 'video', 'video')} · {madhesiaShkurt(gjithsej)}</Text>
-        <Pressable style={st.shtoV} onPress={vd.shtoVideo} accessibilityLabel="Shto video nga Files" hitSlop={4}>
-          <Ikona emri="plus" madh={15} ngjyra={n.gold2} />
-          <Text style={st.shtoVTx}>Shto nga Files…</Text>
-        </Pressable>
         <Pressable style={st.rendit} onPress={() => setRenditja(tjetra[0])} accessibilityLabel={'Renditja: ' + rend[1]} hitSlop={6}>
           <Ikona emri="renditja" madh={15} ngjyra={n.muted} />
           <Text style={st.renditTx}>{rend[1]}</Text>
+        </Pressable>
+        <Pressable style={st.shtoV} onPress={vd.shtoVideo} accessibilityRole="button" accessibilityLabel="Shto video nga Files" hitSlop={4}>
+          <Ikona emri="plus" madh={17} ngjyra={n.gold2} />
         </Pressable>
       </View>
       {vd.leximi && <View style={st.leximi}><ActivityIndicator size="small" color={n.muted} /><Text style={st.leximiTx}>Po lexohen videot…</Text></View>}
@@ -137,8 +136,7 @@ const stilet = (n) => StyleSheet.create({
   faqja: { flex: 1 },
   veprimet: { flexDirection: 'row', alignItems: 'center', gap: 10, paddingHorizontal: 16, paddingBottom: 10 },
   sa: { flex: 1, color: n.muted, fontSize: 13 },
-  shtoV: { height: 34, paddingHorizontal: 13, borderRadius: 17, borderWidth: 1, borderColor: n.line, backgroundColor: n.panel2, flexDirection: 'row', alignItems: 'center', gap: 6 },
-  shtoVTx: { color: n.gold2, fontSize: 13.5, fontWeight: '600' },
+  shtoV: { width: 36, height: 36, borderRadius: 18, borderWidth: 1, borderColor: n.line, backgroundColor: n.panel, alignItems: 'center', justifyContent: 'center' },
   rendit: { flexDirection: 'row', alignItems: 'center', gap: 5, height: 34 },
   renditTx: { color: n.muted, fontSize: 13 },
   pamja: { borderRadius: 12, overflow: 'hidden', alignItems: 'center', justifyContent: 'center' },

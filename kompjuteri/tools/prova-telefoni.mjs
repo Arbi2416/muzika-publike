@@ -79,6 +79,10 @@ shkruajNe(TEL, 'Këngët/Agimi.wav', AGIMI);
 const TELEFONI = n.wav({ n: R * 2, sinjali: n.sinus(660, 0.3), info: { INAM: 'E telefonit', IART: 'iPhone' } });
 shkruajNe(TEL, 'Këngët/E telefonit.wav', TELEFONI);
 shkruajNe(TEL, 'Këngët/Hena (128).wav', n.wav({ n: R * 3, sinjali: n.sinus(301, 0.3), info: { INAM: 'HËNA', IART: 'zëri tjetër' } }));
+// Tekstet (mokapi 33): Agimi te kompjuteri, «E telefonit» te telefoni, Dita vetëm te kompjuteri.
+shkruajNe(MUZIKA, 'Albumi A/01 Agimi.lrc', Buffer.from('[00:00.50]Agimi i kompjuterit', 'utf8'));
+shkruajNe(MUZIKA, 'Albumi A/02 Dita.lrc', Buffer.from('[00:01.00]Dita vjen', 'utf8'));
+shkruajNe(TEL, 'Këngët/E telefonit.lrc', Buffer.from('[00:00.20]Zëri i telefonit', 'utf8'));
 
 const dbShteg = path.join(DATA, 'muzika.db');
 const lexo = (sql, ...p) => { const d = new DatabaseSync(dbShteg, { readOnly: true }); try { return d.prepare(sql).all(...p); } finally { d.close(); } };
@@ -284,11 +288,26 @@ try {
   rresht('stacioni i telefonit → kompjuter', lexo("SELECT id FROM radio_stacionet WHERE id = 'rb-tel'").length === 1);
   rresht('ditari i telefonit → kompjuter', lexo('SELECT COUNT(*) AS n FROM degjimet WHERE kenga = ?', kId('Agimi'))[0].n >= 1);
   rresht('kompjuteri: «sinkronizuar», brezi s’mbetet', !!(await pritBazen(() => lexo('SELECT sinkronizuar FROM telefonat WHERE sinkronizuar > 0')[0])) && await prit('!document.querySelector(".tf-brezi:not(.gabim)") || /mbaroi|sinkronizua/i.test(document.querySelector(".tf-brezi").textContent)', 4000));
+  const lrcTxt = (p) => (fs.existsSync(p) ? fs.readFileSync(p, 'utf8').trim() : '');
+  rresht('teksti i Agimit: kompjuteri → telefon', lrcTxt(path.join(TEL, 'Këngët', 'Agimi.lrc')) === '[00:00.50]Agimi i kompjuterit', lrcTxt(path.join(TEL, 'Këngët', 'Agimi.lrc')));
+  rresht('teksti i Ditës erdhi bashkë me këngën', lrcTxt(nk('02 Dita.lrc')) === '[00:01.00]Dita vjen');
+  rresht('teksti i «E telefonit»: telefoni → kompjuter', lrcTxt(path.join(MUZIKA, 'Nga telefoni', 'E telefonit.lrc')) === '[00:00.20]Zëri i telefonit');
+  rresht('…numërohen te rezultati', (r1.tekstet?.erdhen || 0) === 2 && (r1.tekstet?.shkuan || 0) === 1, JSON.stringify(r1.tekstet));
 
   // ── D. SËRISH ──
   seksioni('D. SËRISH');
   const r2 = await tel.sinkronizo();
   rresht('pa ndryshime: asgjë s’lëviz', r2.ok && !r2.shkarkuar && !r2.ngarkuar, JSON.stringify({ sh: r2.shkarkuar, ng: r2.ngarkuar }));
+  rresht('tekstet e njëjta s’lëvizin', !r2.tekstet?.erdhen && !r2.tekstet?.shkuan, JSON.stringify(r2.tekstet));
+  // Teksti i ndryshuar te telefoni (më i ri) zë vendin e atij të kompjuterit; i kompjuterit i ri kthehet.
+  fs.writeFileSync(path.join(TEL, 'Këngët', 'Agimi.lrc'), '[00:00.50]Agimi i ndrequr te telefoni');
+  const rT = await tel.sinkronizo();
+  rresht('teksti i ndryshuar te telefoni → kompjuter', rT.tekstet?.shkuan === 1 && lrcTxt(path.join(MUZIKA, 'Albumi A', '01 Agimi.lrc')) === '[00:00.50]Agimi i ndrequr te telefoni', lrcTxt(path.join(MUZIKA, 'Albumi A', '01 Agimi.lrc')));
+  await fli(30);
+  fs.writeFileSync(path.join(MUZIKA, 'Albumi A', '02 Dita.lrc'), '[00:01.00]Dita e re');
+  const rK = await tel.sinkronizo();
+  rresht('teksti i ndryshuar te kompjuteri → telefon', rK.tekstet?.erdhen === 1 && lrcTxt(nk('02 Dita.lrc')) === '[00:01.00]Dita e re', lrcTxt(nk('02 Dita.lrc')));
+  rresht('asnjë .tmp i tekstit në asnjë anë', ![TEL, MUZIKA].some((d) => fs.readdirSync(d, { recursive: true }).some((f) => /\.tmp$/.test(String(f)))));
   rresht('dëgjimet s’mblidhen dy herë (4)', kKenga('Agimi')?.degjime === 4 && tKenga('Agimi')?.degjime === 4);
   tdb.runSync('UPDATE kenget SET degjime = 6 WHERE id = ?', tKenga('Agimi').id);
   await c.eval('window.muzika.biblioteka.degjuar(' + kId('Agimi') + ')');

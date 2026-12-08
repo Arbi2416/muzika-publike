@@ -69,5 +69,14 @@ export function useMjetet({ m, lt }) {
     return meRadhe('fshirja', () => mj.fshiKengen(ctx(), id));
   }, [meRadhe]);
 
-  return { puna, ndryshoEmrat, ktheEmrat, kaEmraPara, ruajEmrat, prije, fshi };
+  /** Kopertina (mokapi 33): `bajtet` = foto e re te skedari, `null` = hiqe. */
+  const kopertina = useCallback((id, bajtet) => meRadhe('kopertina', () => mj.ndryshoKopertinen(ctx(), id, bajtet)), [meRadhe]);
+  /** «Gjej tekstin»: .lrc pranë këngës, pastaj teksti lexohet sërish. */
+  const ruajTekstin = useCallback(async (id, teksti) => {
+    const r = await mj.ruajTekstin(ctx(), id, teksti).catch((e) => ({ ok: false, gabim: String(e?.message || e) }));
+    if (r.ok) { try { ref.current.m.rilexoTekstin(); } catch { /* */ } }
+    return r;
+  }, []);
+
+  return { puna, ndryshoEmrat, ktheEmrat, kaEmraPara, ruajEmrat, prije, fshi, kopertina, ruajTekstin };
 }

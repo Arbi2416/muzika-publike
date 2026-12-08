@@ -28,7 +28,7 @@ import { normalizoStacionin } from '../../perbashket/stacionet.js';
 import { lexoShpejtesineEKenges, shkruajShpejtesineEKenges } from '../../perbashket/shpejtesia.js';
 import { zgjerimi, ZGJERIMET_E_LUAJTSHME } from '../../perbashket/etiketat.js';
 import { lexoListat } from './listatEBazes.js';
-import { lexoSkedarin } from './biblioteka.js';
+import { lexoSkedarin, shtegulLRC, dekodoTekstin } from './biblioteka.js';
 import { DOSJA_E_KENGEVE, emriILire as emriILireNeDosje } from './shtigjet.js';
 
 export const DOSJA_NGA_KOMPJUTERI = DOSJA_E_KENGEVE + '/' + S.DOSJA_NGA_KOMPJUTERI;
@@ -421,6 +421,58 @@ export function krijoSinkronizimin({ db, fs, rrjeti, skano = async () => {}, rua
     return { shkarkuar, deshtuan, gjithsej: per.length, teNjejta };
   }
 
+  // ── 5. tekstet (.lrc), mokapi 33 — për këngët që i kanë të dyja anët ────
+  async function lexoLRC(shtegu) {
+    const lrc = shtegulLRC(shtegu);
+    const info = fs.info(lrc);
+    if (!info || !info.madhesia || info.madhesia > S.MAKS_TEKSTI) return { h: '', t: 0, teksti: '' };
+    const h = await fs.hap(lrc);
+    try {
+      const teksti = S.normalizoTekstin(dekodoTekstin(await h.lexo(0, info.madhesia)));
+      return { h: S.shenjaETekstit(teksti), t: Math.round(info.ndryshuar || 0), teksti };
+    } finally { await h.mbyll(); }
+  }
+  async function tekstet(l) {
+    const { kr } = kengetKryesore();
+    const lista = [];
+    const ime = new Map();
+    for (const [g, r] of kr) {
+      let x = { h: '', t: 0, teksti: '' };
+      try { x = await lexoLRC(r.shtegu); } catch { /* pa tekst */ }
+      ime.set(g, { ...x, shtegu: r.shtegu });
+      lista.push({ g, h: x.h, t: x.t });
+    }
+    if (!lista.length) return { erdhen: 0, shkuan: 0 };
+    const o = await kerko(l, 'POST', '/tekstet', { kenget: lista }, { kohaMaks: 60000 });
+    if (!o?.ok) return { erdhen: 0, shkuan: 0 };
+    let erdhen = 0; let shkuan = 0;
+    for (const x of Array.isArray(o.jep) ? o.jep : []) {
+      kontrolloNdalimin();
+      const k = ime.get(x?.g);
+      const teksti = S.normalizoTekstin(x?.teksti);
+      if (!k || !teksti || teksti.length > S.MAKS_TEKSTI || S.shenjaETekstit(teksti) === k.h) continue;
+      const lrc = shtegulLRC(k.shtegu);
+      const emri = lrc.replace(/^.*\//, '');
+      const tmp = lrc.slice(0, lrc.length - emri.length) + '.' + emri + '.muzika-' + N.nonceIRi().slice(0, 8) + '.tmp';
+      try {
+        const f = await fs.krijo(tmp);
+        try { await f.shkruaj(new TextEncoder().encode(teksti + '\n')); } finally { await f.mbyll(); }
+        await fs.zevendeso(tmp, lrc);
+        erdhen++;
+      } catch {
+        try { if (fs.ekziston(tmp)) await fs.fshi(tmp); } catch { /* */ }
+      }
+    }
+    for (const g of Array.isArray(o.merr) ? o.merr : []) {
+      kontrolloNdalimin();
+      const k = ime.get(g);
+      if (!k?.teksti) continue;
+      const p = await kerko(l, 'POST', '/teksti', { g, t: k.t, teksti: k.teksti }, { kohaMaks: 30000 }).catch(() => null);
+      if (p?.ok && !p.kishte) shkuan++;
+    }
+    return { erdhen, shkuan };
+  }
+
   /** Një sinkronizim i plotë. `meDore` = «Sinkronizo tani» (kërkon edhe gjithë rrjetin). */
   async function sinkronizo({ meDore = false } = {}) {
     if (duke) return { ok: false, gabim: 'po punon' };
@@ -456,6 +508,10 @@ export function krijoSinkronizimin({ db, fs, rrjeti, skano = async () => {}, rua
         await raporto(l, { faza: 'te-dhenat' }, { menjehere: true });
         rez.teDhenat = await bashkoTeDhenat(l);
       }
+      kontrolloNdalimin();
+      await raporto(l, { faza: 'tekstet' }, { menjehere: true });
+      const tk = await tekstet(l);
+      rez.tekstet = tk;
       db.runSync('UPDATE sinkron_kompjuteri SET sinkronizuar = ? WHERE id = 1', Date.now());
       rez.ok = true;
       await raporto(l, { faza: 'mbaroi' }, { menjehere: true });
