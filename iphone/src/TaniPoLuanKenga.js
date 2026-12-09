@@ -57,13 +57,13 @@ export default function TaniPoLuanKenga({ hapur, mbyll, m, mj, gj }) {
     <Modal visible={hapur} animationType="slide" presentationStyle="fullScreen" onRequestClose={mbyll}
       supportedOrientations={['portrait', 'landscape-left', 'landscape-right']}>
       <SafeAreaProvider>
-        <Faqja hapur={hapur} mbyll={mbyll} m={m} gj={gj} />
+        <Faqja hapur={hapur} mbyll={mbyll} m={m} mj={mj} gj={gj} />
       </SafeAreaProvider>
     </Modal>
   );
 }
 
-function Faqja({ hapur, mbyll, m, gj }) {
+function Faqja({ hapur, mbyll, m, mj, gj }) {
   const { n } = useTema();
   const st = useMemo(() => stilet(n), [n]);
   const insets = useSafeAreaInsets();
