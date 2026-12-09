@@ -36,6 +36,8 @@ const KOLONAT = {
   video_dosjet: {
     id: 'INTEGER PRIMARY KEY', shtegu: 'TEXT NOT NULL UNIQUE', hequr: 'INTEGER NOT NULL DEFAULT 0',
     mungon: 'INTEGER NOT NULL DEFAULT 0', shtuar: "TEXT NOT NULL DEFAULT ''", skanuar: "TEXT NOT NULL DEFAULT ''",
+    // Mokapi 37·3: 1 = dosje e skedës «Dosjet»; videot e saj s'dalin te «Video».
+    eDosjeve: 'INTEGER NOT NULL DEFAULT 0',
   },
   videot: {
     id: 'INTEGER PRIMARY KEY', dosja: 'INTEGER NOT NULL', shtegu: 'TEXT NOT NULL UNIQUE',
@@ -155,8 +157,8 @@ function krijoVideot({ db, biblioteka, njofto = () => {} }) {
   krijoTabelat(db, KOLONAT);
   db.exec('CREATE INDEX IF NOT EXISTS videot_dosja ON videot(dosja)');
   const q = {
-    dosjet: db.prepare('SELECT id, shtegu, hequr, mungon, skanuar FROM video_dosjet ORDER BY shtegu COLLATE NOCASE'),
-    dosja: db.prepare('SELECT id, shtegu, hequr, mungon, skanuar FROM video_dosjet WHERE id = ?'),
+    dosjet: db.prepare('SELECT id, shtegu, hequr, mungon, skanuar, eDosjeve FROM video_dosjet ORDER BY shtegu COLLATE NOCASE'),
+    dosja: db.prepare('SELECT id, shtegu, hequr, mungon, skanuar, eDosjeve FROM video_dosjet WHERE id = ?'),
     video: db.prepare(`SELECT v.* FROM videot v JOIN video_dosjet d ON d.id = v.dosja WHERE v.id = ? AND v.mungon = 0 AND d.hequr = 0`),
     eDosjes: db.prepare('SELECT id, shtegu, madhesia, ndryshuar, mungon, infoV FROM videot WHERE dosja = ?'),
     meShteg: db.prepare('SELECT id FROM videot WHERE shtegu = ?'),
@@ -285,20 +287,22 @@ function krijoVideot({ db, biblioteka, njofto = () => {} }) {
   // ── ajo që sheh faqja ───────────────────────────────────────────────────
   const json = (s, p) => { try { const v = JSON.parse(s || ''); return v && typeof v === 'object' ? v : p; } catch { return p; } };
   function lexo() {
-    const dosjet = q.dosjet.all().filter((d) => !d.hequr);
-    const sipasId = new Map(dosjet.map((d) => [d.id, d]));
+    const gjitha = q.dosjet.all().filter((d) => !d.hequr);
+    const dosjet = gjitha.filter((d) => !d.eDosjeve);
+    const sipasId = new Map(gjitha.map((d) => [d.id, d]));
     const numrat = new Map(db.prepare('SELECT dosja, COUNT(*) AS n, SUM(madhesia) AS b FROM videot WHERE mungon = 0 GROUP BY dosja').all().map((r) => [r.dosja, r]));
     const videot = [];
+    const teDosjeve = [];
     for (const v of db.prepare('SELECT ' + KOLONAT_PA_PAMJE() + ' FROM videot WHERE mungon = 0').all()) {
       const d = sipasId.get(v.dosja);
       if (!d) continue;
       const shenja = shenjaE(v);
-      videot.push({
+      (d.eDosjeve ? teDosjeve : videot).push({
         shenja, pamja: v.pamjaPer === shenja, pamjaDeshtoi: v.pamjaGabim === shenja,
         id: v.id, dosja: v.dosja, rel: path.relative(d.shtegu, v.shtegu), emri: path.basename(v.shtegu, path.extname(v.shtegu)),
         formati: v.formati, madhesia: v.madhesia, kohezgjatja: v.kohezgjatja, gjeresia: v.gjeresia, lartesia: v.lartesia,
         kodekuV: v.kodekuV, kodekuZ: v.kodekuZ, kbpsZ: v.kbpsZ, zeri: json(v.zeri, { mundet: false, arsyeja: '' }), prerja: json(v.prerja, { mundet: false, arsyeja: '' }),
-        gabim: v.gabim, shtuar: v.shtuar, paarritshme: d.mungon === 1,
+        gabim: v.gabim, shtuar: v.shtuar, paarritshme: d.mungon === 1, eDosjeve: d.eDosjeve === 1,
         zeriNxorr: !!v.zeriNxorr && fs.existsSync(v.zeriNxorr),
       });
     }
@@ -306,24 +310,29 @@ function krijoVideot({ db, biblioteka, njofto = () => {} }) {
     return {
       dosjet: dosjet.map((d) => ({ id: d.id, shtegu: d.shtegu, mungon: d.mungon === 1, skanuar: d.skanuar, ndiqet: shikuesit.has(d.id), sa: numrat.get(d.id)?.n || 0, bajte: numrat.get(d.id)?.b || 0 })),
       videot,
+      teDosjeve,
       leximi: duke ? { dosja: duke.dosja, kaluar: duke.kaluar, gjithsej: duke.gjithsej } : null,
       dosjaEMuzikes: dm ? path.join(dm, 'Nga video') : null,
     };
   }
 
-  function shtoDosjet(shtigjet) {
+  function shtoDosjet(shtigjet, { eDosjeve = false } = {}) {
     const shtuar = [];
     const refuzuar = [];
+    const lloji = eDosjeve ? 1 : 0;
     for (const s of (Array.isArray(shtigjet) ? shtigjet : []).slice(0, 20)) {
       const p = path.resolve(String(s || ''));
       if (!p || !fs.existsSync(p) || !fs.statSync(p).isDirectory()) { refuzuar.push({ shtegu: p, arsyeja: 'nuk është dosje' }); continue; }
-      const aktive = q.dosjet.all().filter((d) => !d.hequr);
+      const teGjitha = q.dosjet.all().filter((d) => !d.hequr);
+      const tjetri = teGjitha.find((d) => (d.eDosjeve | 0) !== lloji && (celesi(d.shtegu) === celesi(p) || brenda(p, d.shtegu) || brenda(d.shtegu, p)));
+      if (tjetri) { refuzuar.push({ shtegu: p, arsyeja: (eDosjeve ? 'prek dosjen e videove ' : 'prek dosjen e «Dosjeve» ') + tjetri.shtegu }); continue; }
+      const aktive = teGjitha.filter((d) => (d.eDosjeve | 0) === lloji);
       const prindi = aktive.find((d) => celesi(d.shtegu) === celesi(p) || brenda(p, d.shtegu));
       if (prindi) { refuzuar.push({ shtegu: p, arsyeja: celesi(prindi.shtegu) === celesi(p) ? 'është tashmë' : 'është brenda ' + prindi.shtegu }); continue; }
       const ishte = q.dosjet.all().find((d) => celesi(d.shtegu) === celesi(p));
       let id;
-      if (ishte) { db.prepare('UPDATE video_dosjet SET hequr = 0, mungon = 0 WHERE id = ?').run(ishte.id); id = ishte.id; }
-      else id = Number(db.prepare('INSERT INTO video_dosjet (shtegu, shtuar) VALUES (?, ?)').run(p, sot()).lastInsertRowid);
+      if (ishte) { db.prepare('UPDATE video_dosjet SET hequr = 0, mungon = 0, eDosjeve = ? WHERE id = ?').run(lloji, ishte.id); id = ishte.id; }
+      else id = Number(db.prepare('INSERT INTO video_dosjet (shtegu, shtuar, eDosjeve) VALUES (?, ?, ?)').run(p, sot(), lloji).lastInsertRowid);
       for (const f of aktive.filter((d) => brenda(d.shtegu, p))) {
         db.prepare('UPDATE videot SET dosja = ? WHERE dosja = ?').run(id, f.id);
         db.prepare('UPDATE video_dosjet SET hequr = 1 WHERE id = ?').run(f.id);
@@ -348,6 +357,8 @@ function krijoVideot({ db, biblioteka, njofto = () => {} }) {
   function rilexo() { for (const d of q.dosjet.all()) if (!d.hequr) kerkoLeximin(d.id); return { ok: true }; }
   const shtegu = (id) => (Number.isInteger(id) && id > 0 ? q.video.get(id)?.shtegu || null : null);
   const dosja = (id) => q.dosja.get(id) || null;
+  const idNgaShtegu = (p) => db.prepare('SELECT v.id FROM videot v JOIN video_dosjet d ON d.id = v.dosja WHERE v.shtegu = ? AND v.mungon = 0 AND d.hequr = 0').get(p)?.id || null;
+  const dosjaNgaShtegu = (p) => q.dosjet.all().find((d) => !d.hequr && d.eDosjeve && celesi(d.shtegu) === celesi(p)) || null;
 
   // ── «Nxirr zërin» ───────────────────────────────────────────────────────
   // Zëri në kujtesë (M4A / MP3 / FLAC / Opus / Ogg i plotë): për skedarin dhe për valën e prerjes.
@@ -502,7 +513,7 @@ function krijoVideot({ db, biblioteka, njofto = () => {} }) {
     shikuesit.clear();
   }
 
-  return { lexo, shtoDosjet, hiqDosjen, rilexo, shtegu, dosja, nxirrZerin, kornizat, prije, ruajPamjen, sherbe, nis, mbyll };
+  return { lexo, shtoDosjet, hiqDosjen, rilexo, shtegu, dosja, idNgaShtegu, dosjaNgaShtegu, nxirrZerin, kornizat, prije, ruajPamjen, sherbe, nis, mbyll };
 }
 
 module.exports = { krijoVideot, zbatoPlanin };

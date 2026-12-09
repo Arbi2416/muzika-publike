@@ -11,6 +11,7 @@ const { DatabaseSync } = require('node:sqlite');
 const { ikona } = require('./ikonatEShiritit.cjs');
 const { krijoBiblioteken } = require('./biblioteka.cjs');
 const { krijoVideot } = require('./videot.cjs');
+const { krijoDosjet } = require('./skedaretEDosjeve.cjs');
 const { krijoListat } = require('./listat.cjs');
 const { krijoTelefonin } = require('./telefoni.cjs');
 
@@ -201,7 +202,7 @@ function lexoStacionet() {
 // pse të shkruajë diçka që procesi kryesor nuk e njeh.
 const CELESAT = new Set(['zeri', 'heshtur', 'stacioni', 'grupi',
   // 2b: biblioteka dhe luajtësi
-  'skeda', 'segmenti', 'renditja', 'radha', 'pozicioni', 'perserit', 'tingulli', 'shpejtesia',
+  'skeda', 'segmenti', 'renditja', 'dosjet', 'radha', 'pozicioni', 'perserit', 'tingulli', 'shpejtesia',
   // 2c: «Ndal» / «Vazhdo» e analizës (te nota ♫)
   'analiza',
   // mokapi 20: figurat — { shfaq, figura, mini }
@@ -222,7 +223,7 @@ function lexoGjendjen() {
   g.stacionet = lexoStacionet();
   // Pa skedë të ruajtur, Muzika hapet te «Muzika» vetëm kur ka këngë.
   try {
-    g.kaKenge = !!baza().prepare('SELECT 1 FROM kenget k JOIN dosjet d ON d.id = k.dosja WHERE k.mungon = 0 AND d.hequr = 0 LIMIT 1').get();
+    g.kaKenge = !!baza().prepare('SELECT 1 FROM kenget k JOIN dosjet d ON d.id = k.dosja WHERE k.mungon = 0 AND d.hequr = 0 AND d.eDosjeve = 0 LIMIT 1').get();
   } catch { g.kaKenge = false; }
   g.tema = temaETanishme();
   g.ikona = ikonaETanishme();
@@ -588,6 +589,7 @@ const kerkoStacioneNeInternet = (pyetja) => kerkoStacione(fetch, pyetja);
 let biblioteka = null;
 let videot = null;
 let listat = null;
+let dosjet = null;
 app.whenReady().then(() => {
   baza();
   // Pas një instalimi të ri: ikona e zgjedhur u kthehet shkurtoreve, dhe po
@@ -604,6 +606,8 @@ app.whenReady().then(() => {
     biblioteka,
     njofto: (lloji) => { if (dritarja && !dritarja.isDestroyed()) dritarja.webContents.send('video:ngjarja', { lloji }); },
   });
+  // Mokapi 37·3: skeda «Dosjet» (rrënjët te `dosjet` me eDosjeve = 1).
+  dosjet = krijoDosjet({ db: baza(), biblioteka, videot, shell });
   // Hapi 5: sinkronizimi me iPhone-in (serveri hapet vetëm kur ka telefon ose kod).
   const dergo = (k, v) => { if (dritarja && !dritarja.isDestroyed()) dritarja.webContents.send(k, v); };
   telefoni = krijoTelefonin({
@@ -839,6 +843,7 @@ app.whenReady().then(() => {
     return kerkoTekstin(fetchi, k, typeof q === 'string' ? q.slice(0, 200) : undefined);
   }));
   ipcMain.handle('teksti:ruaj', meId((v, tekst) => biblioteka.ruajTekstin(v, tekst)));
+  ipcMain.handle('teksti:hiq', meId((v) => biblioteka.hiqTekstin(v)));   // mokapi 37
   ipcMain.handle('biblioteka:shfaq', meId((v) => { const p = biblioteka.shtegu(v); if (p) shell.showItemInFolder(p); return { ok: !!p }; }));
   // 2c — analiza: faqja mat, procesi kryesor zgjedh këngën dhe ruan.
   ipcMain.handle('analiza:tjetra', (e, preferoj) => (ngaEMadhja(e) ? biblioteka.tjetraPerAnalize(preferoj) : { id: null }));
@@ -857,6 +862,22 @@ app.whenReady().then(() => {
   }));
 
   // ── 2e: VIDEOT — vetëm nga e madhja, vetëm me id ─────────────────────────
+  // Mokapi 37·3: «Dosjet» — faqja jep vetëm id e rrënjës + rel.
+  const relI = (x) => (typeof x === 'string' ? x : '');
+  ipcMain.handle('dosjet:rrenjet', (e) => (ngaEMadhja(e) ? dosjet.rrenjet() : { ok: false }));
+  ipcMain.handle('dosjet:lexo', meId((v, rel) => dosjet.lexo(v, relI(rel))));
+  ipcMain.handle('dosjet:shto', async (e) => {
+    if (!ngaEMadhja(e)) return { ok: false };
+    const r = await dialog.showOpenDialog(dritarja, { title: 'Zgjidh dosjen', properties: ['openDirectory', 'multiSelections'] });
+    if (r.canceled || !r.filePaths?.length) return { ok: false, anuluar: true };
+    return dosjet.shto(r.filePaths);
+  });
+  ipcMain.handle('dosjet:hiq', meId((v) => dosjet.hiq(v)));
+  ipcMain.handle('dosjet:hap', meId((v, rel) => dosjet.hap(v, relI(rel))));
+  ipcMain.handle('dosjet:explorer', meId((v, rel) => dosjet.explorer(v, relI(rel))));
+  ipcMain.handle('dosjet:riemerto', meId((v, rel, emri) => dosjet.riemerto(v, relI(rel), typeof emri === 'string' ? emri.slice(0, 300) : '')));
+  ipcMain.handle('dosjet:vendet', (e) => (ngaEMadhja(e) ? dosjet.vendet() : {}));
+  ipcMain.handle('dosjet:vendi', meId((v, sek, ms) => dosjet.ruajVendin(v, sek === 'fundi' ? 'fundi' : Number(sek), Number(ms))));
   ipcMain.handle('video:lexo', (e) => (ngaEMadhja(e) ? videot.lexo() : null));
   ipcMain.handle('video:shtoDosje', async (e) => {
     if (!ngaEMadhja(e)) return { ok: false };

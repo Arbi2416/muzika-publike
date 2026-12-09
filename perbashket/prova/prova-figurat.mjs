@@ -180,6 +180,26 @@ const afer = (a, b, e = 1e-6) => Math.abs(a - b) <= e;
   pohim('SVG-të: të vogla (< 120 KB secila)', svgat.every((s) => s.length < 120000), svgat.map((s) => Math.round(s.length / 1024) + ' KB').join(' '));
 }
 
+// ── Mokapi 37 B: ngjyrat nga kopertina te «E Zezë AMOLED» ──────────────
+{
+  const foto = (fn, n = 32 * 32) => { const u = new Uint8ClampedArray(n * 4); for (let i = 0; i < n; i++) { const [r, g, b] = fn(i); u.set([r, g, b, 255], i * 4); } return u; };
+  const nuanca = ([r, g, b]) => { const mx = Math.max(r, g, b); const mn = Math.min(r, g, b); const d = mx - mn || 1; let h = mx === r ? ((g - b) / d) % 6 : mx === g ? (b - r) / d + 2 : (r - g) / d + 4; return (h * 60 + 360) % 360; };
+  const larg = (a, b) => Math.min(Math.abs(a - b), 360 - Math.abs(a - b));
+  pohim('hslNeRgb: e kuqja, e gjelbra, e bardha', JSON.stringify(F.hslNeRgb(0, 100, 50)) === '[255,0,0]' && JSON.stringify(F.hslNeRgb(120, 100, 50)) === '[0,255,0]' && JSON.stringify(F.hslNeRgb(0, 0, 100)) === '[255,255,255]');
+  const kuqe = F.paletaNgaPikselat(foto((i) => (i % 4 ? [220, 40, 50] : [240, 140, 40])));
+  pohim('foto e kuqe/portokalli → green e kuqe, ari portokalli', kuqe && larg(nuanca(kuqe.green), 356) < 15 && larg(nuanca(kuqe.gold), 30) < 15);
+  const blu = F.paletaNgaPikselat(foto(() => [40, 80, 230]));
+  pohim('foto blu → blu; e dyta = e para + 40°', blu && larg(nuanca(blu.green), 228) < 12 && larg(nuanca(blu.gold), 268) < 12);
+  pohim('foto bardh e zi → null (merret ngjyra e emrit)', F.paletaNgaPikselat(foto((i) => [i % 255, i % 255, i % 255])) === null);
+  pohim('foto krejt e zezë → null', F.paletaNgaPikselat(foto(() => [3, 3, 3])) === null);
+  pohim('bosh → null', F.paletaNgaPikselat(new Uint8ClampedArray(0)) === null && F.paletaNgaPikselat(null) === null);
+  const e1 = F.paletaNgaEmri('Hotel California');
+  pohim('paleta nga emri: e njëjta çdo herë, me ngjyrë', JSON.stringify(e1) === JSON.stringify(F.paletaNgaEmri('Hotel California')) && Math.max(...e1.gold) - Math.min(...e1.gold) > 60);
+  const k = { dark: [0, 0, 0], green: [143, 143, 143], gold: [233, 233, 233], gold2: [255, 255, 255], soft: [1, 2, 3] };
+  const m = F.ngjyratMePalete(k, blu);
+  pohim('ngjyratMePalete: vetëm green/gold/gold2; pa paletë = njësoj', m.dark === k.dark && m.soft === k.soft && m.green === blu.green && m.gold2 === blu.gold2 && F.ngjyratMePalete(k, null) === k);
+}
+
 if (!ankesa.length) console.log('prova e figurave: në rregull — ' + prova + ' pohime');
 else {
   console.log('prova e figurave: ' + ankesa.length + ' ankesa nga ' + prova);

@@ -135,7 +135,7 @@ export default function Mini() {
     >
       {figura ? (
         <div className="mini-art mini-fg" aria-hidden="true">
-          <Figura figura={figura} burimi={burimiFig} luan={luan && !duke}
+          <Figura figura={figura} burimi={burimiFig} luan={luan && !duke} emri={emri} kopertina={kopertina}
             disk={<div className="st-ik kop fg-disk" style={{ background: ngjyraEStacionit(emri) }}>{inicialetEStacionit(emri)}</div>} />
         </div>
       ) : piktura ? (

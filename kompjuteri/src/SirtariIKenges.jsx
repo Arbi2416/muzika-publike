@@ -2,7 +2,7 @@
 // «Të dhënat» nga mokapi 13). Del vetëm kur e thërret një buton, si «Të
 // ruajturat»; një sirtar në një kohë.
 import { useEffect, useRef, useState } from 'react';
-import { ChevronLeft, Clock, Download, GripVertical, Search, ScrollText, X } from 'lucide-react';
+import { ChevronLeft, Clock, Download, GripVertical, Search, ScrollText, Trash2, X } from 'lucide-react';
 import { lexoLRC, rreshtiNeCast } from '../../perbashket/lrc.js';
 import { kerkimiPerKengen, tekstiPerSkedar } from '../../perbashket/lrclib.js';
 import { ngjyraEStacionit, inicialetEStacionit } from '../../perbashket/stacionet.js';
@@ -154,6 +154,39 @@ function GjejTekstin({ m, kthehu }) {
   );
 }
 
+/**
+ * «Hiqe tekstin» (mokapi 37, AB 9 dhjetor: «1 po»): kur LRCLIB s'ka një tjetër
+ * që përshtatet, i gabuari s'mbetet. Pyet një herë (këtu, në vend), pastaj
+ * fshin «<kënga>.lrc»; sinkronizimi e heq edhe te telefoni.
+ */
+function HiqeTekstin({ m }) {
+  const [pyet, setPyet] = useState(false);
+  const [gabim, setGabim] = useState('');
+  const id = m.aktuale?.id;
+  useEffect(() => { setPyet(false); setGabim(''); }, [id]);
+  const hiq = async () => {
+    let r;
+    try { r = await ura?.biblioteka?.hiqTekstin?.(id); } catch { r = null; }
+    setPyet(false);
+    if (r?.ok) m.rilexoTekstin(); else setGabim(r?.gabim || 'Teksti nuk u hoq.');
+  };
+  if (pyet) {
+    return (
+      <span className="gjt-pyet" role="group" aria-label="Ta heq tekstin?">
+        Ta heq?
+        <button type="button" className="gjt-hiq po" onClick={hiq}>Hiqe</button>
+        <button type="button" className="gjt-tjeter" onClick={() => setPyet(false)} autoFocus>Anulo</button>
+      </span>
+    );
+  }
+  return (
+    <>
+      <button type="button" className="gjt-hiq" onClick={() => setPyet(true)} title="Hiqe tekstin e kësaj kënge"><Trash2 size={12} /> Hiqe tekstin</button>
+      {gabim && <span className="gjt-gabim">{gabim}</span>}
+    </>
+  );
+}
+
 function Teksti({ m }) {
   const [gjej, setGjej] = useState(false);
   useEffect(() => { setGjej(false); }, [m.aktuale?.id]);
@@ -177,11 +210,12 @@ function TekstiIKenges({ m, gjej }) {
   }, [tani]);
   if (!m.aktuale) return <p className="s-shenim">Asnjë këngë nuk luan.</p>;
   if (!t || t.duke) return <p className="s-shenim">Po kërkohet teksti…</p>;
+  const ngaLRC = !!t.burimi && t.burimi !== 'etiketa';   // teksti i etiketave s'hiqet këtu
   const burimi = t.burimi === 'etiketa' ? <>nga <b>etiketa e skedarit</b></> : t.burimi ? <>nga <b>{t.burimi}</b>, pranë këngës</> : null;
   if (rr) {
     return (
       <>
-        <div className="tekst-burimi"><ScrollText size={14} /> {burimi}<button type="button" className="gjt-tjeter" onClick={gjej}>Gjej tekst tjetër</button></div>
+        <div className="tekst-burimi"><ScrollText size={14} /> {burimi}<button type="button" className="gjt-tjeter" onClick={gjej}>Gjej tekst tjetër</button>{ngaLRC && <HiqeTekstin m={m} />}</div>
         <div className="lrc" ref={kutia}>
           {rr.map((r, i) => (
             <button type="button" key={i} className={(i < tani ? 'kaluar' : i === tani ? 'tani' : '') + (r.teksti ? '' : ' hap')}
@@ -197,7 +231,7 @@ function TekstiIKenges({ m, gjej }) {
   if (t.teksti) {
     return (
       <>
-        <div className="tekst-burimi"><ScrollText size={14} /> {burimi}<button type="button" className="gjt-tjeter" onClick={gjej}>Gjej tekst tjetër</button></div>
+        <div className="tekst-burimi"><ScrollText size={14} /> {burimi}<button type="button" className="gjt-tjeter" onClick={gjej}>Gjej tekst tjetër</button>{ngaLRC && <HiqeTekstin m={m} />}</div>
         <div className="tekst-plot">{t.teksti}</div>
       </>
     );

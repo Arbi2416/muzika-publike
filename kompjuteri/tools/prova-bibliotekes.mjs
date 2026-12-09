@@ -248,7 +248,7 @@ try {
   // ── A ──
   console.log('\n  A. hapja');
   rresht('baza e re: hapet te «Radio»', (await tekst('.tabet .tab.on')).trim() === 'Radio');
-  rresht("skedat: Muzika · Radio · Video", (await c.eval('Array.prototype.map.call(document.querySelectorAll(".tabet .tab"),function(b){return b.textContent.trim()}).join("·")')) === "Muzika·Radio·Video");
+  rresht("skedat: Muzika · Radio · Video · Dosjet", (await c.eval('Array.prototype.map.call(document.querySelectorAll(".tabet .tab"),function(b){return b.textContent.trim()}).join("·")')) === "Muzika·Radio·Video·Dosjet");
   await klik('.tabet .tab', { teksti: 'Muzika' });
   rresht('«Ku e ke muzikën?» kur s\'ka dosje', await prit('/Ku e ke muzikën/.test((document.querySelector(".bosh-gj")||{}).textContent||"")'));
   rresht('shiriti poshtë: «Asnjë këngë ende», ▶ i fikur', /Asnjë këngë ende/.test(await tekst('.lojtari.kenge')) && (await c.eval('document.querySelector(".lojtari.kenge .luaj").disabled')));

@@ -78,5 +78,12 @@ export function useMjetet({ m, lt }) {
     return r;
   }, []);
 
-  return { puna, ndryshoEmrat, ktheEmrat, kaEmraPara, ruajEmrat, prije, fshi, kopertina, ruajTekstin };
+  /** «Hiqe tekstin» (mokapi 37): .lrc fshihet, Muzika mban mend heqjen. */
+  const hiqTekstin = useCallback(async (id) => {
+    const r = await mj.hiqTekstin(ctx(), id).catch((e) => ({ ok: false, gabim: String(e?.message || e) }));
+    if (r.ok) { try { ref.current.m.rilexoTekstin(); } catch { /* */ } }
+    return r;
+  }, []);
+
+  return { puna, ndryshoEmrat, ktheEmrat, kaEmraPara, ruajEmrat, prije, fshi, kopertina, ruajTekstin, hiqTekstin };
 }

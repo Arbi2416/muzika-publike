@@ -40,6 +40,7 @@ contextBridge.exposeInMainWorld('muzika', {
     teksti: (id) => ipcRenderer.invoke('biblioteka:teksti', id),
     kerkoTekstin: (id, q) => ipcRenderer.invoke('teksti:kerko', id, q),
     ruajTekstin: (id, t) => ipcRenderer.invoke('teksti:ruaj', id, t),
+    hiqTekstin: (id) => ipcRenderer.invoke('teksti:hiq', id),
     shfaq: (id) => ipcRenderer.invoke('biblioteka:shfaq', id),
     hapDosjen: (id) => ipcRenderer.invoke('biblioteka:hapDosjen', id),
     bpm: (id, v, burimi) => ipcRenderer.invoke('biblioteka:bpm', id, v, burimi),
@@ -52,6 +53,18 @@ contextBridge.exposeInMainWorld('muzika', {
       ipcRenderer.on('biblioteka:ngjarja', f);
       return () => ipcRenderer.removeListener('biblioteka:ngjarja', f);
     },
+  },
+  // Mokapi 37·3: skeda «Dosjet» — id e rrënjës + rel, kurrë shtigje.
+  dosjet: {
+    rrenjet: () => ipcRenderer.invoke('dosjet:rrenjet'),
+    lexo: (id, rel) => ipcRenderer.invoke('dosjet:lexo', id, rel),
+    shto: () => ipcRenderer.invoke('dosjet:shto'),
+    hiq: (id) => ipcRenderer.invoke('dosjet:hiq', id),
+    hap: (id, rel) => ipcRenderer.invoke('dosjet:hap', id, rel),
+    explorer: (id, rel) => ipcRenderer.invoke('dosjet:explorer', id, rel),
+    riemerto: (id, rel, emri) => ipcRenderer.invoke('dosjet:riemerto', id, rel, emri),
+    vendet: () => ipcRenderer.invoke('dosjet:vendet'),
+    vendi: (kenga, sek, ms) => ipcRenderer.invoke('dosjet:vendi', kenga, sek, ms),
   },
   // 2e: videot (skeda e tretë) — me id, si këngët.
   video: {

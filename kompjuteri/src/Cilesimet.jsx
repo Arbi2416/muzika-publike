@@ -12,7 +12,7 @@
 // Figurat (mokapi 20): figura edhe te «Tani po luan» — ndezur si parazgjedhje
 // (AB 25 nën: «po te tani po luan»); brezi te «Muzika» ka butonat e vet.
 import { useEffect, useRef, useState } from 'react';
-import { Check, ChevronLeft, ChevronRight, Image as ImazhIkona, Music, Palette, Pause, Play, Smartphone } from 'lucide-react';
+import { Check, ChevronLeft, ChevronRight, Image as ImazhIkona, Palette, Pause, Play, Smartphone } from 'lucide-react';
 import { listaETemave } from '../../perbashket/temat.js';
 import { ikonaE, listaEIkonave, svgEIkones } from '../../perbashket/ikonat.js';
 import { kohaEMbetur } from './useAnaliza.js';
@@ -143,7 +143,8 @@ export default function Cilesimet({ tema, zgjidhTemen, ikona, zgjidhIkonen, an, 
     <>
       <button ref={butoni} type="button" className={'koka-emri' + (hapur ? ' on' : '')} onClick={() => hap(!hapur)}
         aria-label="Cilësimet" aria-haspopup="menu" aria-expanded={hapur} title="Cilësimet">
-        <Music size={18} />
+        {/* Mokapi 37 (AB, 9 dhjetor): ikona e Muzikës, në ngjyrën e zgjedhur, në vend të notës ♫. */}
+        <img className="koka-ikona" src={figuraEIkones(ikona, true)} alt="" draggable={false} />
       </button>
       {hapur && (
         <div ref={menyja} className={'cil-menyja' + (faqja ? ' f-' + faqja : '')} role="menu" aria-label="Cilësimet" onKeyDown={shigjetat}>

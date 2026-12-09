@@ -21,6 +21,8 @@ const os = require('os');
 const path = require('path');
 const fs = require('fs');
 const fsp = fs.promises;
+// Mokapi 37·3: audiot e skedës «Dosjet» s'sinkronizohen (si te telefoni).
+const JO_DOSJE = 'dosja NOT IN (SELECT id FROM dosjet WHERE eDosjeve = 1)';
 const crypto = require('crypto');
 const { pipeline } = require('stream/promises');
 const { lexoSkedarin, emriILireNeDosje, dekodoTekstin } = require('./biblioteka.cjs');
@@ -222,8 +224,8 @@ function krijoTelefonin({ db, biblioteka, njofto = () => {}, njoftoFaqen = () =>
       // `kenget`: [{ g, a, t, ms }] (autori, titulli, kohëzgjatja); `gjurmat` = telefoni i vjetër.
       const kenget = (Array.isArray(o?.kenget) ? o.kenget : (Array.isArray(o?.gjurmat) ? o.gjurmat : []).map((g) => ({ g })))
         .filter((x) => x && typeof x.g === 'string').slice(0, 100000);
-      const ka = new Set(db.prepare("SELECT DISTINCT gjurma FROM kenget WHERE gjurma <> ''").all().map((r) => r.gjurma));
-      const tr = S.krijoTreguesinEKengeve(db.prepare("SELECT k.autori, k.titulli, k.kohezgjatja FROM kenget k JOIN dosjet d ON d.id = k.dosja WHERE k.gjurma <> '' AND k.mungon = 0 AND d.hequr = 0").all());
+      const ka = new Set(db.prepare("SELECT DISTINCT gjurma FROM kenget WHERE gjurma <> '' AND " + JO_DOSJE).all().map((r) => r.gjurma));
+      const tr = S.krijoTreguesinEKengeve(db.prepare("SELECT k.autori, k.titulli, k.kohezgjatja FROM kenget k JOIN dosjet d ON d.id = k.dosja WHERE k.gjurma <> '' AND k.mungon = 0 AND d.hequr = 0 AND d.eDosjeve = 0").all());
       const mungojne = [];
       const teNjejta = [];
       for (const x of kenget) {
@@ -263,9 +265,18 @@ function krijoTelefonin({ db, biblioteka, njofto = () => {}, njoftoFaqen = () =>
         if (kompjuteri.has(x.g)) continue;
         const p = shtegulGjurmes(x.g);
         if (!p) continue;
-        kompjuteri.set(x.g, { ...(await tekstiIKenges(p)), p });
+        const tk = await tekstiIKenges(p);
+        // Mokapi 37: teksti që AB-ja e hoqi këtu shkon si heqje, me kohën.
+        kompjuteri.set(x.g, { ...tk, hq: tk.h ? 0 : biblioteka.heqjaETekstit(x.g), p });
       }
-      const { jep, merr } = S.planiITeksteve(kompjuteri, tel);
+      const { jep, merr, hiqTeTelefoni, hiqTeKompjuteri } = S.planiITeksteve(kompjuteri, tel);
+      // Telefoni e hoqi → hiqet edhe këtu dhe mbahet mend (që s'kthehet).
+      for (const { g, hq } of hiqTeKompjuteri) {
+        const k = kompjuteri.get(g);
+        if (!k) continue;
+        await fsp.rm(lrcE(k.p), { force: true }).catch(() => {});
+        biblioteka.shenoHeqjenETekstit(g, hq);
+      }
       const dalja = [];
       let sa = 0;
       for (const g of jep) {
@@ -274,7 +285,7 @@ function krijoTelefonin({ db, biblioteka, njofto = () => {}, njoftoFaqen = () =>
         sa += k.teksti.length;
         dalja.push({ g, teksti: k.teksti, t: k.t });
       }
-      return ok({ ok: true, jep: dalja, merr });
+      return ok({ ok: true, jep: dalja, merr, hiqTeTelefoni });
     }
     if (rruga === '/teksti' && metoda === 'POST') return ok(await merrTekstin(lexoJSON(trupi, {}) || {}));
     const m = /^\/kenga\/(\d{1,12})$/.exec(rruga);
@@ -297,7 +308,7 @@ function krijoTelefonin({ db, biblioteka, njofto = () => {}, njoftoFaqen = () =>
   // ── tekstet (.lrc), mokapi 33 ───────────────────────────────────────────
   const lrcE = (p) => p.replace(/\.[^.\\/]+$/, '') + '.lrc';
   function shtegulGjurmes(g) {
-    const rr = db.prepare('SELECT id FROM kenget WHERE gjurma = ? AND mungon = 0 ORDER BY id').all(g);
+    const rr = db.prepare('SELECT id FROM kenget WHERE gjurma = ? AND mungon = 0 AND ' + JO_DOSJE + ' ORDER BY id').all(g);
     for (const r of rr) { const p = biblioteka.shtegu(r.id); if (p) return p; }
     return null;
   }
@@ -329,6 +340,7 @@ function krijoTelefonin({ db, biblioteka, njofto = () => {}, njoftoFaqen = () =>
       await fsp.writeFile(tmp, teksti + '\n', { flag: 'wx' });
       await fsp.rename(tmp, lrc);
       if (t > 0) await fsp.utimes(lrc, new Date(), new Date(t)).catch(() => {});
+      biblioteka.harroHeqjenETekstit(g);
       return { ok: true };
     } catch (err) {
       await fsp.rm(tmp, { force: true }).catch(() => {});
@@ -371,7 +383,7 @@ function krijoTelefonin({ db, biblioteka, njofto = () => {}, njoftoFaqen = () =>
     const hidhe = () => { req.resume(); };
     if (!/^\d{1,12}:[0-9a-f]{40}$/.test(g) || !Number.isInteger(m) || m <= 0 || m > S.MAKS_NGARKIMI || !ZGJERIMET_E_LUAJTSHME.includes(zgjerimi(emri))) { hidhe(); return { ok: false, gabim: 'kenga-e-papranueshme' }; }
     if (Number(req.headers['content-length']) !== m) { hidhe(); return { ok: false, gabim: 'madhesia' }; }
-    if (db.prepare('SELECT 1 AS k FROM kenget WHERE gjurma = ? LIMIT 1').get(g)) { hidhe(); return { ok: true, kishte: true }; }
+    if (db.prepare('SELECT 1 AS k FROM kenget WHERE gjurma = ? AND ' + JO_DOSJE + ' LIMIT 1').get(g)) { hidhe(); return { ok: true, kishte: true }; }
     const rrenja = biblioteka.dosjaEPareEMuzikes();
     if (!rrenja) { hidhe(); return { ok: false, gabim: 'pa-dosje' }; }
     const dir = path.join(rrenja, S.DOSJA_NGA_TELEFONI);
@@ -418,7 +430,7 @@ function krijoTelefonin({ db, biblioteka, njofto = () => {}, njoftoFaqen = () =>
   function kryesoret() {
     const m = new Map();
     for (const r of db.prepare(`SELECT id, gjurma, ylli, bpmIme, bpmBurimi, shpejtesia, titulli, autori, albumi, nr, viti, emratPara, degjime, degjuarFundit, mungon
-      FROM kenget WHERE gjurma <> '' ORDER BY id`).all()) {
+      FROM kenget WHERE gjurma <> '' AND ${JO_DOSJE} ORDER BY id`).all()) {
       const p = m.get(r.gjurma);
       if (!p || (p.mungon && !r.mungon)) m.set(r.gjurma, r);
     }
@@ -440,7 +452,7 @@ function krijoTelefonin({ db, biblioteka, njofto = () => {}, njoftoFaqen = () =>
   function gjendjaEKompjuterit(gjurmatT) {
     const kr = kryesoret();
     const idNeGjurme = new Map();
-    for (const r of db.prepare("SELECT id, gjurma FROM kenget WHERE gjurma <> ''").all()) idNeGjurme.set(r.id, r.gjurma);
+    for (const r of db.prepare("SELECT id, gjurma FROM kenget WHERE gjurma <> '' AND " + JO_DOSJE).all()) idNeGjurme.set(r.id, r.gjurma);
     const kenget = {};
     for (const g of gjurmatT) { const r = kr.get(g); if (r) kenget[g] = S.vleratEKenges(r); }
     const shtuara = {};

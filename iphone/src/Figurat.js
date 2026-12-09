@@ -21,10 +21,12 @@ import { Image } from 'expo-image';
 import { BlendMode, BlurStyle, Canvas, PaintStyle, Picture, Skia, StrokeCap, StrokeJoin, TileMode } from '@shopify/react-native-skia';
 import {
   FIGURA_E_TELEFONIT, burimiNgaMotori, figuraTjeter, figuratParazgjedhur, kaKanavace, kaLevizje, normalizoFigurat, zbehTeDhenat,
+  ngjyratMePalete, paletaNgaEmri, paletaNgaPikselat,
 } from '../../perbashket/figurat.js';
 import { PIKTURA_E_PARAZGJEDHUR, emriIPiktures, pikturaTjeter } from '../../perbashket/pikturat.js';
 import { mundTeShkruhet } from '../../perbashket/shkruesi.js';
 import { krijoVizatuesin, ngjyratEFigurave } from '../../perbashket/vizatimiIFigurave.js';
+import { pikselatEFotos } from './fotoEKenges';
 import { krijoKanavacenSkia } from '../../perbashket/kanavacaSkia.js';
 import { lexoCilesimin, ruajCilesimin } from './baza';
 import { fshiPikturatEVjetra, zgjidhFotonEKenges } from './fotoEKenges';
@@ -70,10 +72,34 @@ function usePlaniIPare() {
   return aktive;
 }
 
+// ── ngjyrat te «E Zezë AMOLED» (mokapi 37 B, AB 9 dhjetor: «2 B») ──────────
+// Tema njëngjyrëshe: figura merr ngjyrat e kopertinës (lexuar NJË herë për
+// foto, 32×32 me Skia); pa foto ose foto pa ngjyrë → ngjyra e katrorit (emri).
+const PALETAT = new Map();   // uri e kopertinës → paleta | null
+export function usePaletaEFigures(k, emri) {
+  const { njengjyreshe } = useTema();
+  const uri = useKopertina(njengjyreshe ? k : null);
+  const [paleta, setPaleta] = useState(null);
+  useEffect(() => {
+    if (!njengjyreshe) { setPaleta(null); return undefined; }
+    const ngaEmri = paletaNgaEmri(emri);
+    if (!uri) { setPaleta(ngaEmri); return undefined; }
+    if (PALETAT.has(uri)) { setPaleta(PALETAT.get(uri) || ngaEmri); return undefined; }
+    let gjalle = true;
+    pikselatEFotos(uri).then((px) => paletaNgaPikselat(px)).catch(() => null).then((p) => {
+      if (PALETAT.size > 300) PALETAT.clear();
+      PALETAT.set(uri, p);
+      if (gjalle) setPaleta(p || ngaEmri);
+    });
+    return () => { gjalle = false; };
+  }, [njengjyreshe, uri, emri]);
+  return njengjyreshe ? paleta : null;
+}
+
 // ── figura që lëviz (Skia) ──────────────────────────────────────────────
-export function FiguraSkia({ figura, motori, luan, dukshme, w, h }) {
+export function FiguraSkia({ figura, motori, luan, dukshme, w, h, paleta = null }) {
   const { n } = useTema();
-  const ngjyrat = useMemo(() => ngjyratEFigurave((emri) => n[emri]), [n]);
+  const ngjyrat = useMemo(() => ngjyratMePalete(ngjyratEFigurave((emri) => n[emri]), paleta), [n, paleta]);
   const [pic, setPic] = useState(null);
   const props = useRef(null);
   props.current = { figura, luan, dukshme, w, h, ngjyrat };
@@ -187,6 +213,7 @@ export function FiguraEKenges({ k, m, mj, fg, w, h, rreze = 16, dukshme, cepi = 
   const { figurat, ndrysho } = fg;
   const luan = m.lojtja.luan && !m.lojtja.pret;
   const emri = k?.albumi || k?.autori || k?.titulli || 'Muzika';
+  const paleta = usePaletaEFigures(k, emri);
   const ndalur = figurat.ndalur;
   const figura = kaKanavace(figurat.figura) ? figurat.figura : 'katrori';
   const tjetra = () => ndrysho({ figura: figuraTjeter(figura) });
@@ -213,7 +240,7 @@ export function FiguraEKenges({ k, m, mj, fg, w, h, rreze = 16, dukshme, cepi = 
     // (AB, 3 dhjetor: «hiqi shkronjat, lëre vetëm rrethin që lëviz»).
     pamja = (
       <Pressable style={[st.qendra, st.sfondi, { width: w, height: h }]} onPress={tjetra} accessibilityLabel="Figura — prek për tjetrën">
-        <FiguraSkia figura={figura} motori={m.motori} luan={luan} dukshme={dukshme && aktive} w={w} h={h} />
+        <FiguraSkia figura={figura} motori={m.motori} luan={luan} dukshme={dukshme && aktive} w={w} h={h} paleta={paleta} />
       </Pressable>
     );
   }

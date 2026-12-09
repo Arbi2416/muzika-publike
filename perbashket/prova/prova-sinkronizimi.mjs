@@ -252,6 +252,33 @@ const G = (i) => i + ':' + 'ab'.repeat(20);
   pohim('pa autor: s’krahasohet kurrë', !tr.ka({ autori: '', titulli: 'Intro', kohezgjatja: 90000 }));
 }
 
+// ── Tekstet: «Hiqe tekstin» (mokapi 37) ─────────────────────────────────
+{
+  const K = new Map([
+    ['a', { h: 'x', t: 100 }],            // T e hoqi pas tekstit të K → hiqet te K
+    ['b', { h: 'y', t: 900 }],            // K ka tekst MË TË RI se heqja e T → shkon te T
+    ['c', { h: '', t: 0, hq: 500 }],      // K e hoqi; T ka tekst më të vjetër → hiqet te T
+    ['d', { h: '', t: 0, hq: 500 }],      // K e hoqi; T gjeti një të ri pas heqjes → vjen te K
+    ['e', { h: '', t: 0, hq: 500 }],      // të dy pa tekst → asgjë
+    ['f', { h: 'z', t: 300 }],            // pa heqje: si më parë (mungon te T → shkon)
+    ['g', { h: 'v', t: 300 }],            // T i vjetër pa hq (telefon i vjetër) → si më parë
+  ]);
+  const p = S.planiITeksteve(K, [
+    { g: 'a', h: '', t: 0, hq: 400 },
+    { g: 'b', h: '', t: 0, hq: 400 },
+    { g: 'c', h: 'w', t: 200 },
+    { g: 'd', h: 'q', t: 800 },
+    { g: 'e', h: '', t: 0, hq: 700 },
+    { g: 'f', h: '', t: 0 },
+    { g: 'g', h: 'u', t: 100 },
+  ]);
+  pohim('tekstet: T e hoqi → hiqet te K (me kohën e heqjes)', JSON.stringify(p.hiqTeKompjuteri) === JSON.stringify([{ g: 'a', hq: 400 }]));
+  pohim('tekstet: K e hoqi → hiqet te T', JSON.stringify(p.hiqTeTelefoni) === JSON.stringify([{ g: 'c', hq: 500 }]));
+  pohim('tekstet: i ri pas heqjes fiton (b te T, d te K)', p.jep.includes('b') && p.merr.includes('d'));
+  pohim('tekstet: pa heqje si më parë; të dy bosh = asgjë', p.jep.includes('f') && p.jep.includes('g') && !p.jep.includes('e') && !p.merr.includes('e'));
+  pohim('tekstet: asnjë gjurmë dy herë', p.jep.length + p.merr.length + p.hiqTeTelefoni.length + p.hiqTeKompjuteri.length === 6);
+}
+
 if (!ankesa.length) console.log('prova e sinkronizimit: në rregull — ' + prova + ' pohime');
 else {
   console.log('prova e sinkronizimit: ' + ankesa.length + ' ankesa nga ' + prova);

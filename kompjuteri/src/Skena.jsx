@@ -13,6 +13,7 @@ import { pikturaTjeter } from '../../perbashket/pikturat.js';
 import { rreshtiNeCast } from '../../perbashket/lrc.js';
 import { Figura, Katrori, Piktura, KopertinaMeMjete, ButoniINdalur } from './Figurat.jsx';
 import { KopertinaEKenges, Radha } from './SirtariIKenges.jsx';
+import { urlEKopertines } from './Kopertina.jsx';
 import { CipiICilesise, kohaEGjithe, numri } from './Tabela.jsx';
 import { kohezgjatja } from './koha.js';
 import { usePozicioni } from './useMuzika.js';
@@ -193,6 +194,7 @@ export default function Skena({ m, figurat, ndryshoFigurat, burimi, dukshme, hap
   else {
     mesi = (
       <Figura figura={figurat.figura} burimi={burimi} luan={luan} dukshme={dukshme}
+        emri={k.albumi || k.autori || k.titulli || 'Muzika'} kopertina={urlEKopertines(k)}
         onClick={() => ndryshoFigurat({ figura: figuraTjeter(figurat.figura) })}
         disk={<KopertinaEKenges k={k} klasa="fg-disk" foto={false} />} />
     );

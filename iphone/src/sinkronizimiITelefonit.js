@@ -29,6 +29,7 @@ import { lexoShpejtesineEKenges, shkruajShpejtesineEKenges } from '../../perbash
 import { zgjerimi, ZGJERIMET_E_LUAJTSHME } from '../../perbashket/etiketat.js';
 import { lexoListat } from './listatEBazes.js';
 import { lexoSkedarin, shtegulLRC, dekodoTekstin } from './biblioteka.js';
+import { heqjetETeksteve, shenoHeqjenETekstit, harroHeqjenETekstit } from './mjetetEKengeve.js';
 import { DOSJA_E_KENGEVE, SQL_PA_DOSJET, emriILire as emriILireNeDosje } from './shtigjet.js';
 
 export const DOSJA_NGA_KOMPJUTERI = DOSJA_E_KENGEVE + '/' + S.DOSJA_NGA_KOMPJUTERI;
@@ -436,15 +437,18 @@ export function krijoSinkronizimin({ db, fs, rrjeti, skano = async () => {}, rua
     const { kr } = kengetKryesore();
     const lista = [];
     const ime = new Map();
+    let hequrat = new Map();
+    try { hequrat = heqjetETeksteve(db); } catch { /* */ }
     for (const [g, r] of kr) {
       let x = { h: '', t: 0, teksti: '' };
       try { x = await lexoLRC(r.shtegu); } catch { /* pa tekst */ }
       ime.set(g, { ...x, shtegu: r.shtegu });
-      lista.push({ g, h: x.h, t: x.t });
+      // Mokapi 37: teksti që AB-ja e hoqi («Hiqe tekstin») shkon si heqje, me kohën.
+      lista.push(x.h || !hequrat.get(g) ? { g, h: x.h, t: x.t } : { g, h: '', t: 0, hq: hequrat.get(g) });
     }
-    if (!lista.length) return { erdhen: 0, shkuan: 0 };
+    if (!lista.length) return { erdhen: 0, shkuan: 0, hequr: 0 };
     const o = await kerko(l, 'POST', '/tekstet', { kenget: lista }, { kohaMaks: 60000 });
-    if (!o?.ok) return { erdhen: 0, shkuan: 0 };
+    if (!o?.ok) return { erdhen: 0, shkuan: 0, hequr: 0 };
     let erdhen = 0; let shkuan = 0;
     for (const x of Array.isArray(o.jep) ? o.jep : []) {
       kontrolloNdalimin();
@@ -458,10 +462,23 @@ export function krijoSinkronizimin({ db, fs, rrjeti, skano = async () => {}, rua
         const f = await fs.krijo(tmp);
         try { await f.shkruaj(new TextEncoder().encode(teksti + '\n')); } finally { await f.mbyll(); }
         await fs.zevendeso(tmp, lrc);
+        try { harroHeqjenETekstit(db, x.g); } catch { /* */ }
         erdhen++;
       } catch {
         try { if (fs.ekziston(tmp)) await fs.fshi(tmp); } catch { /* */ }
       }
+    }
+    // Mokapi 37: kompjuteri e hoqi → hiqet edhe këtu (dhe mbahet mend, që s'kthehet).
+    let hequr = 0;
+    for (const x of Array.isArray(o.hiqTeTelefoni) ? o.hiqTeTelefoni : []) {
+      kontrolloNdalimin();
+      const k = ime.get(x?.g);
+      if (!k) continue;
+      const lrc = shtegulLRC(k.shtegu);
+      try {
+        if (fs.ekziston(lrc)) { await fs.fshi(lrc); hequr++; }
+        shenoHeqjenETekstit(db, x.g, Number(x.hq) || Date.now());
+      } catch { /* */ }
     }
     for (const g of Array.isArray(o.merr) ? o.merr : []) {
       kontrolloNdalimin();
@@ -470,7 +487,7 @@ export function krijoSinkronizimin({ db, fs, rrjeti, skano = async () => {}, rua
       const p = await kerko(l, 'POST', '/teksti', { g, t: k.t, teksti: k.teksti }, { kohaMaks: 30000 }).catch(() => null);
       if (p?.ok && !p.kishte) shkuan++;
     }
-    return { erdhen, shkuan };
+    return { erdhen, shkuan, hequr };
   }
 
   /** Një sinkronizim i plotë. `meDore` = «Sinkronizo tani» (kërkon edhe gjithë rrjetin). */

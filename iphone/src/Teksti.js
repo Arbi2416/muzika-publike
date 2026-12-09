@@ -8,7 +8,7 @@
 // para ruajtjes, «Ruaje» → «<kënga>.lrc» pranë këngës te Files. Brenda së
 // njëjtës fletë (‹ = `Flete.mbrapa`).
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { ActivityIndicator, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
+import { ActivityIndicator, Alert, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
 import { lexoLRC, rreshtiNeCast } from '../../perbashket/lrc.js';
 import { kerkimiPerKengen, kerkoTekstin, tekstiPerSkedar } from '../../perbashket/lrclib.js';
 import { useTema } from './tema';
@@ -42,13 +42,14 @@ export default function Teksti({ hapur, mbyll, m, mj }) {
       {pamja === 'gjej' && k ? (
         <GjejTekstin k={k} mj={mj} st={st} n={n} pare={pare} setPare={setPare} mbaroi={() => { setPare(null); setPamja(null); }} />
       ) : (
-        <TekstiIKenges t={t} m={m} st={st} n={n} hapur={hapur} gjej={k && mj?.ruajTekstin ? () => setPamja('gjej') : null} />
+        <TekstiIKenges t={t} m={m} st={st} n={n} hapur={hapur} gjej={k && mj?.ruajTekstin ? () => setPamja('gjej') : null}
+          hiq={k && mj?.hiqTekstin && (t?.rreshtat || t?.teksti) ? () => mj.hiqTekstin(k.id) : null} titulli={k?.titulli} />
       )}
     </Flete>
   );
 }
 
-function TekstiIKenges({ t, m, st, n, hapur, gjej }) {
+function TekstiIKenges({ t, m, st, n, hapur, gjej, hiq, titulli }) {
   const poz = usePozicioni(m.motori, hapur && m.lojtja.luan, m.lojtja.sek);
   const i = t?.rreshtat ? rreshtiNeCast(t.rreshtat, poz * 1000) : -1;
   const scroll = useRef(null);
@@ -61,11 +62,28 @@ function TekstiIKenges({ t, m, st, n, hapur, gjej }) {
     if (y != null) scroll.current?.scrollTo({ y: Math.max(0, y - 120), animated: true });
   }, [i, hapur]);
 
-  const tjeter = gjej && (
-    <Pressable style={st.tjeter} onPress={gjej} hitSlop={6} accessibilityRole="button">
-      <Ikona emri="kerko" madh={13} ngjyra={n.muted} />
-      <Text style={st.tjeterTx}>Gjej tekst tjetër</Text>
+  // Mokapi 37: «Hiqe tekstin» pranë «Gjej tekst tjetër» — kur LRCLIB s'ka një
+  // tjetër që përshtatet, i gabuari s'mbetet. Pyet një herë.
+  const hiqe = hiq && (
+    <Pressable style={[st.tjeter, st.hiq]} hitSlop={6} accessibilityRole="button"
+      onPress={() => Alert.alert('Ta heq tekstin?', '«' + (titulli || 'Kjo këngë') + '» mbetet pa tekst. Mund ta gjesh sërish me «Gjej tekstin».', [
+        { text: 'Anulo', style: 'cancel' },
+        { text: 'Hiqe', style: 'destructive', onPress: hiq },
+      ])}>
+      <Ikona emri="fshi" madh={13} ngjyra={n.kuq} />
+      <Text style={[st.tjeterTx, { color: n.kuq }]}>Hiqe tekstin</Text>
     </Pressable>
+  );
+  const tjeter = (gjej || hiqe) && (
+    <View style={st.tjeterR}>
+      {gjej && (
+        <Pressable style={st.tjeter} onPress={gjej} hitSlop={6} accessibilityRole="button">
+          <Ikona emri="kerko" madh={13} ngjyra={n.muted} />
+          <Text style={st.tjeterTx}>Gjej tekst tjetër</Text>
+        </Pressable>
+      )}
+      {hiqe}
+    </View>
   );
   if (!t || t.duke) return <ActivityIndicator color={n.gold} style={{ marginVertical: 30 }} />;
   if (t.rreshtat) {
@@ -188,8 +206,10 @@ const stilet = (n) => StyleSheet.create({
   gabim: { color: n.kuq, fontSize: 13.5, lineHeight: 19, marginTop: 8 },
   gjej: { alignSelf: 'flex-start', height: 44, paddingHorizontal: 18, borderRadius: 22, backgroundColor: n.gold, flexDirection: 'row', alignItems: 'center', gap: 8 },
   gjejTx: { color: n.dark, fontSize: 15, fontWeight: '700' },
-  tjeter: { flexDirection: 'row', alignItems: 'center', gap: 6, alignSelf: 'center', marginTop: 18, paddingVertical: 8, paddingHorizontal: 14, borderRadius: 999, borderWidth: 1, borderColor: n.line },
+  tjeter: { flexDirection: 'row', alignItems: 'center', gap: 6, paddingVertical: 8, paddingHorizontal: 14, borderRadius: 999, borderWidth: 1, borderColor: n.line },
   tjeterTx: { color: n.muted, fontSize: 13.5, fontWeight: '600' },
+  tjeterR: { flexDirection: 'row', justifyContent: 'center', flexWrap: 'wrap', gap: 10, marginTop: 18 },
+  hiq: { borderColor: meAlfa(n.kuq, 0.4), backgroundColor: meAlfa(n.kuq, 0.08) },
   kerkimi: { flexDirection: 'row', alignItems: 'center', gap: 8, height: 42, paddingLeft: 12, paddingRight: 4, borderRadius: 12, borderWidth: 1, borderColor: n.line, backgroundColor: n.panel2 },
   fusha: { flex: 1, color: n.text, fontSize: 15, paddingVertical: 0 },
   kerkoB: { height: 34, paddingHorizontal: 14, borderRadius: 10, backgroundColor: meAlfa(n.gold, 0.18), justifyContent: 'center' },

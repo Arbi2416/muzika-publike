@@ -9,7 +9,7 @@
 // shiritit të detyrave dhe tastet e mediave ndjekin atë që luan; kur s'luan
 // asgjë, atë të skedës ku je.
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
-import { Film, Music, Radio as RadioIkona, Search, Star, X } from 'lucide-react';
+import { Film, Folder, Music, Radio as RadioIkona, Search, Star, X } from 'lucide-react';
 import { normalizoTemen } from '../../perbashket/temat.js';
 import { normalizoIkonen } from '../../perbashket/ikonat.js';
 import { kaKanavace, normalizoFigurat, QENDRAT } from '../../perbashket/figurat.js';
@@ -26,6 +26,7 @@ import { useAnaliza } from './useAnaliza.js';
 import { useListat } from './useListat.js';
 import { useVideo } from './useVideo.js';
 import Video from './Video.jsx';
+import Dosjet from './Dosjet.jsx';
 import Radio from './Radio.jsx';
 import Muzika, { SEGMENTET } from './Muzika.jsx';
 import Ruajturat from './Ruajturat.jsx';
@@ -61,7 +62,7 @@ function lexoFillimin() {
       teFshirat: Array.isArray(g?.stacionet?.teFshirat) ? g.stacionet.teFshirat : [],   // mokapi 19
     },
     // Pa zgjedhje të ruajtur: «Muzika» kur biblioteka ka këngë, përndryshe radioja.
-    skeda: g?.skeda === 'muzika' || g?.skeda === 'radio' || g?.skeda === 'video' ? g.skeda : (g?.kaKenge ? 'muzika' : 'radio'),
+    skeda: ['muzika', 'radio', 'video', 'dosjet'].includes(g?.skeda) ? g.skeda : (g?.kaKenge ? 'muzika' : 'radio'),
     segmenti: SEGMENTET.some(([id]) => id === g?.segmenti) ? g.segmenti : 'kenget',
     renditja: r && KOLONAT.includes(r.kolona) ? { kolona: r.kolona, drejtimi: r.drejtimi === -1 ? -1 : 1 } : { kolona: 'titulli', drejtimi: 1 },
     muzika: fillimiIMuzikes(g),
@@ -70,6 +71,8 @@ function lexoFillimin() {
     analiza: { ndalur: g?.analiza?.ndalur === true },
     figurat: normalizoFigurat(g?.figurat),   // mokapi 20 (+ 21 B: ndalur, piktura)
     perseritV: PERSERITJET.includes(g?.perseritV) ? g.perseritV : 'jo',   // AB, 26 nën
+    // Mokapi 37·3: «Dosjet» — renditja dhe pamja (rreshta / rrjetë) për çdo dosje.
+    dosjet: { renditja: g?.dosjet?.renditja === 'data' ? 'data' : 'emri', pamjet: g?.dosjet?.pamjet && typeof g.dosjet.pamjet === 'object' ? Object.fromEntries(Object.entries(g.dosjet.pamjet).slice(-300)) : {} },
   };
 }
 
@@ -96,6 +99,7 @@ export default function App() {
   const [filtri, setFiltri] = useState('');
   const [filtriM, setFiltriM] = useState('');
   const [filtriV, setFiltriV] = useState('');
+  const [filtriD, setFiltriD] = useState('');
   // Kërkesat nga një skedë te tjetra: «Nxirr zërin dhe prije…» hap prerjen te «Muzika»,
   // klikimi te shiriti poshtë hap videon e madhe.
   const [kerkesaM, setKerkesaM] = useState(null);
@@ -103,6 +107,9 @@ export default function App() {
   // çmontohet kur ndërrohet, dhe një numërues kërkesash e rihapte videon e
   // mbyllur me «‹ Videot» sa herë kthehej AB-ja te «Video» (25 nën).
   const [pamjaV, setPamjaV] = useState(null);
+  // «Dosjet» (mokapi 37·3): ku je (null = rrënja) dhe cilësimet e pamjes.
+  const [vendiD, setVendiD] = useState(null);
+  const [cilD, setCilD] = useState(fillimi.dosjet);
   // FIGURAT (mokapi 20 A): brezi lart te «Muzika» dhe «gjithë faqja» ('plote').
   // Pamja rri KËTU për të njëjtën arsye si `pamjaV`.
   const [figurat, setFigurat] = useState(fillimi.figurat);
@@ -146,6 +153,7 @@ export default function App() {
   useRuajtje('heshtur', heshtur);
   useRuajtje('grupi', grupi);
   useRuajtje('skeda', skeda, 0);
+  useRuajtje('dosjet', cilD, 400);
   useRuajtje('segmenti', segmenti, 0);
   useRuajtje('renditja', renditja, 0);
   useRuajtje('figurat', figurat, 0);
@@ -252,7 +260,7 @@ export default function App() {
   const radioLuan = radio.luan || radio.duke;
   // Fiton ai që luan; kur s'luan asgjë, skeda ku je (te «Video» pa video: kënga).
   const aktivi = radioLuan ? 'radio' : m.lojtja.luan ? 'kenga' : v.lojtja.luan ? 'video'
-    : skeda === 'muzika' ? 'kenga' : skeda === 'video' ? (v.lojtja.id ? 'video' : 'kenga') : 'radio';
+    : skeda === 'muzika' || skeda === 'dosjet' ? 'kenga' : skeda === 'video' ? (v.lojtja.id ? 'video' : 'kenga') : 'radio';
   useEffect(() => { setAktiviS(aktivi); }, [aktivi]);
   const aktiviRef = useRef(aktivi);
   aktiviRef.current = aktivi;
@@ -399,7 +407,7 @@ export default function App() {
       if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'f') { e.preventDefault(); fusha.current?.focus(); fusha.current?.select(); return; }
       if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'm') { e.preventDefault(); hapMinin(); return; }
       if (e.key === 'Escape' && ne === fusha.current) {
-        if (skeda === 'muzika') setFiltriM(''); else if (skeda === 'video') setFiltriV(''); else { setFiltri(''); setInterneti(null); }
+        if (skeda === 'muzika') setFiltriM(''); else if (skeda === 'video') setFiltriV(''); else if (skeda === 'dosjet') setFiltriD(''); else { setFiltri(''); setInterneti(null); }
         fusha.current.blur();
         return;
       }
@@ -442,8 +450,9 @@ export default function App() {
 
   const muzike = skeda === 'muzika';
   const videoS = skeda === 'video';
-  const vlera = muzike ? filtriM : videoS ? filtriV : filtri;
-  const pastro = () => { if (muzike) setFiltriM(''); else if (videoS) setFiltriV(''); else { setFiltri(''); setInterneti(null); } };
+  const dosjetS = skeda === 'dosjet';
+  const vlera = muzike ? filtriM : videoS ? filtriV : dosjetS ? filtriD : filtri;
+  const pastro = () => { if (muzike) setFiltriM(''); else if (videoS) setFiltriV(''); else if (dosjetS) setFiltriD(''); else { setFiltri(''); setInterneti(null); } };
   // «Nxirr zërin dhe prije…»: kënga e re hapet te prerja, te «Muzika».
   const hapKengenPerPrerje = useCallback((id) => { setSkeda('muzika'); setSegmenti('kenget'); setFiltriM(''); setKerkesaM({ lloji: 'prerja', id, kur: Date.now() }); }, []);
   const hapVideon = useCallback(() => { setSkeda('video'); setPamjaV('luaj'); }, []);
@@ -464,6 +473,10 @@ export default function App() {
           <button type="button" className={'tab' + (videoS ? ' on' : '')} aria-current={videoS ? 'page' : undefined} onClick={() => setSkeda('video')}>
             <Film size={16} /> Video
           </button>
+          <button type="button" className={'tab' + (dosjetS ? ' on' : '')} aria-current={dosjetS ? 'page' : undefined} data-skeda="dosjet"
+            onClick={() => { if (dosjetS) setVendiD(null); setSkeda('dosjet'); }}>
+            <Folder size={16} /> Dosjet
+          </button>
         </nav>
         <label className="koka-kerko">
           <Search size={15} />
@@ -471,10 +484,10 @@ export default function App() {
             ref={fusha}
             value={vlera}
             spellCheck={false}
-            placeholder={muzike ? 'Kërko këngë, autor, album…' : videoS ? 'Kërko video…' : 'Kërko stacion…'}
-            onChange={(e) => { if (muzike) setFiltriM(e.target.value); else if (videoS) setFiltriV(e.target.value); else { setFiltri(e.target.value); if (interneti) setInterneti(null); } }}
+            placeholder={muzike ? 'Kërko këngë, autor, album…' : videoS ? 'Kërko video…' : dosjetS ? 'Kërko te dosjet…' : 'Kërko stacion…'}
+            onChange={(e) => { if (muzike) setFiltriM(e.target.value); else if (videoS) setFiltriV(e.target.value); else if (dosjetS) setFiltriD(e.target.value); else { setFiltri(e.target.value); if (interneti) setInterneti(null); } }}
             onKeyDown={(e) => { if (skeda === 'radio' && e.key === 'Enter' && filtri.trim() && dukshme.length === 0) kerkoNeInternet(filtri); }}
-            aria-label={muzike ? 'Kërko këngë' : videoS ? 'Kërko video' : 'Kërko stacion'}
+            aria-label={muzike ? 'Kërko këngë' : videoS ? 'Kërko video' : dosjetS ? 'Kërko te dosjet' : 'Kërko stacion'}
           />
           {vlera
             ? <button type="button" className="koka-pastro" onClick={pastro} aria-label="Pastro kërkimin"><X size={14} /></button>
@@ -493,6 +506,8 @@ export default function App() {
             zgjedhur={zgjedhur} setZgjedhur={setZgjedhur} hapTeDhenat={hapTeDhenat} an={an} kerkesa={kerkesaM}
             figurat={figurat} ndryshoFigurat={ndryshoFigurat} pamja={pamjaM} setPamja={setPamjaM} burimiFig={burimiFig} dukshmeFig={pamjaD.dukshme}
             hapTekstin={() => setSirtari('teksti')} />
+        ) : dosjetS ? (
+          <Dosjet m={m} v={v} filtri={filtriD} vendiD={vendiD} setVendiD={setVendiD} cil={cilD} setCil={setCilD} hapVideon={hapVideon} />
         ) : videoS ? (
           <Video v={v} filtri={filtriV} zeri={zeriIVertete} hapKengenPerPrerje={hapKengenPerPrerje} luajKengen={(id) => m.luajId(id)} pamja={pamjaV} setPamja={setPamjaV} />
         ) : (

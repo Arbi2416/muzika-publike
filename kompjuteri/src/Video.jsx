@@ -265,7 +265,8 @@ export default function Video({ v, filtri, zeri, hapKengenPerPrerje, luajKengen,
     const l = q ? bib.videot.filter((x) => (x.emri + ' ' + x.rel).toLocaleLowerCase().includes(q)) : bib.videot.slice();
     return l.sort((a, b) => KRAHASUESI.compare(a.emri, b.emri));
   }, [bib.videot, filtri]);
-  v.listaRef.current = dukshme.map((x) => x.id);
+  // Videoja nga «Dosjet» (mokapi 37·3) mban radhën e dosjes së vet.
+  if (!v.aktuale?.eDosjeve) v.listaRef.current = dukshme.map((x) => x.id);
   useEffect(() => { setZgjedhura(new Set()); }, [filtri, segmenti]);
 
   const shtoDosje = async () => {

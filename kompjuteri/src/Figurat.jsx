@@ -18,9 +18,10 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { ChevronLeft, Expand, Minimize, Pause, Play, Plus, X } from 'lucide-react';
 import {
-  FIGURAT, GJATESIA_E_PAKETES, PAKETA, burimiNgaMotori, figuraTjeter, kaLevizje, paketo, shpaketo, teDhenaBosh, zbehTeDhenat,
+  FIGURAT, GJATESIA_E_PAKETES, PAKETA, burimiNgaMotori, ngjyratMePalete, paletaNgaEmri, paletaNgaPikselat, figuraTjeter, kaLevizje, paketo, shpaketo, teDhenaBosh, zbehTeDhenat,
 } from '../../perbashket/figurat.js';
 import { emriIPiktures, pikturaTjeter, svgEPiktures } from '../../perbashket/pikturat.js';
+import { TEMAT } from '../../perbashket/temat.js';
 import { rreshtiNeCast } from '../../perbashket/lrc.js';
 import { bpmEKenges, shkruajBPM } from '../../perbashket/bpm.js';
 import { krijoVizatuesin, lexoNgjyrat } from './vizatimiIFigurave.js';
@@ -46,13 +47,58 @@ export function burimiNgaPaketat() {
   };
 }
 
+// ── ngjyrat te «E Zezë AMOLED» (mokapi 37 B) ──────────────────────────────
+// Tema njëngjyrëshe: figura merr ngjyrat e kopertinës (lexuar NJË herë për
+// foto, 32×32); pa foto ose foto pa ngjyrë → ngjyra e katrorit (nga emri).
+const eshteNjengjyreshe = () => !!TEMAT[document.documentElement.dataset.tema]?.njengjyreshe;
+const PALETAT = new Map();   // adresa e fotos → paleta | null
+function paletaEFotos(url) {
+  if (PALETAT.has(url)) return Promise.resolve(PALETAT.get(url));
+  return new Promise((ok) => {
+    const img = new Image();
+    img.crossOrigin = 'anonymous';
+    const mbaro = (p) => { if (PALETAT.size > 300) PALETAT.clear(); PALETAT.set(url, p); ok(p); };
+    img.onload = () => {
+      try {
+        const c = document.createElement('canvas');
+        c.width = 32; c.height = 32;
+        const x = c.getContext('2d', { willReadFrequently: true });
+        x.drawImage(img, 0, 0, 32, 32);
+        mbaro(paletaNgaPikselat(x.getImageData(0, 0, 32, 32).data));
+      } catch { mbaro(null); }
+    };
+    img.onerror = () => mbaro(null);
+    img.src = url;
+  });
+}
+export function usePaletaEFigures(emri, kopertina) {
+  const [mono, setMono] = useState(eshteNjengjyreshe);
+  useEffect(() => {
+    const mo = new MutationObserver(() => setMono(eshteNjengjyreshe()));
+    mo.observe(document.documentElement, { attributes: true, attributeFilter: ['data-tema'] });
+    return () => mo.disconnect();
+  }, []);
+  const [paleta, setPaleta] = useState(null);
+  useEffect(() => {
+    if (!mono) { setPaleta(null); return undefined; }
+    const ngaEmri = paletaNgaEmri(emri);
+    if (!kopertina) { setPaleta(ngaEmri); return undefined; }
+    let gjalle = true;
+    if (PALETAT.has(kopertina)) setPaleta(PALETAT.get(kopertina) || ngaEmri);
+    else paletaEFotos(kopertina).then((p) => { if (gjalle) setPaleta(p || ngaEmri); });
+    return () => { gjalle = false; };
+  }, [mono, emri, kopertina]);
+  return mono ? paleta : null;
+}
+
 // ── kanavaca ──────────────────────────────────────────────────────────────
 
-export function Figura({ figura, burimi, luan, dukshme = true, onClick, disk = null, klasa = '' }) {
+export function Figura({ figura, burimi, luan, dukshme = true, onClick, disk = null, klasa = '', emri: emriK = '', kopertina = '' }) {
   const kanv = useRef(null);
   const viz = useMemo(krijoVizatuesin, []);
   const props = useRef(null);
-  props.current = { figura, burimi, luan, dukshme };
+  const paleta = usePaletaEFigures(emriK, kopertina);   // mokapi 37 B: vetëm te «E Zezë AMOLED»
+  props.current = { figura, burimi, luan, dukshme, paleta };
   const nisRef = useRef(null);
 
   useEffect(() => {
@@ -84,7 +130,7 @@ export function Figura({ figura, burimi, luan, dukshme = true, onClick, disk = n
       if (!ngjyrat || kuadro % 60 === 0) ngjyrat = lexoNgjyrat(el);
       const ka = p.luan && p.burimi.perditeso();
       if (!ka) zbehTeDhenat(p.burimi.d, dt);
-      if (w > 0 && h > 0) viz.vizato(c, w, h, ngjyrat, p.burimi.d, dt, p.figura);
+      if (w > 0 && h > 0) viz.vizato(c, w, h, ngjyratMePalete(ngjyrat, p.paleta), p.burimi.d, dt, p.figura);
       el.dataset.kuadro = String(kuadro);
       if (p.dukshme && (p.luan || kaLevizje(p.burimi.d, viz.gj.kapaket))) rafi = requestAnimationFrame(kuader);
       else koha = 0;
@@ -100,7 +146,7 @@ export function Figura({ figura, burimi, luan, dukshme = true, onClick, disk = n
     mo.observe(document.documentElement, { attributes: true, attributeFilter: ['data-tema'] });
     return () => { cancelAnimationFrame(rafi); ro.disconnect(); mo.disconnect(); nisRef.current = null; };
   }, [viz]);
-  useEffect(() => { nisRef.current?.(); }, [figura, burimi, luan, dukshme]);
+  useEffect(() => { nisRef.current?.(); }, [figura, burimi, luan, dukshme, paleta]);
 
   const emri = FIGURAT.find((f) => f.id === figura)?.emri || '';
   return (
@@ -273,6 +319,7 @@ export function FiguraEPlote({ m, figurat, ndryshoFigurat, kthehu, burimi, duksh
         <Katrori k={k} klasa="plote" onClick={() => ndryshoFigurat({ figura: figuraTjeter('katrori') })} />
       ) : (
         <Figura figura={figurat.figura} burimi={burimi} luan={luan} dukshme={dukshme}
+          emri={k.albumi || k.autori || k.titulli || 'Muzika'} kopertina={urlEKopertines(k)}
           onClick={() => ndryshoFigurat({ figura: figuraTjeter(figurat.figura) })}
           disk={<KopertinaEKenges k={k} klasa="fg-disk" foto={false} />} />
       )}

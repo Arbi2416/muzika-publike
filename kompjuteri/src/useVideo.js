@@ -11,7 +11,7 @@ import { bejPamjen } from './pamjaEVideos.js';
 import { PERSERITJET } from './useMuzika.js';
 
 const ura = typeof window !== 'undefined' ? window.muzika : undefined;
-const BOSH = { dosjet: [], videot: [], leximi: null, dosjaEMuzikes: null, gati: false };
+const BOSH = { dosjet: [], videot: [], teDosjeve: [], leximi: null, dosjaEMuzikes: null, gati: false };
 
 export function useVideo({ zeri, onNis, aktiv, perseritFillimi = 'jo' }) {
   const [bib, setBib] = useState(BOSH);
@@ -25,7 +25,8 @@ export function useVideo({ zeri, onNis, aktiv, perseritFillimi = 'jo' }) {
     rilexoListen();
     return ura?.video?.kurNdodh?.(() => rilexoListen());
   }, [rilexoListen]);
-  const sipasId = useMemo(() => new Map(bib.videot.map((v) => [v.id, v])), [bib.videot]);
+  // Mokapi 37·3: edhe videot e «Dosjeve» hapen me id (po s'dalin te «Video»).
+  const sipasId = useMemo(() => new Map([...bib.videot, ...(bib.teDosjeve || [])].map((v) => [v.id, v])), [bib.videot, bib.teDosjeve]);
 
   // ── pamjet e kartave ───────────────────────────────────────────────────
   // Një nga një, në sfond, sa kohë Muzika është hapur (si analiza e këngëve).

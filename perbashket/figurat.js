@@ -14,6 +14,67 @@
 // brezat logaritmikë nga FFT-ja, vala e qëndrueshme (si oshiloskopi), paketa
 // që i shkon dritares së vogël. Vizatimi është te secili aplikacion.
 import { PIKTURA_E_PARAZGJEDHUR, eshtePikture } from './pikturat.js';
+import { ngjyraEStacionit } from './stacionet.js';
+
+// ── NGJYRAT E FIGURËS TE «E ZEZË AMOLED» (mokapi 37 B, AB 9 dhjetor: «2 B») ─
+// Tema njëngjyrëshe i bënte figurat gri, ndërsa kopertina kishte ngjyra. Te kjo
+// temë figura merr ngjyrat e KOPERTINËS së këngës (sfondi mbetet krejt i zi);
+// pa foto (ose foto bardh e zi) → ngjyra e katrorit me inicialet (nga emri).
+// Vetëm `green` (fundi i shtyllave, vala R), `gold` dhe `gold2` ndërrohen.
+export function hslNeRgb(h, s, l) {
+  h = ((h % 360) + 360) % 360; s /= 100; l /= 100;
+  const a = s * Math.min(l, 1 - l);
+  const f = (n) => { const k = (n + h / 30) % 12; return Math.round(255 * (l - a * Math.max(-1, Math.min(k - 3, 9 - k, 1)))); };
+  return [f(0), f(8), f(4)];
+}
+/** Dy nuanca (gradë) → { green, gold, gold2 } si [r, g, b]: të ndritshme mbi të zezë. */
+export function paletaNgaNuancat(h1, h2 = h1 + 40) {
+  return { green: hslNeRgb(h1, 70, 54), gold: hslNeRgb(h2, 78, 60), gold2: hslNeRgb(h2, 88, 76) };
+}
+/** Si katrori me inicialet: nuanca nga emri (albumi · autori · titulli). */
+export function paletaNgaEmri(emri) {
+  const h = Number((/hsl\((\d+)/.exec(ngjyraEStacionit(emri || 'Muzika')) || [0, 160])[1]);
+  return paletaNgaNuancat(h, h + 40);
+}
+/**
+ * Pikselat RGBA të një kopertine të vogël (p.sh. 32×32) → paleta, ose null kur
+ * fotoja s'ka ngjyrë (bardh e zi, shumë e errët). Nuanca kryesore = koshi (10°)
+ * me më shumë «ngjyrë» (ngopja × ndriçimi); e dyta = një tjetër ≥ 40° larg, po
+ * të ketë të paktën ¼ e së parës, përndryshe e para + 40°.
+ */
+export function paletaNgaPikselat(rgba) {
+  const n = Math.floor((rgba?.length || 0) / 4);
+  if (!n) return null;
+  const koshat = new Float64Array(36);
+  const shuma = new Float64Array(36);
+  let gjithsej = 0;
+  for (let i = 0; i < n; i++) {
+    const r = rgba[i * 4] / 255; const g = rgba[i * 4 + 1] / 255; const b = rgba[i * 4 + 2] / 255;
+    if (rgba[i * 4 + 3] < 128) continue;
+    const mx = Math.max(r, g, b); const mn = Math.min(r, g, b); const d = mx - mn;
+    if (mx < 0.15 || d < 0.08) continue;
+    const s = d / mx;
+    if (s < 0.2) continue;
+    let h = mx === r ? ((g - b) / d) % 6 : mx === g ? (b - r) / d + 2 : (r - g) / d + 4;
+    h = (h * 60 + 360) % 360;
+    const p = s * mx;
+    const k = Math.min(35, Math.floor(h / 10));
+    koshat[k] += p; shuma[k] += p * h; gjithsej += p;
+  }
+  if (gjithsej < n * 0.04) return null;
+  let a = 0;
+  for (let k = 1; k < 36; k++) if (koshat[k] > koshat[a]) a = k;
+  const h1 = shuma[a] / koshat[a];
+  let b = -1;
+  for (let k = 0; k < 36; k++) {
+    const larg = Math.min(Math.abs(k - a), 36 - Math.abs(k - a));
+    if (larg >= 4 && koshat[k] >= koshat[a] * 0.25 && (b < 0 || koshat[k] > koshat[b])) b = k;
+  }
+  const h2 = b >= 0 ? shuma[b] / koshat[b] : h1 + 40;
+  return paletaNgaNuancat(Math.round(h1), Math.round(h2));
+}
+/** Ngjyrat e vizatimit (`ngjyratEFigurave`) me paletën sipër, kur ka. */
+export const ngjyratMePalete = (k, p) => (p ? { ...k, green: p.green, gold: p.gold, gold2: p.gold2 } : k);
 
 // «Katrori» (AB, 2 dhjetor: «ndër figurat… të jetë dhe ajo që është tani, një
 // ngjyrë me inicialet») = kopertina e sotme me ngjyrë: e para te radha, pa

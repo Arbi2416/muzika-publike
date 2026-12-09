@@ -221,14 +221,47 @@ export async function ndryshoKopertinen({ db, fs }, id, bajtet) {
 
 /** «Gjej tekstin» (mokapi 33): `.lrc` pranë këngës (zë vendin e të vjetrës). → { ok, gabim? } */
 export async function ruajTekstin({ db, fs }, id, teksti) {
-  const r = db.getFirstSync('SELECT shtegu FROM kenget WHERE id = ? AND mungon = 0', id);
+  const r = db.getFirstSync('SELECT shtegu, gjurma FROM kenget WHERE id = ? AND mungon = 0', id);
   if (!r) return { ok: false, gabim: 'kënga s’gjendet' };
   const t = String(teksti || '').replace(/\r\n?/g, '\n').trim();
   if (!t || t.length > 256 * 1024) return { ok: false, gabim: 'teksti është bosh ose shumë i gjatë' };
   const lrc = shtegulLRC(r.shtegu);
   try {
     await shkruajMeSiguri(fs, lrc, utf8(t + '\n'), { zevendeso: fs.ekziston(lrc) });
+    harroHeqjenETekstit(db, r.gjurma);
     return { ok: true, emri: emriE(lrc) };
+  } catch (err) { return { ok: false, gabim: tekstiIGabimit(err) }; }
+}
+
+// ── «Hiqe tekstin» (mokapi 37, AB 9 dhjetor: «1 po») ─────────────────────
+// Teksti i gabuar (.lrc pranë këngës) fshihet, dhe Muzika mban mend KUR, sipas
+// gjurmës: sinkronizimi e heq edhe te kompjuteri dhe s'e kthen (`planiITeksteve`).
+function tabelaEHeqjeve(db) {
+  db.execSync('CREATE TABLE IF NOT EXISTS tekstet_hequra (gjurma TEXT PRIMARY KEY, kur INTEGER NOT NULL)');
+}
+export function shenoHeqjenETekstit(db, gjurma, kur = Date.now()) {
+  if (!gjurma) return;
+  tabelaEHeqjeve(db);
+  db.runSync('INSERT INTO tekstet_hequra (gjurma, kur) VALUES (?, ?) ON CONFLICT(gjurma) DO UPDATE SET kur = MAX(kur, excluded.kur)', gjurma, Math.round(kur));
+}
+export function harroHeqjenETekstit(db, gjurma) {
+  if (!gjurma) return;
+  tabelaEHeqjeve(db);
+  db.runSync('DELETE FROM tekstet_hequra WHERE gjurma = ?', gjurma);
+}
+/** Map gjurma → kur u hoq teksti. */
+export function heqjetETeksteve(db) {
+  tabelaEHeqjeve(db);
+  return new Map(db.getAllSync('SELECT gjurma, kur FROM tekstet_hequra').map((r) => [r.gjurma, r.kur]));
+}
+export async function hiqTekstin({ db, fs }, id) {
+  const r = db.getFirstSync('SELECT shtegu, gjurma FROM kenget WHERE id = ? AND mungon = 0', id);
+  if (!r) return { ok: false, gabim: 'kënga s’gjendet' };
+  const lrc = shtegulLRC(r.shtegu);
+  try {
+    if (fs.ekziston(lrc)) await fs.fshi(lrc);
+    shenoHeqjenETekstit(db, r.gjurma);
+    return { ok: true };
   } catch (err) { return { ok: false, gabim: tekstiIGabimit(err) }; }
 }
 

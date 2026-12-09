@@ -31,6 +31,7 @@ svg { display: block; flex: 0 0 auto; }
 /* Nota ♫: hap cilësimet (mokapi 12). */
 .koka-emri { display: grid; place-items: center; width: 32px; height: 30px; border-radius: 8px; color: var(--gold2); flex: 0 0 auto; -webkit-app-region: no-drag; }
 .koka-emri:hover, .koka-emri.on { background: var(--panel2); }
+.koka-ikona { width: 22px; height: 22px; display: block; pointer-events: none; }
 .cil-menyja { position: fixed; top: 44px; left: 6px; z-index: 40; width: 272px; background: var(--panel2); border: 1px solid var(--line); border-radius: 12px;
   padding: 8px; box-shadow: 0 14px 30px rgba(0, 0, 0, .5); display: flex; flex-direction: column; -webkit-app-region: no-drag; }
 .cil-titull { font-size: 11.5px; font-weight: 600; letter-spacing: .6px; text-transform: uppercase; color: var(--muted); padding: 4px 8px 8px; }
@@ -1123,6 +1124,13 @@ kbd { font: inherit; font-size: 11px; border: 1px solid var(--line); border-radi
 .gjt-hap { margin-top: 12px; }
 .gjt-tjeter { margin-left: auto; font-size: 11.5px; color: var(--gold2); background: none; border: 0; padding: 2px 4px; cursor: pointer; }
 .gjt-tjeter:hover { text-decoration: underline; }
+/* Mokapi 37: «Hiqe tekstin» — i kuq, pyet në vend */
+.gjt-hiq { display: inline-flex; align-items: center; gap: 4px; font-size: 11.5px; color: var(--kuq); background: none; border: 0; padding: 2px 4px; cursor: pointer; }
+.gjt-hiq:hover { text-decoration: underline; }
+.gjt-hiq.po { border: 1px solid color-mix(in srgb, var(--kuq) 45%, transparent); border-radius: 6px; padding: 2px 8px; }
+.gjt-pyet { margin-left: auto; display: inline-flex; align-items: center; gap: 6px; font-size: 11.5px; color: var(--soft); }
+.gjt-pyet .gjt-tjeter { margin-left: 0; }
+.tekst-burimi .gjt-hiq { margin-left: 4px; }
 .gjt { display: flex; flex-direction: column; gap: 8px; margin-top: 10px; }
 .gjt-mb { align-self: flex-start; }
 .gjt-kr { display: flex; align-items: center; gap: 8px; height: 38px; padding: 0 4px 0 10px; border-radius: 10px; background: var(--dark2); border: 1px solid var(--line); color: var(--muted); }
@@ -1231,3 +1239,51 @@ kbd { font: inherit; font-size: 11px; border: 1px solid var(--line); border-radi
   .sk { gap: 18px; grid-template-columns: 210px minmax(0, 1fr) 260px; }
   .qendra.muzika.me-skene { padding-left: 18px; }
 }
+
+/* ── «Dosjet» (mokapi 37·3) ─────────────────────────────────────────────── */
+.qendra.dosjet { padding-top: 14px; }
+.dj-koka { min-height: 40px; }
+.dj-tit { font-size: 20px; font-weight: 700; color: var(--text); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 40%; }
+.dj-gjurma { display: inline-flex; align-items: center; gap: 2px; min-width: 0; overflow: hidden; text-overflow: ellipsis; color: var(--muted); }
+.dj-gjurma > span { display: inline-flex; align-items: center; gap: 2px; }
+.dj-gj-b { color: var(--muted); font-size: 12.5px; padding: 0 2px; border-radius: 4px; }
+.dj-gj-b:hover { color: var(--gold2); }
+.dosjet .nen-dj { margin-left: auto; display: flex; align-items: center; gap: 8px; }
+.pil.ik.dj-p.on { border-color: var(--gold); color: var(--gold2); }
+.dj-rrj { margin-top: 16px; display: grid; grid-template-columns: repeat(auto-fill, minmax(230px, 1fr)); gap: 12px; padding-bottom: 24px; }
+.dj-rrj.vogel { grid-template-columns: repeat(auto-fill, minmax(170px, 1fr)); }
+.dj-k { display: flex; flex-direction: column; align-items: flex-start; gap: 8px; padding: 14px; border-radius: 12px; background: var(--panel); border: 1px solid var(--line);
+  text-align: left; min-width: 0; color: var(--text); }
+.dj-k:hover { border-color: var(--gold); }
+.dj-k.mungon { opacity: .55; }
+.dj-k b { font-size: 14.5px; font-weight: 600; max-width: 100%; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.dj-k.re { align-items: center; justify-content: center; flex-direction: row; gap: 9px; border-style: dashed; color: var(--muted); min-height: 120px; }
+.dj-k.re:hover { color: var(--gold2); }
+.dj-k.zgj { border-color: var(--gold); background: var(--panel2); }
+.dj-k.luan b { color: var(--gold2); }
+.dj-ik { width: 40px; height: 40px; border-radius: 9px; background: var(--panel2); display: grid; place-items: center; color: var(--gold2); }
+.dj-c { display: flex; flex-wrap: wrap; gap: 5px; }
+.dj-c span { font-size: 11.5px; padding: 2px 8px; border-radius: 999px; background: var(--panel2); color: var(--soft); border: 1px solid var(--line); }
+.dj-c span.bosh { color: var(--muted); }
+.dj-c .l-audio { color: var(--green); }
+.dj-c .l-video { color: var(--gold2); }
+.dj-sh { font-size: 11.5px; color: var(--muted); max-width: 100%; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.dj-rre { margin-top: 14px; padding-bottom: 24px; }
+.dj-h, .dj-r { display: grid; grid-template-columns: 34px minmax(0, 1fr) 170px 90px 34px; align-items: center; gap: 10px; padding: 0 10px; }
+.dj-h { height: 30px; font-size: 11.5px; text-transform: uppercase; letter-spacing: .5px; color: var(--muted); border-bottom: 1px solid var(--line); }
+.dj-r { height: 42px; border-radius: 8px; cursor: default; color: var(--soft); outline: none; }
+.dj-r:hover { background: var(--panel); }
+.dj-r.zgj, .dj-r:focus-visible { background: var(--panel2); }
+.dj-r.luan .dj-t { color: var(--gold2); }
+.dj-ik-r { display: grid; place-items: center; color: var(--muted); }
+.l-audio { color: var(--green); }
+.l-video { color: var(--gold2); }
+.l-dosje { color: var(--gold); }
+.dj-t { font-size: 13.5px; color: var(--text); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.dj-m { font-size: 12.5px; color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.dj-mbeti { color: var(--gold2); }
+.dj-koha { text-align: right; font-variant-numeric: tabular-nums; }
+.dj-v { display: inline-flex; align-items: center; gap: 5px; font-size: 12.5px; color: var(--green); }
+.dj-me { width: 30px; height: 30px; border-radius: 6px; display: grid; place-items: center; color: var(--muted); }
+.dj-me:hover { color: var(--gold2); background: var(--panel2); }
+.dj-el .dj-m, .dj-el .dj-v { max-width: 100%; }

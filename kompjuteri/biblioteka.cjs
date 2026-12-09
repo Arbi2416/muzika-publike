@@ -56,6 +56,10 @@ const KOLONAT = {
     hequr: 'INTEGER NOT NULL DEFAULT 0',
     mungon: 'INTEGER NOT NULL DEFAULT 0',
     skanuar: "TEXT NOT NULL DEFAULT ''",
+    // Mokapi 37·3: 1 = dosje e skedës «Dosjet» (çdo lloj skedari). Audiot e saj
+    // marrin rreshta (që të luhen me id), po s'hyjnë te «Këngët», listat,
+    // analiza, statistikat dhe sinkronizimi.
+    eDosjeve: 'INTEGER NOT NULL DEFAULT 0',
   },
   kenget: {
     id: 'INTEGER PRIMARY KEY',
@@ -114,6 +118,12 @@ const KOLONAT = {
     arsyeja: "TEXT NOT NULL DEFAULT ''",
     madhesia: 'INTEGER NOT NULL DEFAULT 0',
     ndryshuar: 'REAL NOT NULL DEFAULT 0',
+  },
+  // Mokapi 37: «Hiqe tekstin» — kur u hoq teksti i këngës me këtë gjurmë
+  // (sinkronizimi e heq edhe te telefoni dhe s'e kthen).
+  tekstet_hequra: {
+    gjurma: 'TEXT PRIMARY KEY',
+    kur: 'INTEGER NOT NULL DEFAULT 0',
   },
 };
 
@@ -244,8 +254,8 @@ function krijoBiblioteken({ db, njofto = () => {} }) {
   krijoTabelat(db);
 
   const q = {
-    dosjet: db.prepare('SELECT id, shtegu, hequr, mungon, skanuar FROM dosjet ORDER BY shtegu COLLATE NOCASE'),
-    dosja: db.prepare('SELECT id, shtegu, hequr, mungon, skanuar FROM dosjet WHERE id = ?'),
+    dosjet: db.prepare('SELECT id, shtegu, hequr, mungon, skanuar, eDosjeve FROM dosjet ORDER BY shtegu COLLATE NOCASE'),
+    dosja: db.prepare('SELECT id, shtegu, hequr, mungon, skanuar, eDosjeve FROM dosjet WHERE id = ?'),
     kengetEDosjes: db.prepare('SELECT id, shtegu, madhesia, ndryshuar, mungon, gjurmaV FROM kenget WHERE dosja = ?'),
     // Vetëm gjurma, me rregullën e re: skedari s'ndryshoi, ndaj matjet mbeten.
     vetemGjurma: db.prepare('UPDATE kenget SET gjurma = ?, gjurmaV = ? WHERE id = ? AND madhesia = ? AND ndryshuar = ?'),
@@ -360,6 +370,7 @@ function krijoBiblioteken({ db, njofto = () => {} }) {
       const pl = paLexuar.get(p);
       if (pl && pl.madhesia === s.size && pl.ndryshuar === s.mtimeMs) continue;
       const ext = zgjerimi(p);
+      if (d.eDosjeve && !ZGJERIMET_E_LUAJTSHME.includes(ext)) continue;   // PDF, foto…: i lexon skeda «Dosjet»
       if (ZGJERIMET_E_PALUAJTSHME[ext]) {
         q.paLexuar.run(p, id, ZGJERIMET_E_PALUAJTSHME[ext] + ': motori i zërit i Muzikës nuk e njeh këtë format', s.size, s.mtimeMs);
         continue;
@@ -369,7 +380,7 @@ function krijoBiblioteken({ db, njofto = () => {} }) {
         ruajKengen(id, p, s, e, r);
         if (pl) q.hiqPaLexuar.run(p);
       } catch (err) {
-        q.paLexuar.run(p, id, String(err?.message || err).slice(0, 300), s.size, s.mtimeMs);
+        if (!d.eDosjeve) q.paLexuar.run(p, id, String(err?.message || err).slice(0, 300), s.size, s.mtimeMs);
         if (r && !r.mungon) q.mungon.run(r.id, p);
       }
       ndryshoi();
@@ -453,14 +464,17 @@ function krijoBiblioteken({ db, njofto = () => {} }) {
   });
 
   function lexo() {
-    const dosjet = q.dosjet.all().filter((d) => !d.hequr);
+    const gjitha = q.dosjet.all().filter((d) => !d.hequr);
+    const dosjet = gjitha.filter((d) => !d.eDosjeve);
+    const eDosjeve = new Set(gjitha.filter((d) => d.eDosjeve).map((d) => d.id));
     const numrat = new Map(db.prepare('SELECT dosja, COUNT(*) AS n, SUM(madhesia) AS b FROM kenget WHERE mungon = 0 GROUP BY dosja').all().map((r) => [r.dosja, r]));
     const sipasId = new Map(dosjet.map((d) => [d.id, d]));
     const kenget = [];
+    const teDosjeve = [];
     for (const k of db.prepare(`SELECT ${KOLONAT_E_LISTES} FROM kenget WHERE mungon = 0`).all()) {
       const d = sipasId.get(k.dosja);
-      if (!d) continue;
-      kenget.push(perFaqen(k, d));
+      if (d) kenget.push(perFaqen(k, d));
+      else if (eDosjeve.has(k.dosja)) teDosjeve.push({ ...perFaqen(k, gjitha.find((x) => x.id === k.dosja)), eDosjeve: true });
     }
     const paLexuar = db.prepare('SELECT shtegu, dosja, arsyeja FROM pa_lexuar ORDER BY shtegu COLLATE NOCASE').all()
       .filter((r) => sipasId.has(r.dosja))
@@ -471,25 +485,32 @@ function krijoBiblioteken({ db, njofto = () => {} }) {
         sa: numrat.get(d.id)?.n || 0, bajte: numrat.get(d.id)?.b || 0,
       })),
       kenget,
+      teDosjeve,
       paLexuar,
       leximi: duke ? { dosja: duke.dosja, kaluar: duke.kaluar, gjithsej: duke.gjithsej } : null,
       analiza: gjendjaEAnalizes(),
     };
   }
 
-  function shtoDosjet(shtigjet) {
+  // `eDosjeve` (mokapi 37·3): dosje e skedës «Dosjet». Një dosje s'mund të
+  // jetë njëherësh e muzikës dhe e «Dosjeve» (as brenda njëra-tjetrës).
+  function shtoDosjet(shtigjet, { eDosjeve = false } = {}) {
     const shtuar = [];
     const refuzuar = [];
+    const lloji = eDosjeve ? 1 : 0;
     for (const s of (Array.isArray(shtigjet) ? shtigjet : []).slice(0, 20)) {
       const p = path.resolve(String(s || ''));
       if (!p || !fs.existsSync(p) || !fs.statSync(p).isDirectory()) { refuzuar.push({ shtegu: p, arsyeja: 'nuk është dosje' }); continue; }
-      const aktive = q.dosjet.all().filter((d) => !d.hequr);
+      const teGjitha = q.dosjet.all().filter((d) => !d.hequr);
+      const tjetri = teGjitha.find((d) => (d.eDosjeve | 0) !== lloji && (celesi(d.shtegu) === celesi(p) || brenda(p, d.shtegu) || brenda(d.shtegu, p)));
+      if (tjetri) { refuzuar.push({ shtegu: p, arsyeja: (eDosjeve ? 'prek dosjen e muzikës ' : 'prek dosjen e «Dosjeve» ') + tjetri.shtegu }); continue; }
+      const aktive = teGjitha.filter((d) => (d.eDosjeve | 0) === lloji);
       const prindi = aktive.find((d) => celesi(d.shtegu) === celesi(p) || brenda(p, d.shtegu));
       if (prindi) { refuzuar.push({ shtegu: p, arsyeja: celesi(prindi.shtegu) === celesi(p) ? 'është tashmë' : 'është brenda ' + prindi.shtegu }); continue; }
       const ishte = q.dosjet.all().find((d) => celesi(d.shtegu) === celesi(p));
       let id;
-      if (ishte) { db.prepare('UPDATE dosjet SET hequr = 0, mungon = 0 WHERE id = ?').run(ishte.id); id = ishte.id; }
-      else id = Number(db.prepare('INSERT INTO dosjet (shtegu, shtuar) VALUES (?, ?)').run(p, sot()).lastInsertRowid);
+      if (ishte) { db.prepare('UPDATE dosjet SET hequr = 0, mungon = 0, eDosjeve = ? WHERE id = ?').run(lloji, ishte.id); id = ishte.id; }
+      else id = Number(db.prepare('INSERT INTO dosjet (shtegu, shtuar, eDosjeve) VALUES (?, ?, ?)').run(p, sot(), lloji).lastInsertRowid);
       // Një dosje prind thith ato që ishin brenda saj: këngët kalojnë te ajo.
       for (const f of aktive.filter((d) => brenda(d.shtegu, p))) {
         db.prepare('UPDATE kenget SET dosja = ? WHERE dosja = ?').run(id, f.id);
@@ -539,11 +560,11 @@ function krijoBiblioteken({ db, njofto = () => {} }) {
   // ── analiza ─────────────────────────────────────────────────────────────
   const qa = {
     numrat: db.prepare(`SELECT COUNT(*) AS gjithsej, COALESCE(SUM(CASE WHEN k.analizaV >= ? THEN 1 ELSE 0 END), 0) AS bere
-      FROM kenget k JOIN dosjet d ON d.id = k.dosja WHERE k.mungon = 0 AND d.hequr = 0 AND d.mungon = 0`),
+      FROM kenget k JOIN dosjet d ON d.id = k.dosja WHERE k.mungon = 0 AND d.hequr = 0 AND d.mungon = 0 AND d.eDosjeve = 0`),
     kandidati: db.prepare(`SELECT k.id, k.shtegu, k.gjurma, k.kohezgjatja, k.mostrat, k.madhesia FROM kenget k JOIN dosjet d ON d.id = k.dosja
-      WHERE k.id = ? AND k.mungon = 0 AND d.hequr = 0 AND d.mungon = 0 AND k.analizaV < ?`),
+      WHERE k.id = ? AND k.mungon = 0 AND d.hequr = 0 AND d.mungon = 0 AND d.eDosjeve = 0 AND k.analizaV < ?`),
     eRadhes: db.prepare(`SELECT k.id, k.shtegu, k.gjurma, k.kohezgjatja, k.mostrat, k.madhesia FROM kenget k JOIN dosjet d ON d.id = k.dosja
-      WHERE k.mungon = 0 AND d.hequr = 0 AND d.mungon = 0 AND k.analizaV < ? ORDER BY k.id LIMIT 1`),
+      WHERE k.mungon = 0 AND d.hequr = 0 AND d.mungon = 0 AND d.eDosjeve = 0 AND k.analizaV < ? ORDER BY k.id LIMIT 1`),
     eGjate: db.prepare(`UPDATE kenget SET analizaV = ?, analizaGabim = 'gjate', analizuar = ? WHERE id = ?`),
     mostrat: db.prepare('UPDATE kenget SET mostrat = ?, kanalet = ? WHERE id = ?'),
     rreshti: db.prepare(`SELECT k.id, k.gjurma, k.formati, k.kbps, k.mostrat FROM kenget k WHERE k.id = ? AND k.mungon = 0`),
@@ -648,7 +669,32 @@ function krijoBiblioteken({ db, njofto = () => {} }) {
     const lrc = p.replace(/\.[^.\\/]+$/, '') + '.lrc';
     try {
       await zevendeso(lrc, Buffer.from(t.endsWith('\n') ? t : t + '\n', 'utf8'));
+      harroHeqjenETekstit(gjurmaE(id));
       return { ok: true, emri: path.basename(lrc) };
+    } catch (err) {
+      return { ok: false, gabim: arsyeja(err) };
+    }
+  }
+
+  // Mokapi 37 (AB, 9 dhjetor: «1 po»): «Hiqe tekstin» fshin «<kënga>.lrc» dhe
+  // mban mend KUR, sipas gjurmës. Teksti brenda etiketave (USLT) s'preket:
+  // butoni del vetëm kur teksti vjen nga .lrc.
+  const gjurmaE = (id) => db.prepare('SELECT gjurma FROM kenget WHERE id = ?').get(id)?.gjurma || '';
+  function shenoHeqjenETekstit(g, kur = Date.now()) {
+    if (g) db.prepare('INSERT INTO tekstet_hequra (gjurma, kur) VALUES (?, ?) ON CONFLICT(gjurma) DO UPDATE SET kur = MAX(kur, excluded.kur)').run(g, Math.round(kur));
+  }
+  function harroHeqjenETekstit(g) {
+    if (g) db.prepare('DELETE FROM tekstet_hequra WHERE gjurma = ?').run(g);
+  }
+  const heqjaETekstit = (g) => (g ? db.prepare('SELECT kur FROM tekstet_hequra WHERE gjurma = ?').get(g)?.kur || 0 : 0);
+  async function hiqTekstin(id) {
+    const p = shtegu(id);
+    if (!p) return { ok: false, gabim: 'kënga s’gjendet' };
+    const lrc = p.replace(/\.[^.\\/]+$/, '') + '.lrc';
+    try {
+      await fsp.rm(lrc, { force: true });
+      shenoHeqjenETekstit(gjurmaE(id));
+      return { ok: true };
     } catch (err) {
       return { ok: false, gabim: arsyeja(err) };
     }
@@ -972,7 +1018,7 @@ function krijoBiblioteken({ db, njofto = () => {} }) {
   // 2e — «Nxirr zërin»: skedari i ri brenda një dosjeje të muzikës hyn
   // menjëherë (pa pritur `fs.watch`), që faqja ta gjejë me id — p.sh. për ta prerë.
   async function shtoSkedarin(p) {
-    const d = q.dosjet.all().find((x) => !x.hequr && !x.mungon && brenda(p, x.shtegu));
+    const d = q.dosjet.all().find((x) => !x.hequr && !x.mungon && !x.eDosjeve && brenda(p, x.shtegu));
     if (!d) return null;
     const s = await fsp.stat(p);
     const e = await lexoSkedarin(p, s.size, { gjurma: true });
@@ -982,8 +1028,10 @@ function krijoBiblioteken({ db, njofto = () => {} }) {
     ndryshoi(true);
     return db.prepare('SELECT id FROM kenget WHERE shtegu = ?').get(p)?.id || null;
   }
-  const dosjaEPareEMuzikes = () => q.dosjet.all().find((x) => !x.hequr && !x.mungon)?.shtegu || null;
-  const brendaMuzikes = (p) => q.dosjet.all().some((x) => !x.hequr && !x.mungon && brenda(p, x.shtegu));
+  const dosjaEPareEMuzikes = () => q.dosjet.all().find((x) => !x.hequr && !x.mungon && !x.eDosjeve)?.shtegu || null;
+  const brendaMuzikes = (p) => q.dosjet.all().some((x) => !x.hequr && !x.mungon && !x.eDosjeve && brenda(p, x.shtegu));
+  /** Mokapi 37·3: id e rreshtit të audios me këtë shteg (vetëm dosjet e «Dosjeve»). */
+  const idNgaShtegu = (p) => db.prepare('SELECT k.id FROM kenget k JOIN dosjet d ON d.id = k.dosja WHERE k.shtegu = ? AND k.mungon = 0 AND d.hequr = 0').get(p)?.id || null;
 
   function nis() {
     for (const d of q.dosjet.all()) if (!d.hequr) kerkoLeximin(d.id);
@@ -998,9 +1046,9 @@ function krijoBiblioteken({ db, njofto = () => {} }) {
   }
 
   return {
-    lexo, shtoDosjet, hiqDosjen, rilexo, ylli, shpejtesia, degjuar, teksti, ruajTekstin, kengaPerTekst, shtegu, sherbe, nis, mbyll, dosja: (id) => q.dosja.get(id) || null,
+    lexo, shtoDosjet, hiqDosjen, rilexo, ylli, shpejtesia, degjuar, teksti, ruajTekstin, hiqTekstin, shenoHeqjenETekstit, harroHeqjenETekstit, heqjaETekstit, kengaPerTekst, shtegu, sherbe, nis, mbyll, dosja: (id) => q.dosja.get(id) || null,
     tjetraPerAnalize, ruajAnalizen, gjendjaEAnalizes, spektri, vendosBPM,
-    ruajEmrat, ktheEmrat, ndryshoKopertinen, prije, shtoSkedarin, dosjaEPareEMuzikes, brendaMuzikes,
+    ruajEmrat, ktheEmrat, ndryshoKopertinen, prije, shtoSkedarin, dosjaEPareEMuzikes, brendaMuzikes, idNgaShtegu,
   };
 }
 

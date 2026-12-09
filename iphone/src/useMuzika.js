@@ -64,6 +64,12 @@ function lexoVendetMeKujdes() {
   try { krijoTabelenEVendit(baza()); return lexoVendet(baza()); } catch { return new Map(); }
 }
 const sipasIdE = (b) => new Map([...b.kenget, ...(b.teDosjeve || [])].map((k) => [k.id, k]));
+// Një këngë ndryshon aty ku është: te «Këngët» OSE te «Dosjet» (9 dhjetor: ylli
+// i një kënge nga «Dosjet» ruhej te baza, po s'ndizej, se ndryshohej vetëm `kenget`).
+const ndryshoNeBib = (b, id, f) => {
+  const nd = (l) => (l || []).map((x) => (x.id === id ? f(x) : x));
+  return { ...b, kenget: nd(b.kenget), teDosjeve: nd(b.teDosjeve) };
+};
 
 export function useMuzika({ fillimi, zeri = 1, onNis, fundKenge, onFundKenge }) {
   const motori = useMemo(() => krijoMotorin(), []);
@@ -360,7 +366,7 @@ export function useMuzika({ fillimi, zeri = 1, onNis, fundKenge, onFundKenge }) 
         try { numeroDegjimin(baza(), k.id); } catch { /* */ }
         dergoDitarin();
         const sot = new Date().toISOString();
-        setBib((b) => ({ ...b, kenget: b.kenget.map((x) => (x.id === k.id ? { ...x, degjime: x.degjime + 1, degjuarFundit: sot } : x)) }));
+        setBib((b) => ndryshoNeBib(b, k.id, (x) => ({ ...x, degjime: x.degjime + 1, degjuarFundit: sot })));
       }
       if (++n % 5 === 0 && d.id) ruajCilesimin('pozicioni', { id: d.id, sek: Math.round(s * 10) / 10 });
       if (n % 15 === 0) dergoDitarin();
@@ -408,14 +414,14 @@ export function useMuzika({ fillimi, zeri = 1, onNis, fundKenge, onFundKenge }) 
     let ok = false;
     try { ok = vendosYllin(baza(), id, v).ok; } catch { ok = false; }
     if (!ok) { setGabim('Ylli nuk u ruajt. Provo sërish.'); return; }
-    setBib((b) => ({ ...b, kenget: b.kenget.map((x) => (x.id === id ? { ...x, ylli: v } : x)) }));
+    setBib((b) => ndryshoNeBib(b, id, (x) => ({ ...x, ylli: v })));
   }, []);
 
   // ── shpejtësia dhe toni ─────────────────────────────────────────────────
   // Kënga me kujtesë ndryshon vetëm vetveten; përndryshe ndryshon e
   // përgjithshmja, që vlen për çdo këngë pa kujtesë (si te kompjuteri).
   const vendosKujtesen = useCallback((id, tekst, ms = 0) => {
-    setBib((b) => ({ ...b, kenget: b.kenget.map((x) => (x.id === id ? { ...x, shpejtesia: tekst } : x)) }));
+    setBib((b) => ndryshoNeBib(b, id, (x) => ({ ...x, shpejtesia: tekst })));
     clearTimeout(ruaj.current['shp:' + id]);
     ruaj.current['shp:' + id] = setTimeout(() => {
       let ok = false;
@@ -494,7 +500,7 @@ export function useMuzika({ fillimi, zeri = 1, onNis, fundKenge, onFundKenge }) 
 
   // ── analiza (3d) ────────────────────────────────────────────────────────
   const kurMatet = useCallback((m) => {
-    setBib((b) => ({ ...b, kenget: b.kenget.map((x) => (x.id === m.id ? { ...x, ...m } : x)) }));
+    setBib((b) => ndryshoNeBib(b, m.id, (x) => ({ ...x, ...m })));
   }, []);
   const preferoj = useCallback(() => [ref.current.tjetriId, ref.current.lojtja.id].filter(Boolean), []);
   const analiza = useAnaliza({ fillimi: fillimi.analiza, motori, luan: lojtja.luan, kenget: bib.kenget, preferoj, kurMatet });
@@ -502,7 +508,7 @@ export function useMuzika({ fillimi, zeri = 1, onNis, fundKenge, onFundKenge }) 
     let r;
     try { r = ruajBPM(baza(), id, vlera, burimi); } catch { r = { ok: false }; }
     if (!r.ok) { setGabim('BPM-ja nuk u ruajt. Provo sërish.'); return; }
-    setBib((b) => ({ ...b, kenget: b.kenget.map((x) => (x.id === id ? { ...x, bpmIme: r.bpmIme, bpmBurimi: r.bpmBurimi } : x)) }));
+    setBib((b) => ndryshoNeBib(b, id, (x) => ({ ...x, bpmIme: r.bpmIme, bpmBurimi: r.bpmBurimi })));
   }, []);
   const spektriI = useCallback((id) => { try { return lexoSpektrin(baza(), id); } catch { return null; } }, []);
 

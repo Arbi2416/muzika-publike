@@ -37,7 +37,7 @@ export function fillimiIMuzikes(g) {
 
 export function useMuzika({ fillimi, zeri, aktiv, onNis, fundKenge, onFundKenge }) {
   const motori = useMemo(() => new Motori(adresa), []);
-  const [bib, setBib] = useState({ dosjet: [], kenget: [], paLexuar: [], leximi: null, gati: false });
+  const [bib, setBib] = useState({ dosjet: [], kenget: [], teDosjeve: [], paLexuar: [], leximi: null, gati: false });
   const [radha, setRadha] = useState(fillimi.radha);
   const [perserit, setPerserit] = useState(fillimi.perserit);
   const [tingulli, setTingulli] = useState(fillimi.tingulli);
@@ -49,7 +49,8 @@ export function useMuzika({ fillimi, zeri, aktiv, onNis, fundKenge, onFundKenge 
   const [tekstiHapur, setTekstiHapur] = useState(false);
   const [teksti, setTeksti] = useState(null);   // { id, duke, rreshtat, teksti, burimi }
 
-  const sipasId = useMemo(() => new Map(bib.kenget.map((k) => [k.id, k])), [bib.kenget]);
+  // Mokapi 37·3: edhe audiot e «Dosjeve» luhen me id (po s'janë te «Këngët»).
+  const sipasId = useMemo(() => new Map([...bib.kenget, ...(bib.teDosjeve || [])].map((k) => [k.id, k])), [bib.kenget, bib.teDosjeve]);
   const ref = useRef({});
   Object.assign(ref.current, { radha, perserit, sipasId, tingulli, shpejtesia, fundKenge, onNis, onFundKenge, lojtja, ab });
   // Motori pyet këtu me çfarë luan secila këngë: e vetja, përndryshe e përgjithshmja.
@@ -135,7 +136,15 @@ export function useMuzika({ fillimi, zeri, aktiv, onNis, fundKenge, onFundKenge 
   const dergoDitarin = useCallback(() => {
     const d = degjimi.current;
     if (!d.id || !d.nisi || (d.ms < 3000 && !d.numeruar)) return;
+    if (ref.current.sipasId.get(d.id)?.eDosjeve) return;   // «Dosjet» s'hyjnë te statistikat
     ura?.ditari?.kenga?.({ kenga: d.id, kur: d.nisi, ms: Math.round(d.ms), numeruar: d.numeruar });
+  }, []);
+  // «Dosjet» (mokapi 37·3): ku mbeti audioja. `vendetV` rritet sa herë ruhet.
+  const [vendetV, setVendetV] = useState(0);
+  const ruajVendin = useCallback((id, sek) => {
+    const k = id ? ref.current.sipasId.get(id) : null;
+    if (!k?.eDosjeve || !ura?.dosjet?.vendi) return;
+    ura.dosjet.vendi(k.id, sek, k.kohezgjatja).then(() => setVendetV((v) => v + 1)).catch(() => {});
   }, []);
   const seancaERe = (id, nga) => ({ id, sek: 0, fundit: nga, numeruar: false, nisi: Date.now(), ms: 0, tik: 0 });
 
@@ -146,20 +155,21 @@ export function useMuzika({ fillimi, zeri, aktiv, onNis, fundKenge, onFundKenge 
     setGabim('');
     setAb(null);
     dergoDitarin();
+    { const v = degjimi.current.id; if (v && v !== id && motori.aktuali?.id === v) ruajVendin(v, motori.pozicioni()); }
     degjimi.current = seancaERe(id, nga);
     setNisja((n) => n + 1);
     setLojtja({ id, luan: true, pret: true, sek: nga });
     motori.luaj(k, nga);
     ref.current.onNis?.();
     return true;
-  }, [motori, dergoDitarin]);
+  }, [motori, dergoDitarin, ruajVendin]);
 
-  const luajListen = useCallback((ids, indeksi = 0, { perzier = false, burimi = null } = {}) => {
+  const luajListen = useCallback((ids, indeksi = 0, { perzier = false, burimi = null, nga = 0 } = {}) => {
     const r = krijoRadhen(ids, indeksi, { perzier, burimi });
     const a = aktualja(r);
     if (!a) return false;
     setRadha(r);
-    return luajId(a);
+    return luajId(a, nga);
   }, [luajId]);
 
   const luajNgaRadha = useCallback((i) => {
@@ -222,12 +232,14 @@ export function useMuzika({ fillimi, zeri, aktiv, onNis, fundKenge, onFundKenge 
           return j >= 0 ? meIndeks(r, j) : r;
         });
         dergoDitarin();
+        ruajVendin(degjimi.current.id, 'fundi');
         degjimi.current = seancaERe(kenga.id, 0);
         gabimeRadhazi.current = 0;
         setAb(null);
         setNisja((n) => n + 1);
       }),
       motori.on('mbaroi', () => {
+        ruajVendin(degjimi.current.id, 'fundi');
         if (ref.current.fundKenge) ref.current.onFundKenge?.();
       }),
       motori.on('dekodoi', ({ id }) => { gabimeRadhazi.current = 0; teDeshtuara.current.delete(id); }),
@@ -247,7 +259,7 @@ export function useMuzika({ fillimi, zeri, aktiv, onNis, fundKenge, onFundKenge 
       }),
     ];
     return () => hiq.forEach((f) => f());
-  }, [motori, tjetri, dergoDitarin, kapercehet]);
+  }, [motori, tjetri, dergoDitarin, kapercehet, ruajVendin]);
 
   // Kënga e radhës i jepet motorit sapo dihet. «Në fund të kësaj kënge»
   // (ndalimi me kohë) = asnjë e radhës: motori ndalet vetë te fundi.
@@ -282,16 +294,25 @@ export function useMuzika({ fillimi, zeri, aktiv, onNis, fundKenge, onFundKenge 
       d.fundit = s;
       if (k && !d.numeruar && numerohetDegjimi(d.sek, k.kohezgjatja / 1000)) {
         d.numeruar = true;
+      }
+      if (k && d.numeruar && !d.numeruarU && !k.eDosjeve) {
+        d.numeruarU = true;
         ura?.biblioteka?.degjuar?.(k.id);
         dergoDitarin();
         setBib((b) => ({ ...b, kenget: b.kenget.map((x) => (x.id === k.id ? { ...x, degjime: x.degjime + 1, degjuarFundit: new Date().toISOString() } : x)) }));
       }
-      if (++n % 5 === 0 && d.id) ura?.gjendja?.ruaj?.('pozicioni', { id: d.id, sek: Math.round(s * 10) / 10 });
+      if (++n % 5 === 0 && d.id) { ura?.gjendja?.ruaj?.('pozicioni', { id: d.id, sek: Math.round(s * 10) / 10 }); if (k?.eDosjeve) ruajVendin(d.id, s); }
       if (n % 15 === 0) dergoDitarin();
     }, 1000);
     // Pauza, ndalimi: seanca shkruhet aty ku mbeti (vazhdon po u rinis e njëjta këngë).
-    return () => { clearInterval(ora); dergoDitarin(); };
-  }, [lojtja.luan, lojtja.id, motori, ruajMeVonese, dergoDitarin]);
+    return () => {
+      clearInterval(ora);
+      dergoDitarin();
+      const d = degjimi.current;
+      // Pauza / ndërrimi: vendi i audios së «Dosjeve» (po s'mbaroi — atë e shënon «kaloi»/«mbaroi»).
+      if (d.id === lojtja.id && motori.aktuali?.id === d.id) ruajVendin(d.id, motori.pozicioni());
+    };
+  }, [lojtja.luan, lojtja.id, motori, ruajMeVonese, dergoDitarin, ruajVendin]);
   // Mbyllja e dritares: seanca e fundit s'humbet.
   useEffect(() => {
     window.addEventListener('pagehide', dergoDitarin);
@@ -474,7 +495,7 @@ export function useMuzika({ fillimi, zeri, aktiv, onNis, fundKenge, onFundKenge 
   useEffect(() => () => motori.ndal(), [motori]);
 
   return {
-    motori, bib, sipasId, radha, perserit, tingulli, lojtja, aktuale, ab, gabim, teksti, tekstiHapur,
+    motori, bib, sipasId, vendetV, radha, perserit, tingulli, lojtja, aktuale, ab, gabim, teksti, tekstiHapur,
     shpejtesia, shpAktuale, kaKujtese, ndryshoShpejtesine, mbajMend,
     setTingulli, setTekstiHapur, perseritTjeter, setGabim,
     luajId, luajListen, luajNgaRadha, luajMePas: luajMePasOseNis, radhaVeprime,

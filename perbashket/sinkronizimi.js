@@ -404,7 +404,8 @@ export function kengetEZgjedhjes(zgjedhja, kenget, listat, tani = Date.now()) {
 // sinkronizim ne kompjuter të marrë dhe lyrics me vete») ─────────────────
 // Teksti kalon për çdo këngë që e kanë TË DYJA anët (e njëjta gjurmë), në të dy
 // drejtimet, si të dhënat: aty ku mungon shkon; kur janë të ndryshëm fiton më i
-// riu (koha e skedarit .lrc). Teksti s'fshihet kurrë në anën tjetër.
+// riu (koha e skedarit .lrc). Teksti fshihet në anën tjetër VETËM kur AB-ja e
+// hoqi me «Hiqe tekstin» (mokapi 37) — shih `hq` më poshtë.
 export const MAKS_TEKSTI = 256 * 1024;
 export const normalizoTekstin = (s) => String(s ?? '').replace(/^﻿/, '').replace(/\r\n?/g, '\n').trim();
 /** Shenja e tekstit: sha1 e tekstit të normalizuar ('' = pa tekst). */
@@ -413,13 +414,20 @@ export function shenjaETekstit(s) {
   return t ? sha1Hex(new TextEncoder().encode(t)) : '';
 }
 /**
- * `kompjuteri`: Map gjurma → { h, t } (vetëm këngët që ka); `telefoni`: [{ g, h, t }].
- * → { jep: [gjurma] (kompjuteri → telefon), merr: [gjurma] (telefoni → kompjuter) }.
+ * `kompjuteri`: Map gjurma → { h, t, hq } (vetëm këngët që ka); `telefoni`: [{ g, h, t, hq }].
+ * `hq` (mokapi 37, AB 9 dhjetor: «Hiqe tekstin… po, edhe te ana tjetër») = kur e
+ * hoqi AB-ja tekstin në atë anë (ms; 0 = s'e ka hequr). Teksti i hequr s'kthehet:
+ * ana tjetër e heq edhe ajo, përveç kur teksti i saj është MË I RI se heqja.
+ * → { jep: [gjurma] (kompjuteri → telefon), merr: [gjurma] (telefoni → kompjuter),
+ *     hiqTeTelefoni, hiqTeKompjuteri: [{ g, hq }] }.
  */
 export function planiITeksteve(kompjuteri, telefoni) {
   const jep = [];
   const merr = [];
+  const hiqTeTelefoni = [];
+  const hiqTeKompjuteri = [];
   const pa = new Set();
+  const kohe = (v) => Math.max(0, Math.round(Number(v) || 0));
   for (const x of Array.isArray(telefoni) ? telefoni : []) {
     if (!x || typeof x.g !== 'string' || pa.has(x.g)) continue;
     pa.add(x.g);
@@ -428,10 +436,16 @@ export function planiITeksteve(kompjuteri, telefoni) {
     const hT = typeof x.h === 'string' ? x.h : '';
     const hK = k.h || '';
     if (hT === hK) continue;
+    const tT = kohe(x.t);
+    const tK = kohe(k.t);
+    const hqT = hT ? 0 : kohe(x.hq);
+    const hqK = hK ? 0 : kohe(k.hq);
+    if (!hT && hqT) { if (tK > hqT) jep.push(x.g); else hiqTeKompjuteri.push({ g: x.g, hq: hqT }); continue; }
+    if (!hK && hqK) { if (tT > hqK) merr.push(x.g); else hiqTeTelefoni.push({ g: x.g, hq: hqK }); continue; }
     if (!hT) jep.push(x.g);
     else if (!hK) merr.push(x.g);
-    else if ((Number(x.t) || 0) > (Number(k.t) || 0)) merr.push(x.g);
+    else if (tT > tK) merr.push(x.g);
     else jep.push(x.g);
   }
-  return { jep, merr };
+  return { jep, merr, hiqTeTelefoni, hiqTeKompjuteri };
 }
