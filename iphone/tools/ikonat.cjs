@@ -31,6 +31,8 @@ const IKONAT = {
   lart: ['arrow-up'], poshteS: ['arrow-down'], kutia: ['square'], kufje: ['headphones'], shkop: ['wand-sparkles'], ndrysho: ['square-pen'],
   imazh: ['image'],
   kompjuteri: ['monitor'], sinkronizo: ['refresh-cw'], lidhja: ['link'], shkeput: ['unlink'],
+  dosjet: ['folder'], dosjeRe: ['folder-plus'], dosjaHapur: ['folder-open'], pdf: ['file-text'], skedar: ['file'], ndaje: ['share'],
+  rrjeta: ['layout-grid'], lista: ['list'], cilesimet: ['settings'],
 };
 const MADHESIA = 24;   // pt; @2x = 48 px, @3x = 72 px
 

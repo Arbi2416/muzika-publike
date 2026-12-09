@@ -21,6 +21,7 @@ import { krijoSHA1 } from '../../perbashket/sha1.js';
 import { lexoShpejtesineEKenges, shkruajShpejtesineEKenges } from '../../perbashket/shpejtesia.js';
 import { VERSIONI_I_ANALIZES, KUFIRI_I_ANALIZES_MS, normalizoAnalizen } from '../../perbashket/analiza.js';
 import { vleresoCilesine } from '../../perbashket/cilesia.js';
+import { SQL_PA_DOSJET } from './shtigjet.js';
 
 // Te iPhone-i: AAC/ALAC/MP3/WAV nga sistemi, MP3/FLAC/Vorbis/Opus nga
 // miniaudio (react-native-audio-api). Të tjerat dalin te «pa_lexuar».
@@ -252,7 +253,7 @@ export function lexoKenget(db) {
   return db.getAllSync(`SELECT ${KOLONAT_E_LISTES} FROM kenget WHERE mungon = 0`).map(perFaqen);
 }
 export function lexoPaLexuar(db) {
-  return db.getAllSync('SELECT shtegu, arsyeja FROM pa_lexuar ORDER BY shtegu COLLATE NOCASE');
+  return db.getAllSync(`SELECT shtegu, arsyeja FROM pa_lexuar WHERE ${SQL_PA_DOSJET} ORDER BY shtegu COLLATE NOCASE`);
 }
 
 export function vendosYllin(db, id, v) {
@@ -280,7 +281,7 @@ export function vendosShpejtesine(db, id, tekst) {
 const KUFIRI_KUR_LUAN_MS = 10 * 60 * 1000;
 
 export function gjendjaEAnalizes(db) {
-  const r = db.getFirstSync('SELECT COUNT(*) AS gjithsej, COALESCE(SUM(CASE WHEN analizaV >= ? THEN 1 ELSE 0 END), 0) AS bere FROM kenget WHERE mungon = 0', VERSIONI_I_ANALIZES);
+  const r = db.getFirstSync('SELECT COUNT(*) AS gjithsej, COALESCE(SUM(CASE WHEN analizaV >= ? THEN 1 ELSE 0 END), 0) AS bere FROM kenget WHERE mungon = 0 AND ' + SQL_PA_DOSJET, VERSIONI_I_ANALIZES);
   return { gjithsej: Number(r?.gjithsej) || 0, bere: Number(r?.bere) || 0 };
 }
 
@@ -297,7 +298,7 @@ export function tjetraPerAnalize(db, preferoj = [], { luan = false } = {}) {
   // Të gjatat shënohen që në fillim, edhe kur luan muzika (s'presin kot).
   db.runSync("UPDATE kenget SET analizaV = ?, analizaGabim = 'gjate', analizuar = ? WHERE mungon = 0 AND analizaV < ? AND kohezgjatja > ?",
     VERSIONI_I_ANALIZES, sot(), VERSIONI_I_ANALIZES, KUFIRI_I_ANALIZES_MS);
-  const kushti = 'mungon = 0 AND analizaV < ?' + (luan ? ' AND kohezgjatja <= ' + KUFIRI_KUR_LUAN_MS : '');
+  const kushti = 'mungon = 0 AND ' + SQL_PA_DOSJET + ' AND analizaV < ?' + (luan ? ' AND kohezgjatja <= ' + KUFIRI_KUR_LUAN_MS : '');
   const fushat = 'id, shtegu, gjurma, kohezgjatja';
   let r = null;
   for (const id of ids) { r = db.getFirstSync(`SELECT ${fushat} FROM kenget WHERE id = ? AND ${kushti}`, id, VERSIONI_I_ANALIZES); if (r) break; }

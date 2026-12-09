@@ -12,7 +12,7 @@ import { Directory, File, Paths } from 'expo-file-system';
 import { TE_NJOHURA, shtegulLRC, dekodoTekstin } from './biblioteka';
 import { zgjerimi } from '../../perbashket/etiketat.js';
 import { eshteVideo } from './bibliotekaEVideove';
-import { bazaE, uriE as uriNen, listoRekursivisht, emriILire, DOSJA_E_KENGEVE, DOSJA_E_VIDEOVE } from './shtigjet';
+import { bazaE, uriE as uriNen, listoRekursivisht, emriILire, DOSJA_E_KENGEVE, DOSJA_E_VIDEOVE, DOSJA_E_DOSJEVE } from './shtigjet';
 
 const rrenja = () => bazaE(Paths.document.uri);
 
@@ -81,9 +81,9 @@ export async function lexoTekstin(shtegu) {
   } catch { return ''; }
 }
 
-/** «Këngët» dhe «Videot» brenda «Muzika» (AB, 26 nën); s'prek asgjë që ekziston. */
+/** «Këngët», «Videot» (AB, 26 nën) dhe «Dosjet» (mokapi 34) brenda «Muzika»; s'prek asgjë që ekziston. */
 export function pergatitDosjet() {
-  for (const d of [DOSJA_E_KENGEVE, DOSJA_E_VIDEOVE]) {
+  for (const d of [DOSJA_E_KENGEVE, DOSJA_E_VIDEOVE, DOSJA_E_DOSJEVE]) {
     try { new Directory(uriE(d)).create({ idempotent: true, intermediates: true }); } catch { /* ndoshta ekziston si skedar */ }
   }
 }
@@ -151,6 +151,31 @@ export const fsIVideove = {
   zevendeso: (tmp, shtegu) => fsITelefonit.zevendeso(tmp, shtegu),
 };
 
+/** «Dosjet» (mokapi 34): çdo lloj skedari → dosja `rel` («Dosjet/…»). */
+export const shtoNeDosje = (rel) => kopjoNgaFiles({ dosja: rel, mimeTypes: [], pranohet: (e) => !e.startsWith('.') });
+
+/**
+ * `fs` i «Dosjeve» (dosjet.js): një dosje pa nëndosjet, gjithë skedarët poshtë
+ * «Dosjet» (për përmbledhjet), dosje e re, riemërtimi dhe fshirja (edhe e dosjeve).
+ */
+export const fsIDosjeve = {
+  baza: () => rrenja(),
+  lista: (uri) => new Directory(uri).listAsRecords(),
+  info: infoE,
+  uriE,
+  /** [{ shtegu, madhesia, ndryshuar }] poshtë `rel`, shtigjet relative ndaj «Muzika». */
+  teGjitha(rel = DOSJA_E_DOSJEVE) {
+    try {
+      return listoRekursivisht({ baza: uriE(rel) + '/', lista: (uri) => new Directory(uri).listAsRecords(), info: infoE })
+        .map((f) => ({ ...f, shtegu: rel + '/' + f.shtegu }));
+    } catch { return []; }
+  },
+  krijoDosjen(rel) { new Directory(uriE(rel)).create({ idempotent: false, intermediates: true }); },
+  ekziston: (rel) => { const p = Paths.info(uriE(rel)); return !!p?.exists; },
+  riemerto(rel, emri, dosje) { (dosje ? new Directory(uriE(rel)) : new File(uriE(rel))).rename(emri); },
+  fshi(rel, dosje) { const x = dosje ? new Directory(uriE(rel)) : new File(uriE(rel)); if (x.exists) x.delete(); },
+};
+
 /** Këngët → «Muzika/Këngët». */
 export const shtoNgaFiles = () => kopjoNgaFiles({
   dosja: DOSJA_E_KENGEVE, mimeTypes: ['audio/*'], pranohet: (e) => TE_NJOHURA.has(zgjerimi(e)),
@@ -163,7 +188,7 @@ export const shtoNgaFiles = () => kopjoNgaFiles({
  */
 export function ndiqDosjen(kurNdryshon) {
   const nenat = [];
-  for (const d of [null, DOSJA_E_KENGEVE, DOSJA_E_VIDEOVE]) {
+  for (const d of [null, DOSJA_E_KENGEVE, DOSJA_E_VIDEOVE, DOSJA_E_DOSJEVE]) {
     try { nenat.push((d ? new Directory(uriE(d)) : Paths.document).watch(() => kurNdryshon(), { debounce: 1500 })); } catch { /* s'ekziston ende */ }
   }
   return () => { for (const n of nenat) { try { n.remove(); } catch { /* */ } } };

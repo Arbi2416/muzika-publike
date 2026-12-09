@@ -20,7 +20,7 @@ svg { display: block; flex: 0 0 auto; }
 /* `minmax(0, 1fr)` te kolona: pa të, kolona e vetme e rrjetës rritet sa
    përmbajtja më e gjerë (karta, rrjeta e stacioneve), dhe te 980px faqja dilte
    1006px — shiriti djathtas pritej jashtë dritares. U kap nga prova. */
-.app { height: 100vh; display: grid; grid-template-columns: minmax(0, 1fr); grid-template-rows: 40px minmax(0, 1fr) 84px; }
+.app { height: 100vh; display: grid; grid-template-columns: minmax(0, 1fr); grid-template-rows: 40px minmax(0, 1fr) 96px; }
 
 /* ── koka: tërhiqet si shiriti i titullit; butonat e Windows-it janë djathtas ── */
 /* Mokapi 9: pa shiritin anash. Skedat (si te telefoni: Muzika · Radio ·
@@ -174,8 +174,12 @@ button.st-plus:hover { border-color: var(--gold); background: var(--dark2); }
 .ruajt-gabim { margin-top: 10px; font-size: 12.5px; color: var(--kuq); }
 
 /* ── luajtësi poshtë ── */
-.lojtari { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.2fr) minmax(0, 1fr); align-items: center; padding: 0 18px;
-  background: var(--panel); border-top: 1px solid var(--line); gap: 20px; }
+.lojtari { display: flex; flex-direction: column; justify-content: center; gap: 6px; padding: 6px 22px 8px;
+  background: var(--panel); border-top: 1px solid var(--line); min-width: 0; }
+/* Mokapi 35 A: koha në gjithë gjerësinë lart; poshtë tri kolona — majtas (cipi
+   ose kënga e vogël), në mes ⤨ ⏮ ▶ ⏭ ↻, djathtas zëri dhe ⋯. */
+.lj-r { display: grid; grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr); align-items: center; gap: 20px; min-width: 0; }
+.lj2r { display: flex; flex-direction: column; align-items: center; gap: 2px; min-width: 0; }
 .lj1 { display: flex; align-items: center; gap: 12px; min-width: 0; }
 /* Ylli rri MENJËHERË pas titullit, si te mokapi — jo i shtyrë në fund të kolonës. */
 .lj1 .tx { flex: 0 1 auto; }
@@ -305,21 +309,33 @@ button.st-plus:hover { border-color: var(--gold); background: var(--dark2); }
 .bosh-gj p { color: var(--muted); font-size: 13.5px; line-height: 1.5; }
 .bosh-gj em { font-style: normal; font-size: 11.5px; color: var(--muted); margin-top: 4px; }
 
-/* ── luajtësi i këngëve (mokapi 33): dy anët njësoj të gjera → ▶ dhe shiriti
-   në mes të dritares; e mesit rritet deri 460 px. E ngushtë (≤ 1360 px): mjetet
-   (Tingulli, A–B, shpejtësia, gjumi) kalojnë majtas, pas këngës. ── */
-.lojtari.kenge { grid-template-columns: minmax(0, 1fr) minmax(300px, 460px) minmax(0, 1fr); }
-.lojtari.kenge .lj3 { justify-content: flex-end; }
-.lj-mj { display: flex; align-items: center; gap: inherit; flex: 0 0 auto; }
-.lojtari.kenge.ngusht { grid-template-columns: minmax(0, 1fr) minmax(250px, 300px) minmax(0, 1fr); gap: 14px; padding: 0 14px; }
-.lojtari.kenge.ngusht .lj1 { gap: 8px; }
-.lojtari.kenge.ngusht .lj1 .tx { flex: 0 1 auto; min-width: 40px; }
-.lojtari.kenge.ngusht .lj-mj { gap: 2px; margin-left: 4px; }
-.lojtari.kenge .lj2 { gap: 6px; }
-.lojtari.kenge .lj-ctrl { gap: 14px; }
-/* Videoja ka pak vegla djathtas: me `auto` kolona e mesit rrëshqiste djathtas.
-   Kolonat anësore të barabarta → ⏮ ⏯ ⏭ dhe shiriti në mes të dritares (AB, 25 nën). */
-.lojtari.kenge.video { grid-template-columns: minmax(0, 1fr) minmax(0, 1.35fr) minmax(0, 1fr); }
+/* Kontrollet: ▶ i madh, ⤨ ↻ të qetë anash. Kolonat anësore të barabarta → ▶ në mes të dritares. */
+.lojtari .lj-ctrl { gap: 16px; }
+.lojtari .luaj { width: 46px; height: 46px; }
+.lojtari .lj1 .st-ik.lj { width: 46px; height: 46px; font-size: 14px; border-radius: 8px; }
+.vegel-vend { width: 32px; height: 32px; }
+.lj-fmt { font-size: 11.5px; font-weight: 600; color: var(--soft); border: 1px solid var(--line); border-radius: 6px; padding: 3px 8px; white-space: nowrap;
+  overflow: hidden; text-overflow: ellipsis; min-width: 0; font-variant-numeric: tabular-nums; }
+/* ⋯ «Më shumë» */
+.lj-me { position: relative; }
+.lj-me-b { width: 36px; height: 36px; border-radius: 50%; display: grid; place-items: center; color: var(--soft); border: 1px solid var(--line); background: var(--panel2); position: relative; }
+.lj-me-b:hover, .lj-me-b.on { color: var(--gold2); border-color: color-mix(in srgb, var(--gold2) 55%, var(--line)); }
+.lj-me-pika { position: absolute; top: 2px; right: 2px; width: 8px; height: 8px; border-radius: 50%; background: var(--gold2); box-shadow: 0 0 0 2px var(--panel); }
+.lj-me-m { position: absolute; right: 0; bottom: 46px; width: 300px; max-height: calc(100vh - 160px); overflow-y: auto; background: var(--panel2);
+  border: 1px solid var(--line); border-radius: 12px; padding: 6px; box-shadow: 0 20px 50px rgba(0,0,0,.55); z-index: 30; display: flex; flex-direction: column; }
+.lj-me-at { font-size: 11px; color: var(--muted); text-transform: uppercase; letter-spacing: .8px; padding: 6px 8px 6px; }
+.lj-me-r { display: flex; align-items: center; gap: 12px; width: 100%; padding: 7px 8px; border-radius: 8px; text-align: left; color: var(--soft); }
+.lj-me-r:hover { background: var(--panel); }
+.lj-me-r > svg, .lj-me-ab { color: var(--gold2); flex: 0 0 auto; }
+.lj-me-ab { font-style: normal; font-size: 11px; font-weight: 800; width: 17px; letter-spacing: -.3px; }
+.lj-me-r span { display: flex; flex-direction: column; min-width: 0; flex: 1; }
+.lj-me-r b { font-size: 13.5px; font-weight: 600; color: var(--text); }
+.lj-me-r em { font-style: normal; font-size: 11.5px; color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.lj-me-r.on em { color: var(--green); }
+.lj-me-r.on b { color: var(--gold2); }
+.lj-me-sh { color: var(--muted); transition: transform .15s; }
+.lj-me-sh.hap { transform: rotate(90deg); }
+.gjumi-menyja.lj-me-gjl { position: static; width: auto; box-shadow: none; border: 0; background: transparent; padding: 0 0 4px 37px; }
 .lj-ctrl.i-fikur button { opacity: .4; cursor: default; }
 .bosh-ik-lj { background: var(--panel2); color: var(--muted); }
 .vegel.on-g { color: var(--green); }
@@ -376,7 +392,7 @@ button.st-plus:hover { border-color: var(--gold); background: var(--dark2); }
 /* ── tingulli: barazuesi dhe kalimi (dritare e vogël mbi shiritin poshtë) ── */
 .pop { position: absolute; z-index: 8; background: var(--panel2); border: 1px solid var(--line); border-radius: 12px;
   box-shadow: 0 18px 40px rgba(0, 0, 0, .55); padding: 14px 16px; }
-.pop.eq { right: 250px; bottom: 8px; width: 470px; max-width: calc(100% - 16px); max-height: calc(100% - 16px); overflow-y: auto; }
+.pop.eq { right: 12px; bottom: 8px; width: 470px; max-width: calc(100% - 16px); max-height: calc(100% - 16px); overflow-y: auto; }
 .pop-koka { display: flex; align-items: center; justify-content: space-between; }
 .pop-koka b { font-size: 15px; }
 .celes { width: 38px; height: 22px; border-radius: 11px; background: var(--line); position: relative; flex: 0 0 auto; }
@@ -416,12 +432,8 @@ button.st-plus:hover { border-color: var(--gold); background: var(--dark2); }
 
 /* Dritare e ngushtë (980px): zëri më i shkurtër dhe veglat më ngjeshur. */
 @media (max-width: 1180px) {
-  .lojtari.kenge { gap: 14px; }
-  .lojtari.kenge .lj3 { gap: 2px; }
-  .lojtari.kenge .zeri { width: 72px; }
-  .lojtari.kenge .ndares { margin: 0 3px; }
-  .lojtari.kenge .lj-ctrl { gap: 8px; }
-  .pop.eq { right: 8px; }
+  .lojtari .zeri { width: 80px; }
+  .lojtari .lj-ctrl { gap: 10px; }
 }
 
 /* ════════════════════════════════════════════════════════════════════════
@@ -430,7 +442,7 @@ button.st-plus:hover { border-color: var(--gold); background: var(--dark2); }
 /* Butoni: ikonë e qetë kur gjithçka është normale; vlera me të gjelbër kur jo. */
 .vegel.shp { font-size: 12px; font-weight: 700; letter-spacing: .2px; white-space: nowrap; }
 .vegel.shp.on-g { background: color-mix(in srgb, var(--green) 14%, transparent); }
-.pop.shp { right: 226px; bottom: 8px; width: 420px; max-width: calc(100% - 16px); max-height: calc(100% - 16px); overflow-y: auto; }
+.pop.shp { right: 12px; bottom: 8px; width: 420px; max-width: calc(100% - 16px); max-height: calc(100% - 16px); overflow-y: auto; }
 .pil-v { display: inline-flex; align-items: center; gap: 6px; height: 26px; padding: 0 10px; border-radius: 999px; border: 1px solid var(--line); color: var(--soft); font-size: 12px; }
 .pil-v:hover:not(:disabled) { color: var(--text); border-color: var(--soft); }
 .pil-v:disabled { opacity: .4; cursor: default; }
@@ -1106,8 +1118,6 @@ kbd { font: inherit; font-size: 11px; border: 1px solid var(--line); border-radi
 .tf-shirit { height: 6px; border-radius: 3px; background: var(--dark2); overflow: hidden; margin-top: 4px; }
 .tf-shirit i { display: block; height: 100%; background: var(--gold); border-radius: 3px; transition: width .4s ease; }
 
-/* Mokapi 33: me mjetet majtas (dritare e ngushtë), «Tingulli» dhe «Shpejtësia» dalin majtas, mbi butonin e tyre. */
-.app:has(.lojtari.kenge.ngusht) .pop.eq, .app:has(.lojtari.kenge.ngusht) .pop.shp { right: auto; left: 8px; }
 
 /* Mokapi 33: «Gjej tekstin në internet» (LRCLIB) te sirtari «Teksti». */
 .gjt-hap { margin-top: 12px; }
@@ -1134,3 +1144,90 @@ kbd { font: inherit; font-size: 11px; border: 1px solid var(--line); border-radi
 .gjt-para i { font-style: normal; font-size: 11px; color: var(--muted); margin-right: 8px; }
 .gjt-ruaj { align-self: stretch; justify-content: center; height: 38px; }
 .gjt-gabim { color: var(--kuq); }
+
+/* ════════════════════════════════════════════════════════════════════════
+   SKENA E KËNGËS (mokapi 35 A, AB 9 dhjetor: «A, rekomandimet e tua për të gjitha»)
+   majtas kënga · në mes teksti/figura/kopertina · djathtas paneli i ngushtë
+   ════════════════════════════════════════════════════════════════════════ */
+.qendra.muzika.me-skene { padding: 16px 20px 10px 28px; overflow: hidden;
+  background: radial-gradient(ellipse at 30% 40%, color-mix(in srgb, var(--panel2) 70%, transparent) 0%, transparent 70%); }
+.sk { flex: 1 1 auto !important; min-height: 0; display: grid; grid-template-columns: clamp(220px, 25vw, 340px) minmax(0, 1fr) clamp(260px, 24vw, 340px); gap: 28px; }
+.sk.me-kop { grid-template-columns: clamp(200px, 20vw, 280px) minmax(0, 1fr) clamp(260px, 24vw, 340px); }
+.sk-kenga { display: flex; flex-direction: column; justify-content: center; min-width: 0; min-height: 0; }
+.sk-kenga .kop-mj { align-self: stretch; }
+.st-ik.sk { width: 100%; height: auto; aspect-ratio: 1; max-height: calc(100vh - 330px); border-radius: 12px; font-size: clamp(36px, 5vw, 72px);
+  box-shadow: 0 18px 50px rgba(0, 0, 0, .5); }
+.sk-tit { display: flex; align-items: flex-start; gap: 6px; margin-top: 18px; min-width: 0; }
+.sk-tit .tx { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 4px; }
+.sk-tit .tx b { font-size: 21px; line-height: 1.25; white-space: normal; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; user-select: text; }
+.sk-tit .tx > span { font-size: 14px; color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.sk-tit .fg-cipat { margin-top: 4px; }
+.sk-tit .ylli { margin-top: 2px; }
+.sk-me { margin-top: 2px; flex: 0 0 auto; }
+.sk.me-kop .sk-tit { margin-top: 0; }
+
+.sk-mes { position: relative; min-width: 0; min-height: 0; display: flex; flex-direction: column; justify-content: center; container-type: size; }
+.sk-cel { position: absolute; top: 0; left: 0; z-index: 3; display: flex; align-items: center; gap: 2px; padding: 3px; border-radius: 9px;
+  background: color-mix(in srgb, var(--dark) 40%, transparent); border: 1px solid var(--line); }
+.sk-cel button { display: flex; align-items: center; gap: 5px; height: 26px; padding: 0 10px; border-radius: 6px; color: var(--muted); font-size: 12px; }
+.sk-cel button:hover { color: var(--soft); }
+.sk-cel button.on { background: var(--panel2); color: var(--gold2); }
+.sk-cel .sk-pa { color: var(--gold2); font-size: 11.5px; }
+.sk-mes .fg-veg { top: 0; right: 0; }
+.sk-mes .fg-kanv, .sk-mes .fg-katrori, .sk-mes .pk { position: absolute; inset: 44px 0 0 0; }
+.sk-mes .pk .pk-img { width: 100%; height: 100%; object-fit: cover; border-radius: 12px; }
+.sk-lrc { position: absolute; inset: 44px 0 0 0; overflow-y: auto; padding: 30cqh 4px 40cqh; scrollbar-width: none;
+  mask-image: linear-gradient(to bottom, transparent 0, #000 14%, #000 80%, transparent 100%); }
+.sk-lrc::-webkit-scrollbar { display: none; }
+.sk-lrc > button { display: block; width: 100%; text-align: left; font-size: clamp(20px, 2.3vw, 30px); font-weight: 700; line-height: 1.25; margin: 10px 0;
+  color: var(--soft); background: none; border: 0; padding: 0; cursor: pointer; transition: color .25s, opacity .25s, font-size .25s; }
+.sk-lrc > button.kaloi { opacity: .3; }
+.sk-lrc > button.tani { color: var(--text); font-size: clamp(23px, 2.6vw, 34px); }
+.sk-lrc > button:hover { opacity: 1 !important; color: var(--gold2); }
+.sk-lrc > button.hap { color: var(--muted); }
+.sk-lrc .sk-plot { white-space: pre-wrap; font-size: 18px; line-height: 1.6; color: var(--soft); }
+.sk-lrc .sk-gjej { display: block; margin: 26px 0 0; font-size: 12px; color: var(--muted); background: none; border: 0; cursor: pointer; }
+.sk-lrc .sk-gjej:hover { color: var(--gold2); text-decoration: underline; }
+.sk-kop { position: absolute; inset: 44px 0 0 0; display: grid; place-items: center; }
+.sk-kop .kop-mj { width: min(100cqw, calc(100cqh - 44px)); }
+.st-ik.sk-m { width: 100%; height: auto; aspect-ratio: 1; border-radius: 14px; font-size: 12cqmin; box-shadow: 0 24px 60px rgba(0, 0, 0, .55); }
+
+/* paneli djathtas */
+.pn { min-width: 0; min-height: 0; display: flex; flex-direction: column; border-radius: 12px; padding: 10px 6px 6px;
+  background: color-mix(in srgb, var(--panel) 75%, transparent); border: 1px solid var(--line); }
+.pn-t { display: flex; align-items: center; gap: 2px; padding: 0 4px; }
+.pn-t button[role="tab"] { height: 28px; padding: 0 10px; border-radius: 7px; color: var(--muted); font-size: 13px; white-space: nowrap; }
+.pn-t button[role="tab"]:hover { color: var(--soft); }
+.pn-t button[role="tab"].on { background: var(--panel2); color: var(--gold2); }
+.pn-hap { flex: 1; }
+.pn-n { display: flex; align-items: center; gap: 8px; color: var(--muted); font-size: 11.5px; padding: 8px 10px 6px; }
+.pn-bt { margin-left: auto; display: flex; gap: 6px; }
+.pn-bt .fg-b { width: 26px; height: 26px; }
+.pn-l { flex: 1; min-height: 0; overflow-y: auto; position: relative; }
+.pn-l::-webkit-scrollbar { width: 8px; }
+.pn-l::-webkit-scrollbar-thumb { background: var(--line); border-radius: 4px; border: 2px solid transparent; background-clip: padding-box; }
+.pn-r { position: absolute; left: 0; right: 0; height: 46px; display: flex; align-items: center; gap: 10px; padding: 0 6px; border-radius: 8px; cursor: default; outline: none; }
+.pn-r:hover, .pn-r:focus-visible { background: color-mix(in srgb, var(--panel2) 70%, transparent); }
+.pn-r.kjo { background: var(--panel2); }
+.pn-r.kjo .tx b { color: var(--gold2); }
+.pn-r.gri { opacity: .45; }
+.pn-r .tx { flex: 1; min-width: 0; }
+.pn-r .tx b { display: block; font-size: 13px; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.pn-r .tx span { display: block; font-size: 11.5px; color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.pn-r > em { font-style: normal; font-size: 11.5px; color: var(--muted); font-variant-numeric: tabular-nums; flex: 0 0 auto; }
+.st-ik.pn-k { width: 34px; height: 34px; font-size: 11px; border-radius: 6px; flex: 0 0 auto; }
+.pn-vala { color: var(--gold2); }
+.pn-lista { position: static; width: 100%; text-align: left; margin-bottom: 2px; }
+.pn-lik { width: 34px; height: 34px; border-radius: 6px; display: grid; place-items: center; background: var(--panel2); color: var(--gold2); flex: 0 0 auto; }
+.pn-lik.zg { color: var(--green); }
+.pn-kl { display: flex; align-items: center; gap: 10px; padding: 8px 6px 0; min-width: 0; }
+.pn-kl b { font-size: 14px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.pn-bosh { padding: 10px; }
+.pn-radha { padding: 0 6px; }
+.pn-radha .r-li { position: relative; }
+.sk-kthe { flex: 0 0 auto; }
+
+@media (max-width: 1100px) {
+  .sk { gap: 18px; grid-template-columns: 210px minmax(0, 1fr) 260px; }
+  .qendra.muzika.me-skene { padding-left: 18px; }
+}

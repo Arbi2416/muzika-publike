@@ -73,4 +73,13 @@ export const IKONAT = {
   sinkronizo: require('./sinkronizo.png'),
   lidhja: require('./lidhja.png'),
   shkeput: require('./shkeput.png'),
+  dosjet: require('./dosjet.png'),
+  dosjeRe: require('./dosjeRe.png'),
+  dosjaHapur: require('./dosjaHapur.png'),
+  pdf: require('./pdf.png'),
+  skedar: require('./skedar.png'),
+  ndaje: require('./ndaje.png'),
+  rrjeta: require('./rrjeta.png'),
+  lista: require('./lista.png'),
+  cilesimet: require('./cilesimet.png'),
 };

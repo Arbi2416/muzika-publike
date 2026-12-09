@@ -32,8 +32,10 @@ export const FIGURA_E_TELEFONIT = 'katrori';
 
 /** Kompjuteri nis me «Shtyllat» (mokapi 20); telefoni me «Katrorin» (mokapi 27). */
 export function figuratParazgjedhur(figura = 'shtyllat') {
-  return { shfaq: true, figura, mini: true, ndalur: false, piktura: PIKTURA_E_PARAZGJEDHUR };
+  return { shfaq: true, figura, mini: true, ndalur: false, piktura: PIKTURA_E_PARAZGJEDHUR, qendra: 'teksti' };
 }
+
+export const QENDRAT = ['teksti', 'figura', 'kopertina'];
 
 /** «Katrori» s'ka kanavacë: as kuadro, as paketa për «Tani po luan». */
 export const kaKanavace = (id) => ID.has(id) && id !== 'katrori';
@@ -48,6 +50,8 @@ export function normalizoFigurat(v, p = figuratParazgjedhur()) {
     // mokapi 21 B: ⏸ «Ndale» → piktura; Muzika hapet me pikturë po u la me pikturë.
     ndalur: typeof v.ndalur === 'boolean' ? v.ndalur : p.ndalur,
     piktura: eshtePikture(v.piktura) ? v.piktura : p.piktura,
+    // mokapi 35 A (kompjuteri): çfarë del në mes të skenës — teksti (kur ka), figura, kopertina.
+    qendra: QENDRAT.includes(v.qendra) ? v.qendra : p.qendra,
   };
 }
 

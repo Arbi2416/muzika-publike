@@ -30,6 +30,7 @@ import { useMuzika, fillimiIMuzikes, PERSERITJET } from './src/useMuzika';
 import { useEkraniIKycur } from './src/useEkraniIKycur';
 import { ekraniIKycur } from './src/motoriITelefonit';
 import Koka, { SKEDAT } from './src/Koka';
+import Dosjet from './src/Dosjet';
 import Radio from './src/Radio';
 import Kenget, { SEGMENTET } from './src/Kenget';
 import Mini, { MiniKenga } from './src/Mini';
@@ -229,6 +230,15 @@ function Muzika() {
     setGjendjaV(null);
     setRadhaV({ ...krijoRadhen(lista.map((x) => x.id), i), nr: 0, sipasId: new Map(lista.map((x) => [x.id, x])) });
   }, []);
+  // «Dosjet» (mokapi 34): radha = videot e dosjes, siç shihen.
+  const hapVideonNgaDosja = useCallback((v, lista0) => {
+    if (!v) return;
+    let lista = (lista0 || []).filter((x) => x && x.luhet);
+    let i = lista.findIndex((x) => x.id === v.id);
+    if (i < 0) { lista = [v]; i = 0; }
+    setGjendjaV(null);
+    setRadhaV({ ...krijoRadhen(lista.map((x) => x.id), i), nr: 0, sipasId: new Map(lista.map((x) => [x.id, x])) });
+  }, []);
   const levizVideon = useCallback((gjej) => {
     const r = radhaVRef.current;
     if (!r) return false;
@@ -369,10 +379,12 @@ function Muzika() {
         <Koka skeda={skeda} setSkeda={setSkeda} hapCilesimet={() => setFlete('cilesimet')}
           kerko={kerko} setKerko={setKerko} filtri={filtri} setFiltri={(v) => { setFiltri(v); if (interneti) setInterneti(null); }}
           kurKerkon={skeda === 'radio' ? kerkoNeInternet : null}
-          vendmbajtesi={skeda === 'muzika' ? 'Kërko këngë, autor, album…' : skeda === 'video' ? 'Kërko video…' : 'Kërko stacion…'} />
+          vendmbajtesi={skeda === 'muzika' ? 'Kërko këngë, autor, album…' : skeda === 'video' ? 'Kërko video…' : skeda === 'dosjet' ? 'Kërko në këtë dosje…' : 'Kërko stacion…'} />
         {skeda === 'muzika' ? (
           <Kenget m={muzika} lt={lt} mj={mj} filtri={filtri} segmenti={segmenti} setSegmenti={setSegmenti} renditja={renditja} setRenditja={setRenditja}
             periudha={periudha} setPeriudha={setPeriudha} hapMenyne={hapMenyneEKenges} poshte={POSHTE} />
+        ) : skeda === 'dosjet' ? (
+          <Dosjet m={muzika} vd={vd} filtri={filtri} hapVideon={hapVideonNgaDosja} aktive poshte={POSHTE} />
         ) : skeda === 'video' ? (
           <Videot vd={vd} filtri={filtri} renditja={renditjaV} setRenditja={setRenditjaV} hap={hapVideon} hapMenyne={setMenyjaV} poshte={POSHTE} />
         ) : (

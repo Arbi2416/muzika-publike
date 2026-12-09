@@ -4,10 +4,9 @@
 // • `Figura` — kanavaca që lëviz. Vizaton vetëm kur shihet dhe kur ka diçka
 //   që lëviz: kur kënga ndalet, shtyllat bien dhe figura ndalet vetë (s'ha
 //   procesorin). Një klikim mbi të kalon te figura tjetër.
-// • `BreziIFigures` — brezi lart, mbi listën: kënga majtas, figura djathtas;
-//   lart djathtas ⏸/▶, ⤢ (gjithë faqja) dhe ⌃ (fshihe). PA FJALË (AB, 2
-//   dhjetor: «hiqi fjalët… të ndërrohen vetëm duke klikuar»): as emrat e
-//   figurave, as ‹ emri › i pikturës — klikimi mbi figurë/pikturë = tjetra.
+// • Brezi lart i mokapit 20 u zëvendësua nga skena (mokapi 35 A, `Skena.jsx`):
+//   figura del në mes, me ⏸/▶ dhe ⤢. PA FJALË (AB, 2 dhjetor): klikimi mbi
+//   figurë/pikturë = tjetra.
 // • `FiguraEPlote` — e gjithë faqja (si «Tani po luan» i WMP-së): «‹ Këngët»,
 //   teksti kur ka .lrc, tri këngët e radhës, F = ekran i plotë.
 // • `useFiguraEMinit` — e madhja i dërgon «Tani po luan»-it çdo 33 ms një
@@ -17,7 +16,7 @@
 //   palëvizshme; një klikim mbi të kalon te tjetra; ▶ e kthen
 //   figurën. Me pikturë kanavaca s'montohet fare: asnjë kuadër, asnjë paketë.
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { ChevronLeft, ChevronUp, Expand, Maximize2, Minimize, Pause, Play, Plus, X } from 'lucide-react';
+import { ChevronLeft, Expand, Minimize, Pause, Play, Plus, X } from 'lucide-react';
 import {
   FIGURAT, GJATESIA_E_PAKETES, PAKETA, burimiNgaMotori, figuraTjeter, kaLevizje, paketo, shpaketo, teDhenaBosh, zbehTeDhenat,
 } from '../../perbashket/figurat.js';
@@ -194,7 +193,7 @@ export function KopertinaMeMjete({ k, klasa = 'fg' }) {
 }
 
 /** ⏸ «Ndale» (vë pikturën) / ▶ (figura lëviz sërish). */
-function ButoniINdalur({ ndalur, ndrysho }) {
+export function ButoniINdalur({ ndalur, ndrysho }) {
   return ndalur ? (
     <button type="button" className="fg-b on fg-ndal" onClick={() => ndrysho(false)} aria-label="Lëvize sërish" title="Lëvize sërish — figura që lëviz">
       <Play size={14} fill="currentColor" />
@@ -206,7 +205,7 @@ function ButoniINdalur({ ndalur, ndrysho }) {
   );
 }
 
-function CipatEKenges({ k }) {
+export function CipatEKenges({ k }) {
   const bpm = bpmEKenges(k);
   const formati = formatiIKenges(k);
   return (
@@ -215,48 +214,6 @@ function CipatEKenges({ k }) {
       <CipiICilesise k={k} />
       {formati && <em>{formati}</em>}
     </span>
-  );
-}
-
-// ── A: brezi lart, mbi listën ─────────────────────────────────────────────
-
-export function BreziIFigures({ m, figurat, ndryshoFigurat, hapPlote, burimi, dukshme }) {
-  const k = m.aktuale;
-  if (!k) return null;
-  const luan = m.lojtja.luan && !m.lojtja.pret;
-  const ndalur = figurat.ndalur;
-  return (
-    <section className="fg-brez" aria-label="Figura e këngës">
-      <div className="fg-info">
-        <KopertinaMeMjete k={k} klasa="fg" />
-        <div className="tx">
-          <b title={k.titulli}>{k.titulli}</b>
-          <span>{[k.autori, k.albumi].filter(Boolean).join(' · ') || '—'}</span>
-          <CipatEKenges k={k} />
-        </div>
-      </div>
-      <div className="fg-djathtas">
-        {ndalur ? (
-          <Piktura id={figurat.piktura}
-            onClick={() => ndryshoFigurat({ piktura: pikturaTjeter(figurat.piktura) })} />
-        ) : figurat.figura === 'katrori' ? (
-          <Katrori k={k} onClick={() => ndryshoFigurat({ figura: figuraTjeter('katrori') })} />
-        ) : (
-          <Figura figura={figurat.figura} burimi={burimi} luan={luan} dukshme={dukshme}
-            onClick={() => ndryshoFigurat({ figura: figuraTjeter(figurat.figura) })}
-            disk={<KopertinaEKenges k={k} klasa="fg-disk" foto={false} />} />
-        )}
-        <div className="fg-veg">
-          <ButoniINdalur ndalur={ndalur} ndrysho={(v) => ndryshoFigurat({ ndalur: v })} />
-          <button type="button" className="fg-b" onClick={hapPlote} aria-label="Figura në gjithë faqen" title="Në gjithë faqen">
-            <Maximize2 size={16} />
-          </button>
-          <button type="button" className="fg-b" onClick={() => ndryshoFigurat({ shfaq: false })} aria-label="Fshihe figurën" title="Fshihe (V)">
-            <ChevronUp size={16} />
-          </button>
-        </div>
-      </div>
-    </section>
   );
 }
 

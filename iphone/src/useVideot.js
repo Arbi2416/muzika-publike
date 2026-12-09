@@ -5,14 +5,17 @@
 //   pas «Shto nga Files…». Rregullat janë te bibliotekaEVideove.js (provë me node).
 // • «Nxirr zërin» shkruan te «Muzika › Këngët»; pastaj `pasZerit()` (=
 //   skanimi i këngëve) e sjell menjëherë te «Muzika».
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { AppState } from 'react-native';
 import { baza } from './baza';
 import { skanoVideot, lexoVideot, nxirrZerin as nxirr, riemertoVideon, fshiVideon, kornizatKyce, prijeVideon, zeriNeKujtese } from './bibliotekaEVideove';
 import { fsIVideove, shtoVideoNgaFiles, ndiqDosjen } from './skedaret';
+import { eshteNeDosjet } from './shtigjet';
 
 export function useVideot({ pasZerit = () => {} } = {}) {
-  const [videot, setVideot] = useState(() => { try { return lexoVideot(baza()); } catch { return []; } });
+  // `teGjitha` = edhe videot e «Dosjeve» (mokapi 34); skeda «Video» merr vetëm `videot`.
+  const [teGjitha, setVideot] = useState(() => { try { return lexoVideot(baza()); } catch { return []; } });
+  const videot = useMemo(() => teGjitha.filter((v) => !eshteNeDosjet(v.shtegu)), [teGjitha]);
   const [leximi, setLeximi] = useState(false);
   const [puna, setPuna] = useState(null);       // id e videos që po i nxirret zëri
   const [gabim, setGabim] = useState('');
@@ -97,5 +100,5 @@ export function useVideot({ pasZerit = () => {} } = {}) {
     try { const r = await zeriNeKujtese({ db: baza(), fs: fsIVideove }, v.id); return r.ok ? r.bajtet : null; } catch { return null; }
   }, []);
 
-  return { videot, leximi, puna, gabim, setGabim, skano, shtoVideo, nxirrZerin, riemerto, fshi, kornizat, prije, zeri };
+  return { videot, teGjitha, leximi, puna, gabim, setGabim, skano, shtoVideo, nxirrZerin, riemerto, fshi, kornizat, prije, zeri };
 }

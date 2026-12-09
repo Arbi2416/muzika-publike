@@ -27,7 +27,7 @@ export function KopertinaEKenges({ k, klasa = '', emri, foto = true }) {
   );
 }
 
-function Radha({ m }) {
+export function Radha({ m }) {
   const { radha, sipasId } = m;
   const [terhiqet, setTerhiqet] = useState(null);
   const [mbi, setMbi] = useState(null);

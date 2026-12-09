@@ -12,7 +12,7 @@
 // Figurat (mokapi 20): figura edhe te «Tani po luan» — ndezur si parazgjedhje
 // (AB 25 nën: «po te tani po luan»); brezi te «Muzika» ka butonat e vet.
 import { useEffect, useRef, useState } from 'react';
-import { AudioWaveform, Check, ChevronLeft, ChevronRight, Image as ImazhIkona, Music, Palette, Pause, Play, Smartphone } from 'lucide-react';
+import { Check, ChevronLeft, ChevronRight, Image as ImazhIkona, Music, Palette, Pause, Play, Smartphone } from 'lucide-react';
 import { listaETemave } from '../../perbashket/temat.js';
 import { ikonaE, listaEIkonave, svgEIkones } from '../../perbashket/ikonat.js';
 import { kohaEMbetur } from './useAnaliza.js';
@@ -70,7 +70,7 @@ function Figurat({ figurat: f, ndryshoFigurat }) {
         <button type="button" role="switch" aria-checked={on} aria-label="Figura edhe te «Tani po luan»" className={'celes' + (on ? ' on' : '')}
           onClick={() => ndryshoFigurat({ mini: !on })}><i /></button>
       </div>
-      <p className="cil-sh an-sh">Figurat lëvizin vetëm me këngët, jo me radion. Te «Muzika»: butoni <AudioWaveform size={12} className="ik-rresht" /> poshtë ose tasti V i shfaq dhe i fsheh.</p>
+      <p className="cil-sh an-sh">Figurat lëvizin vetëm me këngët, jo me radion. Te «Muzika»: «Teksti · Figura · Kopertina» në mes, ose tasti V.</p>
     </>
   );
 }

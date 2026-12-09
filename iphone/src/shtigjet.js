@@ -12,6 +12,13 @@
 // (sipas zgjerimit), ndaj ato që ishin te rrënja vazhdojnë të luajnë.
 export const DOSJA_E_KENGEVE = 'Këngët';
 export const DOSJA_E_VIDEOVE = 'Videot';
+// «Dosjet» (mokapi 34, AB 8–9 dhjetor): video, audio, PDF… bashkë. Skanimet i
+// lexojnë si gjithë të tjerat, po audiot/videot e tyre s'dalin te «Këngët» /
+// «Video», analiza, statistikat apo sinkronizimi.
+export const DOSJA_E_DOSJEVE = 'Dosjet';
+export const eshteNeDosjet = (shtegu) => /^dosjet\//i.test(String(shtegu || ''));
+/** Kushti SQL për rreshtat jashtë «Dosjeve» (LIKE s'i dallon shkronjat e mëdha, si APFS-ja). */
+export const SQL_PA_DOSJET = "shtegu NOT LIKE 'Dosjet/%'";
 
 /** Adresa e dosjes me «/» në fund. */
 export const bazaE = (uri) => {

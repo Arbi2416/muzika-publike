@@ -261,14 +261,18 @@ try {
 
   // ── E ──
   console.log('\n  E. ndalimi me kohë');
-  await klik('.gjumi > .vegel'); await fli(200);
+  // Mokapi 35 A: «Ndal me kohë» rri te ⋯ «Më shumë»; pika e verdhë kur është ndezur.
+  const GJ = 'document.querySelector(".lj-me-b").dataset.gjumi';
+  await klik('.lj-me-b'); await fli(200);
+  await klik('.lj-me-r[data-me="gjumi"]'); await fli(200);
   rresht('menyja hapet me 5 zgjedhje', (await c.eval('document.querySelectorAll(".gjumi-menyja [role=menuitemradio]").length')) === 5);
   await klik('.gjumi-menyja [role=menuitemradio]'); await fli(400);
-  rresht('«15 min» te butoni, menyja mbyllet', /15 min/.test(await tekst('.gjumi > .vegel')) && !(await c.eval('!!document.querySelector(".gjumi-menyja")')), await tekst('.gjumi > .vegel'));
-  await klik('.gjumi > .vegel'); await fli(200);
-  rresht('«Ndalet pas 14:5x» te menyja', /Ndalet pas 1[45]:\d\d/.test(await tekst('.gjumi-titull')), await tekst('.gjumi-titull'));
+  rresht('«15 min»: ⋯ me pikë, menyja mbyllet', (await c.eval(GJ)) === '15' && (await c.eval('!!document.querySelector(".lj-me-b .lj-me-pika")')) && !(await c.eval('!!document.querySelector(".lj-me-m")')), await c.eval(GJ));
+  await klik('.lj-me-b'); await fli(200);
+  rresht('«ndalet pas 14:5x» te menyja', /ndalet pas 1[45]:\d\d/.test(await tekst('[data-me="gjumi"] em')), await tekst('[data-me="gjumi"] em'));
+  await klik('.lj-me-r[data-me="gjumi"]'); await fli(200);
   await klik('.gjumi-menyja .fik'); await fli(300);
-  rresht('«Fike» e heq', !/min/.test(await tekst('.gjumi > .vegel')));
+  rresht('«Fike» e heq', (await c.eval(GJ)) === '' && !(await c.eval('!!document.querySelector(".lj-me-b .lj-me-pika")')));
 
   // ── F ──
   console.log('\n  F. kërkimi dhe ⏭');
@@ -452,7 +456,7 @@ try {
   // rrinë brenda një kutie që rrëshqet: për to mjafton që të mos dalin
   // anash — poshtë janë thjesht më tej në listë (prova e parë i numëroi).
   const jashte = () => c.eval('(function(){var v=[];var W=innerWidth,H=innerHeight;'
-    + 'document.querySelectorAll(".koka, .tabet, .fav, .lojtari, .lj1, .lj2, .lj3, .sirtari, .qendra").forEach(function(e){var r=e.getBoundingClientRect();if(r.right>W+0.5||r.bottom>H+0.5||r.left<-0.5) v.push(e.className+" "+Math.round(r.right)+"×"+Math.round(r.bottom))});'
+    + 'document.querySelectorAll(".koka, .tabet, .fav, .lojtari, .lj1, .lj-ctrl, .lj3, .sirtari, .qendra").forEach(function(e){var r=e.getBoundingClientRect();if(r.right>W+0.5||r.bottom>H+0.5||r.left<-0.5) v.push(e.className+" "+Math.round(r.right)+"×"+Math.round(r.bottom))});'
     + 'var q=document.querySelector(".qendra").getBoundingClientRect();'
     + 'document.querySelectorAll(".karta, .cipat button, .rrjeta .st, .ruajt li, .yt, .sirtari-x").forEach(function(e){var r=e.getBoundingClientRect();var k=e.closest(".sirtari")?document.querySelector(".sirtari").getBoundingClientRect():q;if(r.right>k.right+0.5) v.push(e.className+" djathtas "+Math.round(r.right)+">"+Math.round(k.right))});'
     // Koka: butonat e Windows-it zënë 138px djathtas; asgjë që klikohet nën to,
@@ -601,9 +605,10 @@ try {
   const luanEMadhja = () => c.eval('!!document.querySelector(".karta .live")');
 
   rresht('butonat e shiritit kapen te procesi kryesor', kapShiritin === true);
-  rresht('butoni «Tani po luan», i fundit djathtas', await c.eval('(function(){var b=document.querySelector(".lj3 .mini-hap");return !!b&&b===document.querySelector(".lj3").lastElementChild})()'));
+  rresht('⋯ «Më shumë», i fundit djathtas (mokapi 35)', await c.eval('(function(){var b=document.querySelector(".lj3 .lj-me");return !!b&&b===document.querySelector(".lj3").lastElementChild})()'));
   const madhjaPara = await eMadhja();
-  await klik('.lj3 .mini-hap');
+  await klik('.lj-me-b'); await fli(200);
+  await klik('.lj-me-r[data-me="mini"]');
   let m = await lidhMinin();
   const pas = await pritDritaret((d) => d.some((x) => x.mini && x.duket) && d.some((x) => !x.mini && !x.duket));
   rresht('e vogla del, e madhja fshihet', !!pas, JSON.stringify((pas || await dritaret()).map((x) => (x.mini ? 'mini ' : 'madhe ') + (x.duket ? 'duket' : 'fshehur'))));

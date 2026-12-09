@@ -30,7 +30,8 @@ import {
 import Statistikat, { Periudha, intervali } from './Statistikat.jsx';
 import { TeDhenatEKenges, TeDhenatEShumave, NdreqEmrat } from './Emrat.jsx';
 import Prerja from './Prerja.jsx';
-import { BreziIFigures, FiguraEPlote } from './Figurat.jsx';
+import { FiguraEPlote } from './Figurat.jsx';
+import Skena from './Skena.jsx';
 import { mundTePritet } from '../../perbashket/prerja.js';
 
 export { kohaEGjithe, formatiIKenges } from './Tabela.jsx';
@@ -131,7 +132,7 @@ function Menyja({ menyja, mbyll, m, hapTeDhenat, teMiat, shtoTeLista, listeERe, 
 
 // ── pamja kryesore ───────────────────────────────────────────────────────
 export default function Muzika({ m, ls, filtri, segmenti, setSegmenti, renditja, setRenditja, zgjedhur, setZgjedhur, hapTeDhenat, an, kerkesa,
-  figurat, ndryshoFigurat, pamja, setPamja, burimiFig, dukshmeFig }) {
+  figurat, ndryshoFigurat, pamja, setPamja, burimiFig, dukshmeFig, hapTekstin }) {
   const { bib } = m;
   const [menyja, setMenyja] = useState(null);       // menyja e një kënge (ose disave)
   const [menyjaL, setMenyjaL] = useState(null);     // menyja e një liste
@@ -143,6 +144,7 @@ export default function Muzika({ m, ls, filtri, segmenti, setSegmenti, renditja,
   const [njoftimi, setNjoftimi] = useState(null);
   const [teReja, setTeReja] = useState(() => new Set());   // këngët e prera «si të reja», sa është hapur Muzika
   const [periudha, setPeriudha] = useState('30');
+  const [tabP, setTabP] = useState('kenget');        // paneli i skenës (mokapi 35): kenget · radha · listat
   const butoniShto = useRef(null);
   const mbyllMenyne = useMemo(() => () => setMenyja(null), []);
   const mbyllMenyneL = useMemo(() => () => setMenyjaL(null), []);
@@ -193,7 +195,9 @@ export default function Muzika({ m, ls, filtri, segmenti, setSegmenti, renditja,
   }, [bib.kenget]);
 
   // ── listat (llogariten vetëm kur shihen) ──
-  const neListat = segmenti === 'listat';
+  // Edhe paneli «Listat» i skenës i do (mokapi 35).
+  const skena = !!m.aktuale && pamja !== 'biblioteka' && pamja !== 'plote';
+  const neListat = segmenti === 'listat' || (skena && tabP === 'listat');
   const gati = useMemo(() => {
     if (!neListat) return null;
     const kufiri = Date.now() - 30 * 86400000;
@@ -539,18 +543,29 @@ export default function Muzika({ m, ls, filtri, segmenti, setSegmenti, renditja,
   const menyjaEGjalle = menyja ? { ...menyja, kenga: m.sipasId.get(menyja.kenga.id) || menyja.kenga } : null;
   const dl = dritarja;
 
-  // FIGURAT (mokapi 20): «gjithë faqja» zë vendin e listës; brezi rri mbi çdo
-  // tabelë këngësh (Këngët, një listë, një autor), kur ka një këngë për të treguar.
-  if (pamja === 'plote' && figurat?.shfaq && m.aktuale) {
+  // MOKAPI 35 A: kur ka një këngë, «Muzika» është SKENA (kënga · teksti/figura ·
+  // paneli); ⤢ te paneli hap bibliotekën (tabela), «‹ Tani po luan» kthen.
+  // «Gjithë faqja» e figurës (mokapi 20) mbetet, nga ⤢ i figurës.
+  if (pamja === 'plote' && m.aktuale) {
     return <FiguraEPlote m={m} figurat={figurat} ndryshoFigurat={ndryshoFigurat} kthehu={() => setPamja(null)} burimi={burimiFig} dukshme={dukshmeFig} />;
   }
-  const brezi = rradha !== null && figurat?.shfaq && m.aktuale
-    ? <BreziIFigures m={m} figurat={figurat} ndryshoFigurat={ndryshoFigurat} hapPlote={() => setPamja('plote')} burimi={burimiFig} dukshme={dukshmeFig} />
-    : null;
+  const listatEPanelit = skena && tabP === 'listat'
+    ? [...LISTAT_GATI.map(([id, emri]) => ({ id, emri, lloji: 'gati' })), ...ls.listat]
+    : [];
   return (
-    <main className="qendra muzika">
-      {koka || (
+    <main className={'qendra muzika' + (skena ? ' me-skene' : '')}>
+      {skena && (
+        <Skena m={m} figurat={figurat} ndryshoFigurat={ndryshoFigurat} burimi={burimiFig} dukshme={dukshmeFig}
+          hapPlote={() => setPamja('plote')} hapBiblioteken={() => setPamja('biblioteka')} hapMenyne={hapMenyne} hapTekstin={hapTekstin}
+          tab={tabP} setTab={setTabP} kenget={dukshme} listat={listatEPanelit} listaMeKenge={listaMeKenge} />
+      )}
+      {!skena && (koka || (
         <div className="nen-r">
+          {m.aktuale && (
+            <button type="button" className="pil sk-kthe" onClick={() => setPamja(null)} title="Kthehu te kënga që luan">
+              <ChevronLeft size={14} /> Tani po luan
+            </button>
+          )}
           <div className="seg" role="tablist" aria-label="Pamjet e muzikës">
             {SEGMENTET.map(([id, emri]) => (
               <button type="button" key={id} role="tab" aria-selected={segmenti === id} className={segmenti === id ? 'on' : ''}
@@ -561,9 +576,8 @@ export default function Muzika({ m, ls, filtri, segmenti, setSegmenti, renditja,
           </div>
           <div className="nen-dj">{djathtas}</div>
         </div>
-      )}
-      {brezi}
-      {permbajtja}
+      ))}
+      {!skena && permbajtja}
 
       {menyjaEGjalle && (
         <Menyja menyja={menyjaEGjalle} mbyll={mbyllMenyne} m={m} hapTeDhenat={hapTeDhenat} teMiat={ls.teMiat}

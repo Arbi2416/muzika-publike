@@ -26,7 +26,7 @@ const afer = (a, b, e = 1e-6) => Math.abs(a - b) <= e;
 {
   pohim('gjashtë figura: «Katrori» i pari, pastaj të pesat e mokapit', njesoj(F.FIGURAT.map((f) => f.id), ['katrori', 'shtyllat', 'vala', 'rrethi', 'yjet', 'aurora']));
   pohim('«Katrori» s’ka kanavacë; të tjerat po; e panjohura jo', !F.kaKanavace('katrori') && ['shtyllat', 'vala', 'rrethi', 'yjet', 'aurora'].every(F.kaKanavace) && !F.kaKanavace('??') && !F.kaKanavace(''));
-  pohim('telefoni nis me «Katrorin»', F.FIGURA_E_TELEFONIT === 'katrori' && njesoj(F.normalizoFigurat(null, F.figuratParazgjedhur(F.FIGURA_E_TELEFONIT)), { shfaq: true, figura: 'katrori', mini: true, ndalur: false, piktura: 'malet' }));
+  pohim('telefoni nis me «Katrorin»', F.FIGURA_E_TELEFONIT === 'katrori' && njesoj(F.normalizoFigurat(null, F.figuratParazgjedhur(F.FIGURA_E_TELEFONIT)), { shfaq: true, figura: 'katrori', mini: true, ndalur: false, piktura: 'malet', qendra: 'teksti' }));
   pohim('telefoni: figura e panjohur → «Katrori», e njohura mbetet', F.normalizoFigurat({ figura: 'x' }, F.figuratParazgjedhur('katrori')).figura === 'katrori' && F.normalizoFigurat({ figura: 'vala' }, F.figuratParazgjedhur('katrori')).figura === 'vala');
   pohim('kompjuteri: «Katrori» i ruajtur mbetet', F.normalizoFigurat({ figura: 'katrori' }).figura === 'katrori');
   {
@@ -37,11 +37,12 @@ const afer = (a, b, e = 1e-6) => Math.abs(a - b) <= e;
     const bosh = F.burimiNgaMotori({ lexoFiguren: () => false });
     pohim('burimiNgaMotori: motori pa zë → false, të dhënat mbeten zero', !bosh.perditeso() && bosh.d.brezat.every((x) => x === 0) && !F.burimiNgaMotori(null).perditeso());
   }
-  pohim('parazgjedhja: shfaq, shtyllat, edhe te «Tani po luan», pa pikturë (Malet e zërit gati)', njesoj(F.normalizoFigurat(null), { shfaq: true, figura: 'shtyllat', mini: true, ndalur: false, piktura: 'malet' }));
-  pohim('normalizimi: vetëm fushat që njeh', njesoj(F.normalizoFigurat({ shfaq: false, figura: 'vala', mini: false, ndalur: true, piktura: 'nata', tjeter: 1, __proto__: { x: 1 } }), { shfaq: false, figura: 'vala', mini: false, ndalur: true, piktura: 'nata' }));
-  pohim('normalizimi: figura/piktura e panjohur → parazgjedhja, jo-boolean → parazgjedhja', njesoj(F.normalizoFigurat({ shfaq: 'po', figura: 'alchemy', mini: 0, ndalur: 1, piktura: '../x.png' }), { shfaq: true, figura: 'shtyllat', mini: true, ndalur: false, piktura: 'malet' }));
+  pohim('parazgjedhja: shfaq, shtyllat, edhe te «Tani po luan», pa pikturë (Malet e zërit gati)', njesoj(F.normalizoFigurat(null), { shfaq: true, figura: 'shtyllat', mini: true, ndalur: false, piktura: 'malet', qendra: 'teksti' }));
+  pohim('normalizimi: vetëm fushat që njeh', njesoj(F.normalizoFigurat({ shfaq: false, figura: 'vala', mini: false, ndalur: true, piktura: 'nata', tjeter: 1, __proto__: { x: 1 } }), { shfaq: false, figura: 'vala', mini: false, ndalur: true, piktura: 'nata', qendra: 'teksti' }));
+  pohim('normalizimi: figura/piktura e panjohur → parazgjedhja, jo-boolean → parazgjedhja', njesoj(F.normalizoFigurat({ shfaq: 'po', figura: 'alchemy', mini: 0, ndalur: 1, piktura: '../x.png' }), { shfaq: true, figura: 'shtyllat', mini: true, ndalur: false, piktura: 'malet', qendra: 'teksti' }));
   pohim('normalizimi: «ime» e vjetër → Malet e zërit (mokapi 33)', F.normalizoFigurat({ piktura: 'ime' }).piktura === 'malet');
-  pohim('normalizimi: cilësimet e vjetra (para mokapit 21) mbeten pa pikturë', njesoj(F.normalizoFigurat({ shfaq: true, figura: 'aurora', mini: false }), { shfaq: true, figura: 'aurora', mini: false, ndalur: false, piktura: 'malet' }));
+  pohim('normalizimi: cilësimet e vjetra (para mokapit 21) mbeten pa pikturë', njesoj(F.normalizoFigurat({ shfaq: true, figura: 'aurora', mini: false }), { shfaq: true, figura: 'aurora', mini: false, ndalur: false, piktura: 'malet', qendra: 'teksti' }));
+  pohim('mokapi 35: «qendra» teksti · figura · kopertina, e panjohura → teksti', F.normalizoFigurat({ qendra: 'figura' }).qendra === 'figura' && F.normalizoFigurat({ qendra: 'kopertina' }).qendra === 'kopertina' && F.normalizoFigurat({ qendra: 'x' }).qendra === 'teksti');
   pohim('figura tjetër: rrethore, «Katrori» pas «Aurorës»', F.figuraTjeter('katrori') === 'shtyllat' && F.figuraTjeter('shtyllat') === 'vala' && F.figuraTjeter('aurora') === 'katrori' && F.figuraTjeter('??') === 'katrori');
   pohim('eshteFigure', F.eshteFigure('yjet') && !F.eshteFigure('') && !F.eshteFigure('constructor'));
 }

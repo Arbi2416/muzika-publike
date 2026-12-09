@@ -12,7 +12,7 @@ import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } fr
 import { Film, Music, Radio as RadioIkona, Search, Star, X } from 'lucide-react';
 import { normalizoTemen } from '../../perbashket/temat.js';
 import { normalizoIkonen } from '../../perbashket/ikonat.js';
-import { kaKanavace, normalizoFigurat } from '../../perbashket/figurat.js';
+import { kaKanavace, normalizoFigurat, QENDRAT } from '../../perbashket/figurat.js';
 import { burimiNgaMotori, useFiguraEMinit } from './Figurat.jsx';
 import { vendosTemen } from './tema.js';
 import Cilesimet from './Cilesimet.jsx';
@@ -110,7 +110,6 @@ export default function App() {
   const ndryshoFigurat = useCallback((v) => setFigurat((f) => normalizoFigurat({ ...f, ...v })), []);
   // A shihet e madhja, a është hapur «Tani po luan» (procesi kryesor e thotë).
   const [pamjaD, setPamjaD] = useState({ dukshme: true, mini: false });
-  useEffect(() => { if (!figurat.shfaq) setPamjaM(null); }, [figurat.shfaq]);
   useEffect(() => ura?.figura?.kurPamje?.((p) => setPamjaD({ dukshme: p?.dukshme !== false, mini: p?.mini === true })), []);
   const [interneti, setInterneti] = useState(null);   // { pyetja, stacionet, duke, gabim }
   // Sirtarët nisin gjithmonë të mbyllur: AB-ja i do të fshehur. Një në një kohë.
@@ -266,7 +265,9 @@ export default function App() {
     }
   }, [aktivi]);
   // Teksti lexohet edhe për figurën në gjithë faqen (rreshti që këndohet del mbi të).
-  useEffect(() => { m.setTekstiHapur(sirtari === 'teksti' || (pamjaM === 'plote' && figurat.shfaq)); }, [sirtari, pamjaM, figurat.shfaq]);   // eslint-disable-line react-hooks/exhaustive-deps
+  // Mokapi 35 A: skena e këngës shihet (kënga del vetëm aty, jo edhe poshtë).
+  const skenaDukshme = skeda === 'muzika' && !!m.aktuale && pamjaM !== 'biblioteka';
+  useEffect(() => { m.setTekstiHapur(sirtari === 'teksti' || skenaDukshme); }, [sirtari, skenaDukshme]);   // eslint-disable-line react-hooks/exhaustive-deps
   // Figura e brezit dhe e gjithë faqes: nga motori, 64 breza, 256 pika vale.
   const burimiFig = useMemo(() => burimiNgaMotori(m.motori), [m.motori]);
   // «Tani po luan» merr figurën vetëm kur është hapur dhe luan një këngë —
@@ -403,10 +404,10 @@ export default function App() {
         return;
       }
       if (e.key === 'Escape') { setSirtari(null); setDritarja(null); return; }
-      // V: figura shfaqet / fshihet (mokapi 20).
+      // V: në mes të skenës — Teksti → Figura → Kopertina (mokapi 35 A).
       if ((e.key === 'v' || e.key === 'V') && !shkruan && !e.ctrlKey && !e.altKey && !e.metaKey && !document.querySelector('.dlg')) {
         e.preventDefault();
-        setFigurat((f) => ({ ...f, shfaq: !f.shfaq }));
+        setFigurat((f) => normalizoFigurat({ ...f, qendra: QENDRAT[(QENDRAT.indexOf(f.qendra) + 1) % QENDRAT.length] }));
         return;
       }
       const rrëshqitës = ne && ne.tagName === 'INPUT' && ne.type === 'range';
@@ -490,7 +491,8 @@ export default function App() {
         {muzike ? (
           <Muzika m={m} ls={ls} filtri={filtriM} segmenti={segmenti} setSegmenti={setSegmenti} renditja={renditja} setRenditja={setRenditja}
             zgjedhur={zgjedhur} setZgjedhur={setZgjedhur} hapTeDhenat={hapTeDhenat} an={an} kerkesa={kerkesaM}
-            figurat={figurat} ndryshoFigurat={ndryshoFigurat} pamja={pamjaM} setPamja={setPamjaM} burimiFig={burimiFig} dukshmeFig={pamjaD.dukshme} />
+            figurat={figurat} ndryshoFigurat={ndryshoFigurat} pamja={pamjaM} setPamja={setPamjaM} burimiFig={burimiFig} dukshmeFig={pamjaD.dukshme}
+            hapTekstin={() => setSirtari('teksti')} />
         ) : videoS ? (
           <Video v={v} filtri={filtriV} zeri={zeriIVertete} hapKengenPerPrerje={hapKengenPerPrerje} luajKengen={(id) => m.luajId(id)} pamja={pamjaV} setPamja={setPamjaV} />
         ) : (
@@ -546,6 +548,7 @@ export default function App() {
         vendosGjumin={gj.vendosGjumin}
         sirtari={sirtari}
         ndryshoSirtarin={ndryshoSirtarin}
+        skenaDukshme={skenaDukshme}
         dritarja={dritarja}
         setDritarja={setDritarja}
         butoniTingullit={butoniTingullit}

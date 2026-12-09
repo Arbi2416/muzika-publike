@@ -29,7 +29,7 @@ import { lexoShpejtesineEKenges, shkruajShpejtesineEKenges } from '../../perbash
 import { zgjerimi, ZGJERIMET_E_LUAJTSHME } from '../../perbashket/etiketat.js';
 import { lexoListat } from './listatEBazes.js';
 import { lexoSkedarin, shtegulLRC, dekodoTekstin } from './biblioteka.js';
-import { DOSJA_E_KENGEVE, emriILire as emriILireNeDosje } from './shtigjet.js';
+import { DOSJA_E_KENGEVE, SQL_PA_DOSJET, emriILire as emriILireNeDosje } from './shtigjet.js';
 
 export const DOSJA_NGA_KOMPJUTERI = DOSJA_E_KENGEVE + '/' + S.DOSJA_NGA_KOMPJUTERI;
 /** Sa vend lë të lirë te iPhone-i (bajte). */
@@ -211,7 +211,7 @@ export function krijoSinkronizimin({ db, fs, rrjeti, skano = async () => {}, rua
     const kr = new Map();
     const idNeG = new Map();
     for (const r of db.getAllSync(`SELECT id, gjurma, shtegu, madhesia, ylli, bpmIme, bpmBurimi, shpejtesia, titulli, autori, albumi, nr, viti, kohezgjatja, emratPara, degjime, degjuarFundit
-      FROM kenget WHERE gjurma <> '' AND mungon = 0 ORDER BY id`)) {
+      FROM kenget WHERE gjurma <> '' AND mungon = 0 AND ${SQL_PA_DOSJET} ORDER BY id`)) {
       idNeG.set(r.id, r.gjurma);
       if (!kr.has(r.gjurma)) kr.set(r.gjurma, r);
     }
@@ -382,7 +382,7 @@ export function krijoSinkronizimin({ db, fs, rrjeti, skano = async () => {}, rua
       if (!kr.has(s.gjurma) && !(s.shtegu && fs.ekziston(s.shtegu))) shenoKengen(s.gjurma, 'fshire');
     }
     // Kënga që iPhone-i e ka në një skedar tjetër (autori + titulli + koha) s'vjen dy herë.
-    const tr = S.krijoTreguesinEKengeve(db.getAllSync("SELECT autori, titulli, kohezgjatja FROM kenget WHERE gjurma <> '' AND mungon = 0"));
+    const tr = S.krijoTreguesinEKengeve(db.getAllSync("SELECT autori, titulli, kohezgjatja FROM kenget WHERE gjurma <> '' AND mungon = 0 AND " + SQL_PA_DOSJET));
     const kaGjurmen = plani.filter((x) => !kr.has(x.g) && gjendjaE(x.g)?.gjendja !== 'fshire');
     const per = kaGjurmen.filter((x) => !tr.ka({ autori: x.a, titulli: x.t, kohezgjatja: x.ms }));
     const teNjejta = kaGjurmen.length - per.length;
