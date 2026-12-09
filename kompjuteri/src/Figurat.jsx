@@ -21,7 +21,6 @@ import {
   FIGURAT, GJATESIA_E_PAKETES, PAKETA, burimiNgaMotori, ngjyratMePalete, paletaNgaEmri, paletaNgaPikselat, figuraTjeter, kaLevizje, paketo, shpaketo, teDhenaBosh, zbehTeDhenat,
 } from '../../perbashket/figurat.js';
 import { emriIPiktures, pikturaTjeter, svgEPiktures } from '../../perbashket/pikturat.js';
-import { TEMAT } from '../../perbashket/temat.js';
 import { rreshtiNeCast } from '../../perbashket/lrc.js';
 import { bpmEKenges, shkruajBPM } from '../../perbashket/bpm.js';
 import { krijoVizatuesin, lexoNgjyrat } from './vizatimiIFigurave.js';
@@ -47,10 +46,9 @@ export function burimiNgaPaketat() {
   };
 }
 
-// ── ngjyrat te «E Zezë AMOLED» (mokapi 37 B) ──────────────────────────────
-// Tema njëngjyrëshe: figura merr ngjyrat e kopertinës (lexuar NJË herë për
-// foto, 32×32); pa foto ose foto pa ngjyrë → ngjyra e katrorit (nga emri).
-const eshteNjengjyreshe = () => !!TEMAT[document.documentElement.dataset.tema]?.njengjyreshe;
+// ── ngjyrat e figurës nga kopertina (mokapi 37 B; 38 A: te TË GJITHA temat) ─
+// Figura merr ngjyrat e kopertinës (lexuar NJË herë për foto, 32×32); pa foto
+// ose foto pa ngjyrë → ngjyra e katrorit (nga emri). Sfondi mbetet i temës.
 const PALETAT = new Map();   // adresa e fotos → paleta | null
 function paletaEFotos(url) {
   if (PALETAT.has(url)) return Promise.resolve(PALETAT.get(url));
@@ -72,23 +70,16 @@ function paletaEFotos(url) {
   });
 }
 export function usePaletaEFigures(emri, kopertina) {
-  const [mono, setMono] = useState(eshteNjengjyreshe);
-  useEffect(() => {
-    const mo = new MutationObserver(() => setMono(eshteNjengjyreshe()));
-    mo.observe(document.documentElement, { attributes: true, attributeFilter: ['data-tema'] });
-    return () => mo.disconnect();
-  }, []);
   const [paleta, setPaleta] = useState(null);
   useEffect(() => {
-    if (!mono) { setPaleta(null); return undefined; }
     const ngaEmri = paletaNgaEmri(emri);
     if (!kopertina) { setPaleta(ngaEmri); return undefined; }
     let gjalle = true;
     if (PALETAT.has(kopertina)) setPaleta(PALETAT.get(kopertina) || ngaEmri);
     else paletaEFotos(kopertina).then((p) => { if (gjalle) setPaleta(p || ngaEmri); });
     return () => { gjalle = false; };
-  }, [mono, emri, kopertina]);
-  return mono ? paleta : null;
+  }, [emri, kopertina]);
+  return paleta;
 }
 
 // ── kanavaca ──────────────────────────────────────────────────────────────
@@ -97,7 +88,7 @@ export function Figura({ figura, burimi, luan, dukshme = true, onClick, disk = n
   const kanv = useRef(null);
   const viz = useMemo(krijoVizatuesin, []);
   const props = useRef(null);
-  const paleta = usePaletaEFigures(emriK, kopertina);   // mokapi 37 B: vetëm te «E Zezë AMOLED»
+  const paleta = usePaletaEFigures(emriK, kopertina);   // mokapi 38 A: ngjyrat nga kopertina
   props.current = { figura, burimi, luan, dukshme, paleta };
   const nisRef = useRef(null);
 

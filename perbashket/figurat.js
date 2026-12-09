@@ -16,9 +16,9 @@
 import { PIKTURA_E_PARAZGJEDHUR, eshtePikture } from './pikturat.js';
 import { ngjyraEStacionit } from './stacionet.js';
 
-// ── NGJYRAT E FIGURËS TE «E ZEZË AMOLED» (mokapi 37 B, AB 9 dhjetor: «2 B») ─
-// Tema njëngjyrëshe i bënte figurat gri, ndërsa kopertina kishte ngjyra. Te kjo
-// temë figura merr ngjyrat e KOPERTINËS së këngës (sfondi mbetet krejt i zi);
+// ── NGJYRAT E FIGURËS NGA KOPERTINA (mokapi 37 B: AMOLED; 38 A, AB 10 dhjetor:
+// «A, bëje për të dy» = TË GJITHA temat). Figura merr ngjyrat e KOPERTINËS së
+// këngës (sfondi mbetet i temës);
 // pa foto (ose foto bardh e zi) → ngjyra e katrorit me inicialet (nga emri).
 // Vetëm `green` (fundi i shtyllave, vala R), `gold` dhe `gold2` ndërrohen.
 export function hslNeRgb(h, s, l) {

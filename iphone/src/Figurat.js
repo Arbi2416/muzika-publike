@@ -72,16 +72,14 @@ function usePlaniIPare() {
   return aktive;
 }
 
-// ── ngjyrat te «E Zezë AMOLED» (mokapi 37 B, AB 9 dhjetor: «2 B») ──────────
-// Tema njëngjyrëshe: figura merr ngjyrat e kopertinës (lexuar NJË herë për
-// foto, 32×32 me Skia); pa foto ose foto pa ngjyrë → ngjyra e katrorit (emri).
+// ── ngjyrat e figurës nga kopertina (mokapi 37 B; 38 A, AB 10 dhjetor: «A,
+// bëje për të dy») — te TË GJITHA temat: lexuar NJË herë për foto, 32×32 me
+// Skia; pa foto ose foto pa ngjyrë → ngjyra e katrorit (emri). Sfondi i temës.
 const PALETAT = new Map();   // uri e kopertinës → paleta | null
 export function usePaletaEFigures(k, emri) {
-  const { njengjyreshe } = useTema();
-  const uri = useKopertina(njengjyreshe ? k : null);
+  const uri = useKopertina(k);
   const [paleta, setPaleta] = useState(null);
   useEffect(() => {
-    if (!njengjyreshe) { setPaleta(null); return undefined; }
     const ngaEmri = paletaNgaEmri(emri);
     if (!uri) { setPaleta(ngaEmri); return undefined; }
     if (PALETAT.has(uri)) { setPaleta(PALETAT.get(uri) || ngaEmri); return undefined; }
@@ -92,8 +90,8 @@ export function usePaletaEFigures(k, emri) {
       if (gjalle) setPaleta(p || ngaEmri);
     });
     return () => { gjalle = false; };
-  }, [njengjyreshe, uri, emri]);
-  return njengjyreshe ? paleta : null;
+  }, [uri, emri]);
+  return paleta;
 }
 
 // ── figura që lëviz (Skia) ──────────────────────────────────────────────
