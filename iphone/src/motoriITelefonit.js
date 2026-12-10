@@ -24,14 +24,33 @@ export function pergatitSesionin() {
   try { AudioManager.observeAudioInterruptions(true); } catch { /* */ }
 }
 
+// NJË lojtar expo-audio për të gjitha këngët > 20 min, që s'lirohet KURRË
+// (AB, 10 dhjetor: «fillon gjysmë sekondi zëri, pastaj ndalet»). Edhe
+// `release()`, jo vetëm `remove()`, e çregjistron lojtarin me
+// `keepAudioSessionActive` → expo-audio e fik seancën e zërit 100 ms më vonë,
+// nën këngën që sapo nisi: motori ndalet, ekrani thotë «luan». Sa jeton ky
+// lojtar (i heshtur, pa skedar), seanca mbetet e Muzikës.
+let gjati = null;   // { p, tani }: `tani` = rrjedha që i merr ngjarjet
+function lojtariIGjate() {
+  if (gjati) return gjati;
+  const p = createAudioPlayer(null, { updateInterval: 500, keepAudioSessionActive: true });
+  const g = { p, tani: null };
+  p.addListener('playbackStatusUpdate', (s) => g.tani?.(s));
+  gjati = g;
+  return g;
+}
+
 function krijoRrjedhen(uri, { kurMbaron, kurGabim }) {
-  const p = createAudioPlayer({ uri }, { updateInterval: 500, keepAudioSessionActive: true });
+  const g = lojtariIGjate();
+  const { p } = g;
   let mbaroi = false;
   let gabuar = false;
-  const nen = p.addListener('playbackStatusUpdate', (s) => {
+  const degjo = (s) => {
     if (s?.error && !gabuar) { gabuar = true; kurGabim(s.error); return; }
     if (s?.didJustFinish && !mbaroi) { mbaroi = true; kurMbaron(); }
-  });
+  };
+  p.replace({ uri });
+  g.tani = degjo;
   return {
     luaj: () => { mbaroi = false; p.play(); },
     pauzo: () => p.pause(),
@@ -43,15 +62,12 @@ function krijoRrjedhen(uri, { kurMbaron, kurGabim }) {
       try { p.shouldCorrectPitch = !!ruajTonin; } catch { /* */ }
       try { p.setPlaybackRate(v, 'high'); } catch { /* */ }
     },
-    // KURTH: `remove()` i expo-audio s'e ndal AVPlayer-in (vazhdon deri sa ta
-    // mbledhë kujtesa) dhe, për një lojtar me `keepAudioSessionActive`, e fik
-    // seancën e zërit 100 ms më vonë — nën këngën që sapo nisi. Prandaj: heshtje,
-    // `pause()` (për këtë lojtar s'e fik seancën) dhe `release()` (e ndal dhe e liron).
     mbyll: () => {
-      try { nen.remove(); } catch { /* */ }
+      if (g.tani !== degjo) return;
+      g.tani = null;
       try { p.volume = 0; } catch { /* */ }
       try { p.pause(); } catch { /* */ }
-      try { p.release(); } catch { /* */ }
+      try { p.replace(null); } catch { /* */ }
     },
   };
 }

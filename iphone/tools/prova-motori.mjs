@@ -806,4 +806,39 @@ const meShpejtesi = (bota, sipas) => {
   eq(analizuesit.length, 3, 'thirrja e dytë s’krijon të tjerë');
 }
 
+// ── iPhone-i e ndal motorin vendas pa njoftuar (AB, 10 dhjetor: nga «Dosjet»
+// te një këngë: gjysmë sekondi zë, pastaj heshtje me ekranin «luan») ───────
+{
+  const gjate = KUFIRI_I_DEKODIMIT / 1000 + 60;
+  const bota = krijoBoten({ kohezgjatjet: { 2: 60 } });
+  const { m } = bota.motori();
+  m.luaj(k(1, gjate), 30);
+  await bota.ecen(1);
+  m.luaj(k(2, 60));
+  await bota.ecen(0.5);
+  eq(bota.rrjedhat[0].mbyllur, true, 'rrjedha e gjatë u mbyll');
+  const vendi = m.pozicioni();
+  // Si te iPhone-i: JS-ja e mendon «running», ora s'ecën.
+  let ringjallje = 0;
+  const vdis = (ngjallet) => { const x = bota.ctx; x.state = 'vdekur'; x.resume = async () => { ringjallje++; if (!ngjallet) throw new Error('s’ndizet'); x.state = 'running'; }; };
+  vdis(true);
+  await bota.ecen(1);
+  eq([ringjallje, m.gjendja.luan], [1, true], 'motori rindizet vetë, pa pauzë');
+  ok(m.pozicioni() > vendi && m.pozicioni() < vendi + 1, 'vazhdon aty ku ishte: ' + m.pozicioni());
+  eq(tingellojne(bota).length, 1, 'një zë i vetëm');
+  await bota.ecen(3);
+  eq(ringjallje, 1, 'kur ora ecën, s’preket më');
+  vdis(false);
+  await bota.ecen(5);
+  eq(m.gjendja.luan, false, 's’ndizet dot → ekrani thotë pauzë');
+  m.luaj(k(2, 60));
+  bota.ctx.resume = async () => { bota.ctx.state = 'running'; };
+  bota.ctx.state = 'running';
+  await bota.ecen(1);
+  eq(m.gjendja.luan, true, 'kënga tjetër niset normalisht');
+  // Lojtari i këngëve të gjata s'lirohet kurrë: lirimi e fik seancën e zërit.
+  const burimi = (await import('node:fs')).readFileSync(new URL('../src/motoriITelefonit.js', import.meta.url), 'utf8').replace(/^\s*\/\/.*$/gm, '');
+  eq(/\bp\.(release|remove)\(\)/.test(burimi), false, 'lojtari i gjatë s’lirohet');
+}
+
 console.log(`prova e motorit të telefonit: në rregull — ${pohime} pohime`);

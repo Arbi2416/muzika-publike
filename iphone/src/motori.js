@@ -283,6 +283,8 @@ export class Motori {
 
   nisOren() {
     if (this.tiku) return;
+    this.oraFundit = -1;
+    this.ngrirje = 0;
     this.tiku = this.ora.setInterval(() => this.tik(), TIKU);
   }
 
@@ -517,11 +519,26 @@ export class Motori {
     }
     if (!this.ctx || this.promovo()) return;
     const tani = this.koha();
+    if (this.oraNgriu(tani)) return;
     const r = this.iRadhes;
     const z = this.zeri;
     if (!z || this.ab || tani < z.fundi - 0.01) return;
     if (r?.kenga) { this.luaj(r.kenga, 0, { kaloi: true }); return; }
     if (!this.gjendja.pret) this.mbaroi();
+  }
+
+  /**
+   * Ora e kontekstit s'ecën ndërsa kënga «luan»: iPhone-i e ka ndalur motorin
+   * vendas pa njoftuar (seanca e zërit u fik ose u ndërrua nga expo-audio /
+   * expo-video). Rindizet vetë, aty ku ishte; po s'ndizet dot → pauzë, që
+   * ekrani të mos thotë «luan» pa zë.
+   */
+  oraNgriu(tani) {
+    if (!this.zeri || tani !== this.oraFundit) { this.oraFundit = tani; this.ngrirje = 0; return false; }
+    this.ngrirje += 1;
+    if (this.ngrirje > 12) { this.ngrirje = 0; this.pauzo(); return true; }   // ~3 s
+    if (this.ngrirje % 2 === 0) { try { this.ctx.resume()?.catch?.(() => {}); } catch { /* */ } }
+    return true;
   }
 
   pauzo() {
