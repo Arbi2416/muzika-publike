@@ -13,7 +13,7 @@
 // Këtu jetojnë vetëm rregullat dhe llogaritë pa UI (provohen me node):
 // brezat logaritmikë nga FFT-ja, vala e qëndrueshme (si oshiloskopi), paketa
 // që i shkon dritares së vogël. Vizatimi është te secili aplikacion.
-import { PIKTURA_E_PARAZGJEDHUR, eshtePikture } from './pikturat.js';
+import { PIKTURAT, PIKTURA_E_PARAZGJEDHUR, eshtePikture } from './pikturat.js';
 import { ngjyraEStacionit } from './stacionet.js';
 
 // ── NGJYRAT E FIGURËS NGA KOPERTINA (mokapi 37 B: AMOLED; 38 A, AB 10 dhjetor:
@@ -78,7 +78,7 @@ export const ngjyratMePalete = (k, p) => (p ? { ...k, green: p.green, gold: p.go
 
 // «Katrori» (AB, 2 dhjetor: «ndër figurat… të jetë dhe ajo që është tani, një
 // ngjyrë me inicialet») = kopertina e sotme me ngjyrë: e para te radha, pa
-// kanavacë dhe pa zë. Te telefoni është ajo që del vetë (FIGURA_E_TELEFONIT).
+// kanavacë dhe pa zë. Telefoni s'e ka te figurat (mokapi 39, më poshtë).
 export const FIGURAT = [
   { id: 'katrori', emri: 'Katrori' },
   { id: 'shtyllat', emri: 'Shtyllat' },
@@ -89,9 +89,7 @@ export const FIGURAT = [
 ];
 const ID = new Set(FIGURAT.map((f) => f.id));
 
-export const FIGURA_E_TELEFONIT = 'katrori';
-
-/** Kompjuteri nis me «Shtyllat» (mokapi 20); telefoni me «Katrorin» (mokapi 27). */
+/** Kompjuteri nis me «Shtyllat» (mokapi 20). */
 export function figuratParazgjedhur(figura = 'shtyllat') {
   return { shfaq: true, figura, mini: true, ndalur: false, piktura: PIKTURA_E_PARAZGJEDHUR, qendra: 'teksti' };
 }
@@ -101,7 +99,7 @@ export const QENDRAT = ['teksti', 'figura', 'kopertina'];
 /** «Katrori» s'ka kanavacë: as kuadro, as paketa për «Tani po luan». */
 export const kaKanavace = (id) => ID.has(id) && id !== 'katrori';
 
-/** Rindërton VETËM fushat që njeh. `p` = parazgjedhjet (telefoni: `figuratParazgjedhur(FIGURA_E_TELEFONIT)`). */
+/** Rindërton VETËM fushat që njeh. `p` = parazgjedhjet. */
 export function normalizoFigurat(v, p = figuratParazgjedhur()) {
   if (!v || typeof v !== 'object') return p;
   return {
@@ -122,6 +120,42 @@ export const eshteFigure = (id) => ID.has(id);
 export function figuraTjeter(id) {
   const i = FIGURAT.findIndex((f) => f.id === id);
   return FIGURAT[(i + 1) % FIGURAT.length].id;
+}
+
+// ── TELEFONI: KOPERTINAT DHE FIGURAT (mokapi 39 A; AB, 10 dhjetor: «fotoja
+// e këngës duhet të dalë si default», «A, bëje») ──────────────────────────
+// Dy grupe te «Tani po luan»: KOPERTINAT rrinë ('kenga' = fotoja e këngës, ose
+// ngjyra me inicialet, pastaj pesë pikturat), FIGURAT lëvizin (pa «Katrorin»).
+// Kënga me foto hapet GJITHMONË me foton e vet; zgjedhja e AB-së vlen vetëm
+// për këngën ku u bë. Kënga pa foto merr zgjedhjen e fundit (e ruajtura).
+export const KOPERTINA_E_KENGES = 'kenga';
+const KOPERTINAT = [KOPERTINA_E_KENGES, ...PIKTURAT.map((p) => p.id)];
+const QE_LEVIZIN = FIGURAT.map((f) => f.id).filter(kaKanavace);
+const pasKesaj = (lista, id) => lista[(lista.indexOf(id) + 1) % lista.length];
+export const kopertinaTjeter = (id) => pasKesaj(KOPERTINAT, id);
+export const figuraQeLevizTjeter = (id) => pasKesaj(QE_LEVIZIN, id);
+
+/** `cilesimet.figurat` i telefonit → { grupi, kopertina, figura }; njeh edhe të vjetrin { figura, ndalur, piktura }. */
+export function normalizoPamjenETelefonit(v) {
+  const o = v && typeof v === 'object' ? v : {};
+  const figura = QE_LEVIZIN.includes(o.figura) ? o.figura : QE_LEVIZIN[0];
+  if (o.grupi === 'kopertinat' || o.grupi === 'figurat') {
+    return { grupi: o.grupi, kopertina: KOPERTINAT.includes(o.kopertina) ? o.kopertina : KOPERTINA_E_KENGES, figura };
+  }
+  const piktura = o.ndalur === true && eshtePikture(o.piktura);
+  return { grupi: !piktura && QE_LEVIZIN.includes(o.figura) ? 'figurat' : 'kopertinat', kopertina: piktura ? o.piktura : KOPERTINA_E_KENGES, figura };
+}
+
+/** Çfarë shihet për këtë këngë. `vetja` = { id, pamja }: zgjedhja e bërë te vetë kjo këngë. */
+export function pamjaEKenges({ ruajtur, vetja, id, kaFoto }) {
+  if (vetja && vetja.id === id) return vetja.pamja;
+  return kaFoto ? { ...ruajtur, grupi: 'kopertinat', kopertina: KOPERTINA_E_KENGES } : ruajtur;
+}
+
+/** Butoni lart djathtas: figurat ↔ kopertinat (kënga me foto kthehet te fotoja e vet). */
+export function grupiTjeter(pamja, kaFoto) {
+  if (pamja.grupi === 'kopertinat') return { ...pamja, grupi: 'figurat' };
+  return { ...pamja, grupi: 'kopertinat', kopertina: kaFoto ? KOPERTINA_E_KENGES : pamja.kopertina };
 }
 
 // ── BREZAT ────────────────────────────────────────────────────────────────

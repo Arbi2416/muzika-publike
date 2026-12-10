@@ -54,14 +54,17 @@ function ndiq(k, celesi, fn) {
 }
 
 /** uri e kopertinës së këngës (`file://…`), ose null (s'ka / ende pa u lexuar). */
-export function useKopertina(k) {
+export const useKopertina = (k) => useGjendjaEKopertines(k) || null;
+
+/** Si `useKopertina`, po i dallon: null = s'ka foto, undefined = ende pa u lexuar. */
+export function useGjendjaEKopertines(k) {
   const celesi = celesiI(k);
   const [, rifresko] = useState(0);
   useEffect(() => {
     if (!celesi || njohur.has(celesi)) return undefined;
     return ndiq(k, celesi, () => rifresko((x) => x + 1));
   }, [celesi]);   // eslint-disable-line react-hooks/exhaustive-deps
-  return celesi ? njohur.get(celesi) || null : null;
+  return celesi ? njohur.get(celesi) : null;
 }
 
 /**

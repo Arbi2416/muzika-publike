@@ -26,8 +26,24 @@ const afer = (a, b, e = 1e-6) => Math.abs(a - b) <= e;
 {
   pohim('gjashtë figura: «Katrori» i pari, pastaj të pesat e mokapit', njesoj(F.FIGURAT.map((f) => f.id), ['katrori', 'shtyllat', 'vala', 'rrethi', 'yjet', 'aurora']));
   pohim('«Katrori» s’ka kanavacë; të tjerat po; e panjohura jo', !F.kaKanavace('katrori') && ['shtyllat', 'vala', 'rrethi', 'yjet', 'aurora'].every(F.kaKanavace) && !F.kaKanavace('??') && !F.kaKanavace(''));
-  pohim('telefoni nis me «Katrorin»', F.FIGURA_E_TELEFONIT === 'katrori' && njesoj(F.normalizoFigurat(null, F.figuratParazgjedhur(F.FIGURA_E_TELEFONIT)), { shfaq: true, figura: 'katrori', mini: true, ndalur: false, piktura: 'malet', qendra: 'teksti' }));
-  pohim('telefoni: figura e panjohur → «Katrori», e njohura mbetet', F.normalizoFigurat({ figura: 'x' }, F.figuratParazgjedhur('katrori')).figura === 'katrori' && F.normalizoFigurat({ figura: 'vala' }, F.figuratParazgjedhur('katrori')).figura === 'vala');
+  {
+    // Telefoni, mokapi 39 A: kopertinat (fotoja e para) dhe figurat.
+    const N = F.normalizoPamjenETelefonit;
+    const P = (grupi, kopertina, figura) => ({ grupi, kopertina, figura });
+    pohim('telefoni: nis me kopertinën e këngës', njesoj(N(null), P('kopertinat', 'kenga', 'shtyllat')) && njesoj(N({ grupi: 'x', kopertina: '??' }), P('kopertinat', 'kenga', 'shtyllat')));
+    pohim('telefoni: cilësimet e vjetra — «Katrori» → kopertina, pikturë → ajo pikturë, figurë → ajo figurë',
+      njesoj(N({ figura: 'katrori', ndalur: false, piktura: 'nata' }), P('kopertinat', 'kenga', 'shtyllat'))
+      && njesoj(N({ figura: 'vala', ndalur: true, piktura: 'nata' }), P('kopertinat', 'nata', 'vala'))
+      && njesoj(N({ figura: 'yjet', ndalur: false, piktura: 'malet' }), P('figurat', 'kenga', 'yjet')));
+    const v = P('figurat', 'nata', 'vala');
+    pohim('telefoni: ajo që ruhet lexohet njësoj', njesoj(N(JSON.parse(JSON.stringify(v))), v));
+    pohim('telefoni: kënga me foto → fotoja, pa foto → zgjedhja e fundit', njesoj(F.pamjaEKenges({ ruajtur: v, vetja: null, id: 1, kaFoto: true }), P('kopertinat', 'kenga', 'vala')) && njesoj(F.pamjaEKenges({ ruajtur: v, vetja: null, id: 1, kaFoto: false }), v));
+    const vetja = { id: 1, pamja: v };
+    pohim('telefoni: zgjedhja vlen vetëm për atë këngë (A)', F.pamjaEKenges({ ruajtur: v, vetja, id: 1, kaFoto: true }).grupi === 'figurat' && F.pamjaEKenges({ ruajtur: v, vetja, id: 2, kaFoto: true }).grupi === 'kopertinat');
+    pohim('telefoni: butoni kalon grupin; me foto kthehet te fotoja, pa foto te kopertina e fundit', F.grupiTjeter(P('kopertinat', 'nata', 'vala'), true).grupi === 'figurat' && F.grupiTjeter(v, true).kopertina === 'kenga' && F.grupiTjeter(v, false).kopertina === 'nata');
+    const rreth = (f, nga) => { const l = [nga]; for (let x = f(nga); x !== nga && l.length < 20; x = f(x)) l.push(x); return l; };
+    pohim('telefoni: prekja mbetet brenda grupit', rreth(F.kopertinaTjeter, 'kenga').length === 6 && njesoj(rreth(F.figuraQeLevizTjeter, 'shtyllat'), ['shtyllat', 'vala', 'rrethi', 'yjet', 'aurora']));
+  }
   pohim('kompjuteri: «Katrori» i ruajtur mbetet', F.normalizoFigurat({ figura: 'katrori' }).figura === 'katrori');
   {
     // burimiNgaMotori (i përbashkët, mokapi 27): i njëjti për motorin e kompjuterit dhe të telefonit.

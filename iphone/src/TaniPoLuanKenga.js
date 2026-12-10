@@ -7,6 +7,7 @@
 // Figurat (mokapi 27 A): katrori është figura (`FiguraEKenges`); telefoni
 // anash = figura në gjithë ekranin, me titullin poshtë majtas, rreshtin e
 // tekstit (.lrc) kur ka dhe shiritin e hollë të kohës. Kthehet drejt → si më parë.
+// Mokapi 39 A (AB, 10 dhjetor): kënga me foto hapet gjithmonë me foton e vet.
 // Mokapi 32 (AB, 7 dhjetor): edhe drejt, rreshti që këndohet (.lrc) del mbi
 // pjesën e poshtme të katrorit, me hije, për çdo figurë. Anash: hapësira e
 // sigurt merret nga vetë Modal-i (`SafeAreaProvider` i vet — ajo e App-it
@@ -49,6 +50,8 @@ export default function TaniPoLuanKenga({ hapur, mbyll, m, mj, gj }) {
     ScreenOrientation.lockAsync(ScreenOrientation.OrientationLock.DEFAULT).catch(() => {});
     return () => { ScreenOrientation.lockAsync(ScreenOrientation.OrientationLock.PORTRAIT_UP).catch(() => {}); };
   }, [hapur]);
+  // Këtu, jo te «Faqja»: zgjedhja për këngën mbetet edhe kur faqja mbyllet e rihapet.
+  const fg = useFigurat(m.aktuale);
   if (!m.aktuale) return null;
   // NJË Modal për të dyja, në GJITHË ekranin (3 dhjetor): «pageSheet» e
   // iPhone-it ka tërheqjen e vet, që ia merrte gishtin shiritit të kohës
@@ -57,13 +60,13 @@ export default function TaniPoLuanKenga({ hapur, mbyll, m, mj, gj }) {
     <Modal visible={hapur} animationType="slide" presentationStyle="fullScreen" onRequestClose={mbyll}
       supportedOrientations={['portrait', 'landscape-left', 'landscape-right']}>
       <SafeAreaProvider>
-        <Faqja hapur={hapur} mbyll={mbyll} m={m} mj={mj} gj={gj} />
+        <Faqja hapur={hapur} mbyll={mbyll} m={m} mj={mj} gj={gj} fg={fg} />
       </SafeAreaProvider>
     </Modal>
   );
 }
 
-function Faqja({ hapur, mbyll, m, mj, gj }) {
+function Faqja({ hapur, mbyll, m, mj, gj, fg }) {
   const { n } = useTema();
   const st = useMemo(() => stilet(n), [n]);
   const insets = useSafeAreaInsets();
@@ -71,7 +74,6 @@ function Faqja({ hapur, mbyll, m, mj, gj }) {
   const [flete, setFlete] = useState(null);   // 'tingulli' | 'shpejtesia' | 'gjumi' | 'teksti' | 'radha' | 'info'
   const k = m.aktuale;
   const poz = usePozicioni(m.motori, hapur && m.lojtja.luan, m.lojtja.sek + ':' + hapur);
-  const fg = useFigurat();
   const ks = useKerkimiIShpejte(m);   // ⏮ ⏭ të mbajtur = prapa / përpara shpejt
   const horizontal = width > height;
   // Rreshti i tekstit (.lrc) lexohet sa është hapur faqja, edhe pa fletën

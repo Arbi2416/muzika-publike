@@ -1,29 +1,28 @@
-// FIGURAT TE TELEFONI (mokapi 27; AB 2 dhjetor: «A, 1, a» + «Katrori» i
-// parazgjedhur + «Hiqe foton»).
+// KOPERTINAT DHE FIGURAT TE TELEFONI (mokapi 27; mokapi 39 A, AB 10 dhjetor).
 //
-// • Katrori i «Tani po luan» BËHET figura: Katrori (ngjyra me inicialet, si
-//   sot — i pari dhe i parazgjedhuri), Shtyllat, Vala, Rrethi, Yjet, Aurora.
-//   Prekja mbi figurë = tjetra; Muzika s'e ndërron vetë. Pa fjalë mbi figurë.
-// • ⏸ lart djathtas ndal figurën dhe vë një pikturë (si mokapi 21 B te
-//   kompjuteri): pesë pikturat e Muzikës. ▶ e kthen figurën aty ku ishte.
-// • Mokapi 33 (AB, 8 dhjetor): «Katrori» tregon foton e KËNGËS (te skedari);
-//   × e heq, + zgjedh një tjetër nga Fotot — secila këngë me artin e saj.
-//   «Piktura ime» (një foto për të gjitha) u hoq.
+// • Katrori i «Tani po luan» ka dy grupe. KOPERTINAT (rrinë): fotoja e këngës
+//   — pa foto, ngjyra me inicialet — pastaj pesë pikturat. FIGURAT (lëvizin):
+//   Shtyllat, Vala, Rrethi, Yjet, Aurora. Butoni lart djathtas kalon grupin,
+//   prekja = tjetra e të njëjtit grup. Pa fjalë mbi figurë.
+// • Kënga me foto hapet GJITHMONË me foton e vet; zgjedhja vlen vetëm për atë
+//   këngë. Kënga pa foto merr zgjedhjen e fundit. Rregullat: perbashket/figurat.js.
+// • Mokapi 33 (AB, 8 dhjetor): × e heq foton e këngës, + zgjedh një tjetër nga
+//   Fotot — secila këngë me artin e saj (te skedari).
 // • Vizatimi është I NJËJTI kod si te kompjuteri (`perbashket/vizatimiIFigurave.js`)
 //   përmes `perbashket/kanavacaSkia.js` mbi Skia (react-native-skia): çdo kuadër
 //   regjistrohet si SkPicture dhe i jepet <Picture>.
 // • Bateria: kuadro VETËM kur figura shihet (faqja hapur, Muzika në plan të
-//   parë) DHE kënga luan ose diçka ende bie; ~30 në sekondë. Katrori dhe
-//   piktura s'vizatojnë asgjë. Radioja s'ka figurë (zëri s'kalon nga motori).
+//   parë) DHE kënga luan ose diçka ende bie; ~30 në sekondë. Kopertinat
+//   s'vizatojnë asgjë. Radioja s'ka figurë (zëri s'kalon nga motori).
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Alert, AppState, Pressable, StyleSheet, View } from 'react-native';
 import { Image } from 'expo-image';
 import { BlendMode, BlurStyle, Canvas, PaintStyle, Picture, Skia, StrokeCap, StrokeJoin, TileMode } from '@shopify/react-native-skia';
 import {
-  FIGURA_E_TELEFONIT, burimiNgaMotori, figuraTjeter, figuratParazgjedhur, kaKanavace, kaLevizje, normalizoFigurat, zbehTeDhenat,
+  KOPERTINA_E_KENGES, burimiNgaMotori, figuraQeLevizTjeter, grupiTjeter, kaLevizje, kopertinaTjeter, normalizoPamjenETelefonit, pamjaEKenges, zbehTeDhenat,
   ngjyratMePalete, paletaNgaEmri, paletaNgaPikselat,
 } from '../../perbashket/figurat.js';
-import { PIKTURA_E_PARAZGJEDHUR, emriIPiktures, pikturaTjeter } from '../../perbashket/pikturat.js';
+import { PIKTURA_E_PARAZGJEDHUR, emriIPiktures } from '../../perbashket/pikturat.js';
 import { mundTeShkruhet } from '../../perbashket/shkruesi.js';
 import { krijoVizatuesin, ngjyratEFigurave } from '../../perbashket/vizatimiIFigurave.js';
 import { pikselatEFotos } from './fotoEKenges';
@@ -33,10 +32,10 @@ import { fshiPikturatEVjetra, zgjidhFotonEKenges } from './fotoEKenges';
 import { useTema } from './tema';
 import { meAlfa } from './pamja';
 import Ikona from './Ikona';
-import { KopertinaEKenges, useKopertina } from './Kopertina';
+import { KopertinaEKenges, useGjendjaEKopertines, useKopertina } from './Kopertina';
+import { emriIPllakes } from './ndihmeset';
 
 const E = { PaintStyle, StrokeCap, StrokeJoin, TileMode, BlurStyle, BlendMode };
-const PARAZGJEDHJET = figuratParazgjedhur(FIGURA_E_TELEFONIT);
 const KUADRI_MS = 30;
 
 // Pesë pikturat, të vizatuara nga Chromium-i i Muzikës (iphone/tools/pikturat.cjs).
@@ -50,16 +49,29 @@ const PIKTURAT = {
 
 // ── gjendja: `cilesimet.figurat` ─────────────────────────────────────────
 let pastruar = false;
-export function useFigurat() {
-  const [figurat, setFigurat] = useState(() => normalizoFigurat(lexoCilesimin('figurat'), PARAZGJEDHJET));
+export function useFigurat(k) {
+  const id = k?.id ?? null;
+  const [ruajtur, setRuajtur] = useState(() => normalizoPamjenETelefonit(lexoCilesimin('figurat')));
+  const [vetja, setVetja] = useState(null);   // { id, pamja }: zgjedhja te vetë kjo këngë
   const pare = useRef(true);
   useEffect(() => {
     if (!pastruar) { pastruar = true; fshiPikturatEVjetra(); }
     if (pare.current) { pare.current = false; return; }
-    ruajCilesimin('figurat', figurat);
-  }, [figurat]);
-  const ndrysho = useCallback((v) => setFigurat((f) => normalizoFigurat({ ...f, ...v }, PARAZGJEDHJET)), []);
-  return { figurat, ndrysho };
+    ruajCilesimin('figurat', ruajtur);
+  }, [ruajtur]);
+  useEffect(() => { setVetja((v) => (v && v.id !== id ? null : v)); }, [id]);
+  // Sa lexohet skedari i këngës së re, mbetet si te e mëparshmja: s'kërcen dy herë.
+  const uri = useGjendjaEKopertines(k);
+  const kaFotoRef = useRef(false);
+  const kaFoto = uri === undefined ? kaFotoRef.current : !!uri;
+  useEffect(() => { kaFotoRef.current = kaFoto; }, [kaFoto]);
+  const pamja = pamjaEKenges({ ruajtur, vetja, id, kaFoto });
+  /** `ruaje: false` = vetëm për këtë këngë, pa ndryshuar zgjedhjen e fundit. */
+  const vendos = useCallback((p, ruaje = true) => {
+    setVetja({ id, pamja: p });
+    if (ruaje) setRuajtur(p);
+  }, [id]);
+  return { pamja, kaFoto, vendos };
 }
 
 /** Muzika në plan të parë (ekrani ndezur). */
@@ -162,7 +174,8 @@ function Piktura({ id, w, h, onPress }) {
 }
 
 // ── × dhe + mbi foton e këngës (mokapi 33) ──────────────────────────────
-function MjetetEFotos({ k, mj, st, n }) {
+// `mbaje`: pas × mbetet kopertina (ngjyra me inicialet), s'kërcen te figura.
+function MjetetEFotos({ k, mj, st, n, mbaje }) {
   const ka = !!useKopertina(k);
   const [duke, setDuke] = useState(false);
   if (!k || !mj?.kopertina || !mundTeShkruhet(k.formati)) return null;
@@ -183,7 +196,7 @@ function MjetetEFotos({ k, mj, st, n }) {
   });
   const hiq = () => Alert.alert('Hiqe foton?', 'Fotoja hiqet nga skedari i «' + emri + '». Zëri s’preket.', [
     { text: 'Anulo', style: 'cancel' },
-    { text: 'Hiqe', style: 'destructive', onPress: () => punoj(() => mj.kopertina(k.id, null)) },
+    { text: 'Hiqe', style: 'destructive', onPress: () => { mbaje(); punoj(() => mj.kopertina(k.id, null)); } },
   ]);
   return (
     <View style={st.fotoBt}>
@@ -202,34 +215,31 @@ function MjetetEFotos({ k, mj, st, n }) {
 
 /**
  * Vendi i figurës: katrori i «Tani po luan» (portret) ose gjithë ekrani
- * (horizontalisht). `fg` = useFigurat(). `cepi` = { top, right } i ⏸.
+ * (horizontalisht). `fg` = useFigurat(k). `cepi` = { top, right } i butonit të grupit.
  */
 export function FiguraEKenges({ k, m, mj, fg, w, h, rreze = 16, dukshme, cepi = { top: 10, right: 10 } }) {
   const { n } = useTema();
   const st = useMemo(() => stilet(n), [n]);
   const aktive = usePlaniIPare();
-  const { figurat, ndrysho } = fg;
+  const { pamja: p, kaFoto, vendos } = fg;
   const luan = m.lojtja.luan && !m.lojtja.pret;
-  const emri = k?.albumi || k?.autori || k?.titulli || 'Muzika';
+  const emri = emriIPllakes(k);   // mokapi 40 A: si te lista — një këngë, një ngjyrë kudo
   const paleta = usePaletaEFigures(k, emri);
-  const ndalur = figurat.ndalur;
-  const figura = kaKanavace(figurat.figura) ? figurat.figura : 'katrori';
-  const tjetra = () => ndrysho({ figura: figuraTjeter(figura) });
+  const rrine = p.grupi === 'kopertinat';
+  const tjetra = () => vendos(rrine ? { ...p, kopertina: kopertinaTjeter(p.kopertina) } : { ...p, figura: figuraQeLevizTjeter(p.figura) });
 
   let pamja;
-  if (ndalur) {
-    pamja = (
-      <Piktura id={figurat.piktura} w={w} h={h} onPress={() => ndrysho({ piktura: pikturaTjeter(figurat.piktura) })} />
-    );
-  } else if (figura === 'katrori') {
+  if (rrine && p.kopertina !== KOPERTINA_E_KENGES) {
+    pamja = <Piktura id={p.kopertina} w={w} h={h} onPress={tjetra} />;
+  } else if (rrine) {
     // Portret: katrori i tërë (si sot). Horizontalisht: katrori në mes, mbi sfondin e figurave.
     // Anash (mokapi 32): më i vogël dhe më lart, që titulli dhe rreshti i tekstit poshtë të mos e mbulojnë.
     const a = w === h ? w : Math.round(Math.min(w, h) * 0.46);
     pamja = (
-      <Pressable style={[st.qendra, w !== h && st.sfondi, { width: w, height: h }]} onPress={tjetra} accessibilityLabel="Figura: Katrori — prek për tjetrën">
+      <Pressable style={[st.qendra, w !== h && st.sfondi, { width: w, height: h }]} onPress={tjetra} accessibilityLabel="Kopertina e këngës — prek për tjetrën">
         <View style={w !== h && { marginBottom: Math.round(h * 0.3) }}>
-          <KopertinaEKenges k={k} emri={emri} madh={a} rreze={w === h ? rreze : 18} shkronja={Math.round(a * 0.26)} />
-          <MjetetEFotos k={k} mj={mj} st={st} n={n} />
+          <KopertinaEKenges k={k} madh={a} rreze={w === h ? rreze : 18} shkronja={Math.round(a * 0.26)} />
+          <MjetetEFotos k={k} mj={mj} st={st} n={n} mbaje={() => vendos(p, false)} />
         </View>
       </Pressable>
     );
@@ -238,16 +248,16 @@ export function FiguraEKenges({ k, m, mj, fg, w, h, rreze = 16, dukshme, cepi = 
     // (AB, 3 dhjetor: «hiqi shkronjat, lëre vetëm rrethin që lëviz»).
     pamja = (
       <Pressable style={[st.qendra, st.sfondi, { width: w, height: h }]} onPress={tjetra} accessibilityLabel="Figura — prek për tjetrën">
-        <FiguraSkia figura={figura} motori={m.motori} luan={luan} dukshme={dukshme && aktive} w={w} h={h} paleta={paleta} />
+        <FiguraSkia figura={p.figura} motori={m.motori} luan={luan} dukshme={dukshme && aktive} w={w} h={h} paleta={paleta} />
       </Pressable>
     );
   }
   return (
     <View style={{ width: w, height: h, borderRadius: rreze, overflow: 'hidden' }}>
       {pamja}
-      <Pressable style={[st.ndal, cepi]} onPress={() => ndrysho({ ndalur: !ndalur })} hitSlop={8}
-        accessibilityLabel={ndalur ? 'Lëvize sërish' : 'Ndale — vër një pikturë'}>
-        <Ikona emri={ndalur ? 'luaj' : 'pauze'} madh={13} ngjyra={ndalur ? n.gold2 : n.soft} />
+      <Pressable style={[st.ndal, cepi]} onPress={() => vendos(grupiTjeter(p, kaFoto))} hitSlop={8}
+        accessibilityLabel={rrine ? 'Figurat që lëvizin' : 'Kopertina e këngës'}>
+        <Ikona emri={rrine ? 'vala' : 'imazh'} madh={16} ngjyra={n.gold2} />
       </Pressable>
     </View>
   );
