@@ -112,3 +112,28 @@ export function zhvendosLRC(teksti, hequr) {
   }
   return dalja.join('');
 }
+
+export const shkruajKohen = (v) => kohaSi(v, 2);
+
+// ── përshtatja (mokapi 42 A) ─────────────────────────────────────────────
+// Çdo kohë e .lrc-së (edhe e fjalëve, <mm:ss.xx>) kalon nga `f` (ms → ms, koha
+// që shihet). [offset:] hyn te kohët dhe hiqet; gjithçka tjetër mbetet si ishte.
+export function pershtatLRC(teksti, f) {
+  const pjeset = String(teksti ?? '').split(/(\r\n|\r|\n)/);
+  let zh = 0;
+  const dalja = [];
+  for (let i = 0; i < pjeset.length; i += 2) {
+    const rr = pjeset[i];
+    const o = /^\s*\[offset:([^\]]*)\]\s*$/i.exec(rr);
+    if (o) { zh = Number(o[1].trim()) || 0; continue; }
+    const re = (x, m, s, fr) => kohaSi(f(Math.max(0, ms(m, s, fr) - zh)), Math.max(2, (fr || '').length));
+    let fundi = 0;
+    let koka = '';
+    KOHA.lastIndex = 0;
+    let x;
+    while ((x = KOHA.exec(rr)) && x.index === fundi) { koka += '[' + re(...x) + ']'; fundi = KOHA.lastIndex; }
+    const trupi = fundi ? rr.slice(fundi).replace(/<(\d{1,3}):(\d{1,2})(?:[.:](\d{1,3}))?>/g, (...a) => '<' + re(...a) + '>') : rr;
+    dalja.push(koka + trupi, pjeset[i + 1] ?? '');
+  }
+  return dalja.join('');
+}

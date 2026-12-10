@@ -1,4 +1,4 @@
-// TEMAT — të njëjtat katër si te kompjuteri (perbashket/temat.js). Faqja i
+// TEMAT — të njëjtat si te kompjuteri (perbashket/temat.js). Faqja i
 // merr ngjyrat nga konteksti, kurrë me dorë.
 import { createContext, useContext } from 'react';
 import { TEMAT, normalizoTemen, listaETemave } from '../../perbashket/temat.js';

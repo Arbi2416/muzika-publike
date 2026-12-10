@@ -1,4 +1,4 @@
-/* MUZIKA — katër tema nga Libraria (`perbashket/temat.js`, mokapi 12).
+/* MUZIKA — gjashtë tema nga Libraria (`perbashket/temat.js`, mokapi 12).
    `:root` këtu është «Studim Smeraldi», e parazgjedhura; tema e zgjedhur
    vendoset nga `src/tema.js` mbi të, para kuadros së parë. Ngjyrat rrinë VETËM
    si ndryshore, asnjë e shkruar me dorë poshtë (mësimi i Librarisë V6.73.10:
@@ -1287,3 +1287,19 @@ kbd { font: inherit; font-size: 11px; border: 1px solid var(--line); border-radi
 .dj-me { width: 30px; height: 30px; border-radius: 6px; display: grid; place-items: center; color: var(--muted); }
 .dj-me:hover { color: var(--gold2); background: var(--panel2); }
 .dj-el .dj-m, .dj-el .dj-v { max-width: 100%; }
+
+/* «Përshtate» / «Jepi kohë» / «Ngjit tekstin tim» (mokapi 42 A) */
+.tekst-burimi { flex-wrap: wrap; }
+.tekst-burimi .gjt-gjej { margin-left: 4px; }
+.gjt-imi { align-self: center; border-color: color-mix(in srgb, var(--gold) 60%, transparent); color: var(--gold2); }
+.gjt-ngjit { min-height: 260px; resize: vertical; padding: 10px 12px; border-radius: 10px; background: var(--dark2); border: 1px solid var(--line); color: var(--text); font: inherit; font-size: 13.5px; line-height: 1.5; outline: none; }
+.gjt-ngjit:focus { border-color: var(--gold); }
+.pt-r { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
+.pt-r .pil { flex: 1; justify-content: center; white-space: nowrap; }
+.pt-shen { margin: 0; padding: 10px 12px; border-radius: 10px; background: var(--panel2); border: 1px solid var(--line); font-size: 13px; line-height: 1.45; color: var(--soft); }
+.pt-shen b { color: var(--green); }
+.pt-l { max-height: 46vh; overflow-y: auto; position: relative; margin-top: 0; padding: 6px; border-radius: 10px; border: 1px solid var(--line); background: var(--dark2); }
+.lrc.pt-l { padding-bottom: 6px; }
+.pt-l button.ank::after { content: ' ✓'; color: var(--green); }
+.pt-l button i { font-style: normal; font-size: 11px; color: var(--muted); display: inline-block; width: 38px; }
+.pt-tani { height: 56px; justify-content: center; font-size: 17px; font-weight: 700; }

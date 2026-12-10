@@ -476,7 +476,7 @@ export function useMuzika({ fillimi, zeri = 1, onNis, fundKenge, onFundKenge }) 
     lexoTekstin(k?.shtegu).then((tx) => {
       if (!gjalle) return;
       const l = tx ? lexoLRC(tx) : null;
-      setTeksti({ id, duke: false, rreshtat: l ? l.rreshtat : null, teksti: l ? '' : tx, v });
+      setTeksti({ id, duke: false, rreshtat: l ? l.rreshtat : null, teksti: l ? '' : tx, lrc: l ? tx : '', v });
     });
     return () => { gjalle = false; };
   }, [tekstiHapur, lojtja.id, versioni, tekstiRi]);   // eslint-disable-line react-hooks/exhaustive-deps

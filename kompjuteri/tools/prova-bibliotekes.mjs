@@ -1768,8 +1768,8 @@ try {
   // «Gjej tekstin» (mokapi 33): LRCLIB i rremë te procesi kryesor (pa rrjet).
   await neKryesor('(function(){globalThis.__lrclib=[];globalThis.fetch=async function(u){globalThis.__lrclib.push(String(u));return new Response(JSON.stringify([{id:7,trackName:"Dita",artistName:"Grupi i Provës",albumName:"Albumi A",duration:4,instrumental:false,plainLyrics:"Dita e re",syncedLyrics:"[00:00.40]Dita e re nga LRCLIB"},{id:8,trackName:"Dita (live)",artistName:"Tjetër",albumName:"",duration:200,plainLyrics:"tjetër",syncedLyrics:null}]),{status:200,headers:{"content-type":"application/json"}})};return true})()');
   await me('teksti');
-  await prit(ka('.sirtari .gjt-tjeter'), 4000);
-  await klik('.sirtari .gjt-tjeter');
+  await prit(ka('.sirtari .gjt-gjej'), 4000);
+  await klik('.sirtari .gjt-gjej');
   rresht('«Gjej tekst tjetër»: rezultatet e LRCLIB, e njëjta kohë e para', await prit('document.querySelectorAll(".sirtari .gjt-r").length === 2 && document.querySelector(".sirtari .gjt-r").classList.contains("mire")', 4000)
     && /Dita/.test(await tekst('.sirtari .gjt-r b')));
   const kerkesat = await neKryesor('JSON.stringify(globalThis.__lrclib)');
@@ -1780,6 +1780,40 @@ try {
   const lrcDita = DITA_TANI.replace(/\.wav$/i, '.lrc');
   rresht('«Ruaje»: .lrc pranë këngës, teksti i ri te sirtari', await prit('!document.querySelector(".sirtari .gjt-ruaj") && /Dita e re nga LRCLIB/.test((document.querySelector(".sirtari")||{}).textContent||"")', 4000)
     && fs.readFileSync(lrcDita, 'utf8').trim() === '[00:00.40]Dita e re nga LRCLIB', fs.existsSync(lrcDita) ? fs.readFileSync(lrcDita, 'utf8').slice(0, 80) : 'mungon');
+  // Mokapi 42 A: «Përshtate», «Ngjit tekstin tim», «Jepi kohë».
+  const lrcTani = () => fs.readFileSync(lrcDita, 'utf8').trim();
+  await klik('.sirtari .gjt-koha');
+  await prit(ka('.sirtari .pt-l button'), 2000);
+  rresht('«Përshtate»: «Ruaje» pret një ndryshim', (await c.eval('document.querySelector(".sirtari .pt-ruaj").disabled')) === true);
+  await klik('.sirtari .pt-l button');
+  await klik('.sirtari .pt-plus');
+  await fli(150);
+  rresht('…rreshti i prekur ✓, «Teksti del …»', /Teksti (del|mbetet)/.test(await tekst('.sirtari .pt-gj')) && !!(await c.eval(ka('.sirtari .pt-l button.ank'))), await tekst('.sirtari .pt-gj'));
+  fs.writeFileSync(path.join(FOTO, 'teksti-pershtate.png'), Buffer.from((await c.send('Page.captureScreenshot', { format: 'png' })).data, 'base64'));
+  await klik('.sirtari .pt-ruaj');
+  rresht('«Ruaje»: koha e re te .lrc, fjalët njësoj', await prit('!document.querySelector(".sirtari .pt") && ' + ka('.sirtari .gjt-koha'), 4000)
+    && lrcTani().endsWith(']Dita e re nga LRCLIB') && lrcTani() !== '[00:00.40]Dita e re nga LRCLIB', lrcTani());
+  await klik('.sirtari .gjt-gjej');
+  await prit('document.querySelectorAll(".sirtari .gjt-r").length === 2', 4000);
+  await fli(150);
+  await klik('.sirtari .gjt-imi');
+  await prit(ka('.sirtari .gjt-ngjit'), 2000);
+  await c.eval('document.querySelector(".sirtari .gjt-ngjit").focus();true');
+  await c.send('Input.insertText', { text: '[Strofa]\nI pari im\n\nI dyti im' });
+  await fli(150);
+  await klik('.sirtari .gjt-mekohe');
+  rresht('«Ngjit tekstin tim» → «Jepi kohë»: dy rreshta (pa «[Strofa]»), teksti u ruajt', await prit('document.querySelectorAll(".sirtari .pt-l button").length === 2 && ' + ka('.sirtari .pt-tani'), 4000) && /I pari im/.test(lrcTani()), lrcTani());
+  await klik('.sirtari .pt-tani');
+  await prit('document.querySelector(".sirtari .pt-tani").textContent === "Tani!"', 2000);
+  await fli(500);
+  await klik('.sirtari .pt-tani');
+  fs.writeFileSync(path.join(FOTO, 'teksti-koha.png'), Buffer.from((await c.send('Page.captureScreenshot', { format: 'png' })).data, 'base64'));
+  await fli(500);
+  await klik('.sirtari .pt-tani');
+  await prit('!document.querySelector(".sirtari .pt") && ' + ka('.sirtari .gjt-koha'), 4000);
+  const dyKohe = /^\[00:(\d\d\.\d\d)\]I pari im\n\[00:(\d\d\.\d\d)\]I dyti im$/.exec(lrcTani());
+  rresht('«Tani!» te rreshti i fundit e ruan vetë .lrc-në me kohë', !!dyKohe && Number(dyKohe[2]) > Number(dyKohe[1]) + 0.2, lrcTani());
+  if (await c.eval(ka('.lojtari.kenge .luaj[aria-label="Luaj"]'))) await klik('.lojtari.kenge .lj-ctrl .luaj');
   await me('teksti');
   await prit('!document.querySelector(".sirtari .gjt-tjeter")', 2000);
   await teBiblioteka();

@@ -26,7 +26,7 @@
 //   G. RIHAPJA    lista, zëri dhe stacioni mbeten; radioja prapë nuk niset;
 //                 ditari i radios (2d, statistikat) ka kohën e stacionit të provës
 //   H. PAMJA      asgjë nuk del jashtë te 1280×820 dhe te 980×640; foto
-//   I. TEMA       nota ♫ hap menynë (mokapi 12): katër tema, ndërrohen
+//   I. TEMA       nota ♫ hap menynë (mokapi 12, 41): gjashtë tema, ndërrohen
 //                 menjëherë, ruhen, shiriti poshtë butonave të Windows-it dhe
 //                 sfondi i dritares i ndjekin; Esc / jashtë / nota e mbyllin;
 //                 mbeten pas rihapjes
@@ -505,24 +505,24 @@ try {
     && (await c.eval('document.querySelector(".koka-emri").getAttribute("aria-expanded")')) === 'true'
     && (await c.eval('document.activeElement && document.activeElement.dataset.faqja')) === 'tema', await pamja());
   await klik('.cil-hap[data-faqja="tema"]'); await fli(200);
-  rresht('«Tema ›»: katër tema, e sotmja me ✓ dhe fokus', (await temat()) === 'Studim Smeraldi ✓|Pyll & Ari|Arkiv Indigo|E Zezë AMOLED'
+  rresht('«Tema ›»: gjashtë tema, e sotmja me ✓ dhe fokus', (await temat()) === 'Studim Smeraldi ✓|Arkiv Bordo|Arrë e Ngrohtë|Arkiv Indigo|Obsidian|E Zezë AMOLED'
     && !(await c.eval('!!document.querySelector(".cil-hap")')) && (await c.eval('document.activeElement && document.activeElement.dataset.tema')) === 'emeraldStudy', await temat());
-  await klik('.cil-menyja [data-tema="forestGold"]'); await fli(400);
-  rresht('«Pyll & Ari»: ngjyrat ndërrohen menjëherë', (await ngjyra(c, '--dark')) === '#071611' && (await ngjyra(c, '--gold2')) === '#f0c66e'
-    && (await c.eval('getComputedStyle(document.body).backgroundColor')) === 'rgb(7, 22, 17)', await ngjyra(c, '--dark'));
-  rresht('ruhet te baza; menyja mbetet hapur, ✓ te «Pyll & Ari»', cilesimi('tema') === 'forestGold' && (await temat()) === 'Studim Smeraldi|Pyll & Ari ✓|Arkiv Indigo|E Zezë AMOLED', await temat());
+  await klik('.cil-menyja [data-tema="burgundyArchive"]'); await fli(400);
+  rresht('«Arkiv Bordo»: ngjyrat ndërrohen menjëherë', (await ngjyra(c, '--dark')) === '#160b0f' && (await ngjyra(c, '--gold2')) === '#f0ce8b'
+    && (await c.eval('getComputedStyle(document.body).backgroundColor')) === 'rgb(22, 11, 15)', await ngjyra(c, '--dark'));
+  rresht('ruhet te baza; menyja mbetet hapur, ✓ te «Arkiv Bordo»', cilesimi('tema') === 'burgundyArchive' && (await temat()) === 'Studim Smeraldi|Arkiv Bordo ✓|Arrë e Ngrohtë|Arkiv Indigo|Obsidian|E Zezë AMOLED', await temat());
   const tbo = (await neKryesor('globalThis.__shiritiT')) || [];
-  rresht('shiriti i Windows-it dhe sfondi i dritares ndjekin temën', kapTemen === true && tbo.length === 1 && tbo[0].color === '#0c2119' && tbo[0].symbolColor === '#dce7dc'
-    && (await sfondiI(false)) === '#071611', JSON.stringify(tbo[tbo.length - 1]) + ' ' + (await sfondiI(false)));
+  rresht('shiriti i Windows-it dhe sfondi i dritares ndjekin temën', kapTemen === true && tbo.length === 1 && tbo[0].color === '#241116' && tbo[0].symbolColor === '#e6d6d8'
+    && (await sfondiI(false)) === '#160b0f', JSON.stringify(tbo[tbo.length - 1]) + ' ' + (await sfondiI(false)));
   const katerta = [];
-  for (const [id, dark] of [['indigoArchive', '#090d18'], ['blackAmoled', '#000000'], ['emeraldStudy', '#061514'], ['forestGold', '#071611']]) {
+  for (const [id, dark] of [['warmWalnut', '#160f0a'], ['obsidian', '#05070a'], ['indigoArchive', '#090d18'], ['blackAmoled', '#000000'], ['emeraldStudy', '#061514'], ['burgundyArchive', '#160b0f']]) {
     await klik('.cil-menyja [data-tema="' + id + '"]'); await fli(250);
     katerta.push(id + ':' + ((await ngjyra(c, '--dark')) === dark && cilesimi('tema') === id && (await sfondiI(false)) === dark));
   }
-  rresht('të katërta vendosen, njëra pas tjetrës', katerta.every((x) => x.endsWith(':true')), katerta.join(' '));
+  rresht('të gjitha vendosen, njëra pas tjetrës', katerta.every((x) => x.endsWith(':true')), katerta.join(' '));
   await c.eval('document.activeElement&&document.activeElement.blur();true');
   await tast('Escape', 'Escape', 27); await fli(200);
-  rresht('Esc te «Tema»: kthehet te «Pamja», fokusi te «Tema ›»', (await menyjaHapur()) && (await pamja()) === 'TemaPyll & Ari|IkonaIndigo|Telefonipa lidhur'
+  rresht('Esc te «Tema»: kthehet te «Pamja», fokusi te «Tema ›»', (await menyjaHapur()) && (await pamja()) === 'TemaArkiv Bordo|IkonaIndigo|Telefonipa lidhur'
     && (await c.eval('document.activeElement && document.activeElement.dataset.faqja')) === 'tema', await pamja());
 
   // Ikona (mokapi 26): nëntë ngjyrat e «Rrethit», Indigo e parazgjedhur.
@@ -538,7 +538,7 @@ try {
   await tast('ArrowRight', 'ArrowRight', 39); await fli(80);
   rresht('shigjetat ecin nëpër rrjetë (→ pas «Rubin» = «Dritë»)', (await c.eval('document.activeElement && document.activeElement.dataset.ikona')) === 'drite');
   await tast('Escape', 'Escape', 27); await fli(200);
-  rresht('Esc: «Pamja» tregon «Ikona · Rubin»', (await pamja()) === 'TemaPyll & Ari|IkonaRubin|Telefonipa lidhur', await pamja());
+  rresht('Esc: «Pamja» tregon «Ikona · Rubin»', (await pamja()) === 'TemaArkiv Bordo|IkonaRubin|Telefonipa lidhur', await pamja());
   await tast('Escape', 'Escape', 27); await fli(200);
   rresht('Esc te «Pamja» e mbyll menynë', !(await menyjaHapur()));
   await klik('.koka-emri'); await fli(200);
@@ -549,9 +549,9 @@ try {
   await klik('.koka-emri'); await fli(200);
   rresht('nota sërish e mbyll', ishteHapur && !(await menyjaHapur()) && (await c.eval('document.querySelector(".koka-emri").getAttribute("aria-expanded")')) === 'false');
   await rihap();
-  rresht('pas rihapjes tema mbetet', (await c.eval('document.documentElement.dataset.tema')) === 'forestGold' && (await ngjyra(c, '--dark')) === '#071611');
+  rresht('pas rihapjes tema mbetet', (await c.eval('document.documentElement.dataset.tema')) === 'burgundyArchive' && (await ngjyra(c, '--dark')) === '#160b0f');
   await klik('.koka-emri'); await fli(200);
-  rresht('pas rihapjes ikona mbetet «Rubin»', (await pamja()) === 'TemaPyll & Ari|IkonaRubin|Telefonipa lidhur', await pamja());
+  rresht('pas rihapjes ikona mbetet «Rubin»', (await pamja()) === 'TemaArkiv Bordo|IkonaRubin|Telefonipa lidhur', await pamja());
   await tast('Escape', 'Escape', 27); await fli(150);
   await klik('.karta .luaj');
   await prit('document.querySelector(".karta-kenga")', 12000);
@@ -616,8 +616,8 @@ try {
   let v0 = await eVogla();
   rresht('320×320 (katror), poshtë djathtas te ekrani', v0 && v0.w === 320 && v0.h === 320 && wa && v0.x === wa.x + wa.width - 344 && v0.y === wa.y + wa.height - 344,
     v0 ? v0.w + '×' + v0.h + ' @ ' + v0.x + ',' + v0.y : '—');
-  rresht('e vogla merr temën: ngjyrat dhe sfondi i dritares', (await m.eval('document.documentElement.dataset.tema')) === 'forestGold' && (await ngjyra(m, '--dark')) === '#071611'
-    && (await sfondiI(true)) === '#071611', (await ngjyra(m, '--dark')) + ' ' + (await sfondiI(true)));
+  rresht('e vogla merr temën: ngjyrat dhe sfondi i dritares', (await m.eval('document.documentElement.dataset.tema')) === 'burgundyArchive' && (await ngjyra(m, '--dark')) === '#160b0f'
+    && (await sfondiI(true)) === '#160b0f', (await ngjyra(m, '--dark')) + ' ' + (await sfondiI(true)));
   rresht('luajtësi nuk u ndal nga kalimi', await luanEMadhja());
   rresht('kënga: titulli, pastaj autori', (await m.eval('document.querySelector(".mini-em b").textContent')) === 'I Die For You Today'
     && (await m.eval('(document.querySelector(".mini-au")||{}).textContent')) === 'Alphaville');

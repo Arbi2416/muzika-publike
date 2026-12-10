@@ -2,7 +2,7 @@
 // «Të dhënat» nga mokapi 13). Del vetëm kur e thërret një buton, si «Të
 // ruajturat»; një sirtar në një kohë.
 import { useEffect, useRef, useState } from 'react';
-import { ChevronLeft, Clock, Download, GripVertical, Search, ScrollText, Trash2, X } from 'lucide-react';
+import { ChevronLeft, ClipboardPaste, Clock, Download, GripVertical, Search, ScrollText, Trash2, X } from 'lucide-react';
 import { lexoLRC, rreshtiNeCast } from '../../perbashket/lrc.js';
 import { kerkimiPerKengen, tekstiPerSkedar } from '../../perbashket/lrclib.js';
 import { ngjyraEStacionit, inicialetEStacionit } from '../../perbashket/stacionet.js';
@@ -10,6 +10,7 @@ import { FotoEKenges, urlEKopertines } from './Kopertina.jsx';
 import { kohezgjatja } from './koha.js';
 import { usePozicioni } from './useMuzika.js';
 import TeDhenat from './TeDhenat.jsx';
+import { JepiKohe, Pershtate } from './PershtatjaETekstit.jsx';
 
 const SA_SHIHEN = 300;
 const BURIMET = { kenget: 'Këngët', lista: 'lista', autori: 'autori', dosja: 'dosja' };
@@ -90,12 +91,13 @@ const koha = (sek) => (sek ? Math.floor(sek / 60) + ':' + String(sek % 60).padSt
  * titullin (pa «(… remix)») dhe autorin; e njëjta kohë e para. Prek një
  * rezultat → shiko tekstin → «Ruaje» shkruan «<kënga>.lrc» pranë këngës.
  */
-function GjejTekstin({ m, kthehu }) {
+function GjejTekstin({ m, kthehu, jepiKohe }) {
   const k = m.aktuale;
   const [q, setQ] = useState(() => kerkimiPerKengen(k));
   const [gj, setGj] = useState({ duke: false, rez: null, gabim: '' });
   const [pare, setPare] = useState(null);
   const [ruan, setRuan] = useState(false);
+  const [ngjitur, setNgjitur] = useState(null);   // mokapi 42: null = mbyllur, përndryshe teksti
   const kerko = async (qq) => {
     setGj({ duke: true, rez: null, gabim: '' }); setPare(null);
     let r;
@@ -111,6 +113,28 @@ function GjejTekstin({ m, kthehu }) {
     setRuan(false);
     if (r?.ok) { m.rilexoTekstin(); kthehu(); } else setGj((x) => ({ ...x, gabim: r?.gabim || 'Teksti nuk u ruajt.' }));
   };
+  if (ngjitur !== null) {
+    const meKohe = !!lexoLRC(ngjitur);
+    const ruajTimin = async (pastaj) => {
+      setRuan(true);
+      let r;
+      try { r = await ura?.biblioteka?.ruajTekstin?.(k.id, ngjitur); } catch { r = null; }
+      setRuan(false);
+      if (r?.ok) { m.rilexoTekstin(); pastaj(); } else setGj((x) => ({ ...x, gabim: r?.gabim || 'Teksti nuk u ruajt.' }));
+    };
+    const jo = ruan || !ngjitur.trim();
+    return (
+      <div className="gjt">
+        <button type="button" className="pil gjt-mb" onClick={() => setNgjitur(null)}><ChevronLeft size={14} /> Gjej tekstin</button>
+        <textarea className="gjt-ngjit" value={ngjitur} onChange={(e) => setNgjitur(e.target.value)} placeholder="Teksti që ke kopjuar vetë…" aria-label="Teksti i këngës" spellCheck={false} autoFocus />
+        <div className="pt-r">
+          <button type="button" className="pil gjt-pakohe" disabled={jo} onClick={() => ruajTimin(kthehu)}>{meKohe ? 'Ruaje' : 'Ruaje pa kohë'}</button>
+          {!meKohe && <button type="button" className="pil plot gjt-mekohe" disabled={jo} onClick={() => ruajTimin(() => jepiKohe(ngjitur))}>Jepi kohë</button>}
+        </div>
+        {gj.gabim && <p className="s-shenim gjt-gabim">{gj.gabim}</p>}
+      </div>
+    );
+  }
   if (pare) {
     const l = pare.lrc ? lexoLRC(pare.lrc) : null;
     return (
@@ -149,6 +173,7 @@ function GjejTekstin({ m, kthehu }) {
           </span>
         </button>
       ))}
+      <button type="button" className="pil gjt-imi" onClick={() => { setGj((x) => ({ ...x, gabim: '' })); setNgjitur(''); }}><ClipboardPaste size={14} /> Ngjit tekstin tim</button>
       <p className="s-shenim">Burimi: lrclib.net — tekste falas, të ndara nga dëgjuesit. Atje dërgohen vetëm titulli dhe autori.</p>
     </div>
   );
@@ -188,13 +213,18 @@ function HiqeTekstin({ m }) {
 }
 
 function Teksti({ m }) {
-  const [gjej, setGjej] = useState(false);
-  useEffect(() => { setGjej(false); }, [m.aktuale?.id]);
-  if (gjej && m.aktuale) return <GjejTekstin m={m} kthehu={() => setGjej(false)} />;
-  return <TekstiIKenges m={m} gjej={() => setGjej(true)} />;
+  const [pamja, setPamja] = useState(null);   // null | 'gjej' | 'pershtat' | { koha: teksti }
+  const id = m.aktuale?.id;
+  useEffect(() => { setPamja(null); }, [id]);
+  const kthehu = () => setPamja(null);
+  const jepiKohe = (koha) => setPamja({ koha });
+  if (id && pamja === 'gjej') return <GjejTekstin m={m} kthehu={kthehu} jepiKohe={jepiKohe} />;
+  if (id && pamja === 'pershtat' && m.teksti?.id === id && m.teksti.lrc) return <Pershtate key={id} m={m} lrc={m.teksti.lrc} kthehu={kthehu} />;
+  if (id && pamja?.koha) return <JepiKohe key={id} m={m} teksti={pamja.koha} kthehu={kthehu} />;
+  return <TekstiIKenges m={m} gjej={() => setPamja('gjej')} pershtat={() => setPamja('pershtat')} jepiKohe={jepiKohe} />;
 }
 
-function TekstiIKenges({ m, gjej }) {
+function TekstiIKenges({ m, gjej, pershtat, jepiKohe }) {
   const t = m.teksti;
   const sek = usePozicioni(m.motori, m.lojtja.luan, m.lojtja.sek);
   const kutia = useRef(null);
@@ -215,7 +245,7 @@ function TekstiIKenges({ m, gjej }) {
   if (rr) {
     return (
       <>
-        <div className="tekst-burimi"><ScrollText size={14} /> {burimi}<button type="button" className="gjt-tjeter" onClick={gjej}>Gjej tekst tjetër</button>{ngaLRC && <HiqeTekstin m={m} />}</div>
+        <div className="tekst-burimi"><ScrollText size={14} /> {burimi}<button type="button" className="gjt-tjeter gjt-koha" onClick={pershtat} title="Kur teksti del para ose pas zërit">Përshtate</button><button type="button" className="gjt-tjeter gjt-gjej" onClick={gjej}>Gjej tekst tjetër</button>{ngaLRC && <HiqeTekstin m={m} />}</div>
         <div className="lrc" ref={kutia}>
           {rr.map((r, i) => (
             <button type="button" key={i} className={(i < tani ? 'kaluar' : i === tani ? 'tani' : '') + (r.teksti ? '' : ' hap')}
@@ -231,7 +261,7 @@ function TekstiIKenges({ m, gjej }) {
   if (t.teksti) {
     return (
       <>
-        <div className="tekst-burimi"><ScrollText size={14} /> {burimi}<button type="button" className="gjt-tjeter" onClick={gjej}>Gjej tekst tjetër</button>{ngaLRC && <HiqeTekstin m={m} />}</div>
+        <div className="tekst-burimi"><ScrollText size={14} /> {burimi}<button type="button" className="gjt-tjeter gjt-koha" onClick={() => jepiKohe(t.teksti)} title="Që rreshtat të ndizen ndërsa këndohen">Jepi kohë</button><button type="button" className="gjt-tjeter gjt-gjej" onClick={gjej}>Gjej tekst tjetër</button>{ngaLRC && <HiqeTekstin m={m} />}</div>
         <div className="tekst-plot">{t.teksti}</div>
       </>
     );

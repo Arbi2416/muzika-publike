@@ -462,7 +462,7 @@ export function useMuzika({ fillimi, zeri, aktiv, onNis, fundKenge, onFundKenge 
       if (!gjalle) return;
       const tx = r?.teksti || '';
       const l = tx ? lexoLRC(tx) : null;
-      setTeksti({ id, duke: false, rreshtat: l ? l.rreshtat : null, teksti: l ? '' : tx, burimi: r?.burimi || '' });
+      setTeksti({ id, duke: false, rreshtat: l ? l.rreshtat : null, teksti: l ? '' : tx, lrc: l ? tx : '', burimi: r?.burimi || '' });
     }).catch(() => { if (gjalle) setTeksti({ id, duke: false, rreshtat: null, teksti: '', burimi: '' }); });
     return () => { gjalle = false; };
   }, [tekstiHapur, lojtja.id, tekstiRi]);   // eslint-disable-line react-hooks/exhaustive-deps

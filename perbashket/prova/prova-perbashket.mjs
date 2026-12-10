@@ -12,7 +12,7 @@
 //   • stacionet — 41, pa adresa të dyfishta, vetëm http/https, grupet, ⏭/⏮,
 //     dhe e NJËJTA listë si te Libraria kur ajo ndodhet te kompjuteri
 //   • ylli blu kalon 3:1 mbi të tri sipërfaqet e «Studim Smeraldi»
-//   • temat.js — katër tema, të njëjtat vlera si te Libraria (kur ndodhet),
+//   • temat.js — gjashtë tema, të njëjtat vlera si te Libraria (kur ndodhet),
 //     kontrasti i tekstit/yllit/arit te secila, AMOLED njëngjyrëshe, dhe
 //     `:root` i App.css = «Studim Smeraldi»
 import fs from 'node:fs';
@@ -190,25 +190,25 @@ for (const [emri, s] of [['dark', '#061514'], ['dark2', '#0a201e'], ['panel', '#
 
 // ── temat (mokapi 12) ────────────────────────────────────────────────────
 const TM = await imp('temat.js');
-pohim('temat: katër, me radhë, «Studim Smeraldi» e para dhe e parazgjedhura',
-  njesoj(TM.RENDI_I_TEMAVE, ['emeraldStudy', 'forestGold', 'indigoArchive', 'blackAmoled']) && TM.TEMA_PARAZGJEDHUR === 'emeraldStudy'
-  && njesoj(TM.listaETemave().map((t) => t.emri), ['Studim Smeraldi', 'Pyll & Ari', 'Arkiv Indigo', 'E Zezë AMOLED']));
+pohim('temat: gjashtë, me radhë, «Studim Smeraldi» e para dhe e parazgjedhura',
+  njesoj(TM.RENDI_I_TEMAVE, ['emeraldStudy', 'burgundyArchive', 'warmWalnut', 'indigoArchive', 'obsidian', 'blackAmoled']) && TM.TEMA_PARAZGJEDHUR === 'emeraldStudy'
+  && njesoj(TM.listaETemave().map((t) => t.emri), ['Studim Smeraldi', 'Arkiv Bordo', 'Arrë e Ngrohtë', 'Arkiv Indigo', 'Obsidian', 'E Zezë AMOLED']));
 pohim('temat: e panjohura, bosh, jo-tekst, «__proto__» → e parazgjedhura',
-  ['', 'x', null, 3, '__proto__', 'toString', {}].every((v) => TM.normalizoTemen(v) === 'emeraldStudy') && TM.normalizoTemen('blackAmoled') === 'blackAmoled');
+  ['', 'x', 'forestGold', null, 3, '__proto__', 'toString', {}].every((v) => TM.normalizoTemen(v) === 'emeraldStudy') && TM.normalizoTemen('blackAmoled') === 'blackAmoled');
 const hex = (v) => /^#[0-9a-f]{6}$/.test(v);
 pohim('temat: çdo temë ka të 13 ndryshoret, #rrggbb pa alfa',
   TM.RENDI_I_TEMAVE.every((id) => { const n = TM.ngjyratETemes(id); return TM.NDRYSHORET.every((k) => hex(n[k])) && Object.keys(n).length === TM.NDRYSHORET.length; })
-  && TM.ndryshoretCSS('forestGold')[0][0] === '--dark' && TM.ndryshoretCSS('forestGold').length === 13);
+  && TM.ndryshoretCSS('burgundyArchive')[0][0] === '--dark' && TM.ndryshoretCSS('burgundyArchive').length === 13);
 pohim('temat: ngjyrat e dritares pa alfa (përndryshe Windows-i kthen shiritin e vjetër)',
   TM.RENDI_I_TEMAVE.every((id) => Object.values(TM.ngjyratEDritares(id)).every(hex)) && njesoj(TM.ngjyratEDritares('indigoArchive'), { sfondi: '#090d18', shiriti: '#10182a', simbolet: '#dbe2ef' }));
-pohim('temat: ylli blu i njëjtë me kenget.js (përveç AMOLED-it)', ['emeraldStudy', 'forestGold', 'indigoArchive'].every((id) => TM.ngjyratETemes(id).blu === K.BLU_E_YLLIT));
+pohim('temat: ylli blu i njëjtë me kenget.js (përveç AMOLED-it)', TM.RENDI_I_TEMAVE.filter((id) => id !== 'blackAmoled').every((id) => TM.ngjyratETemes(id).blu === K.BLU_E_YLLIT));
 const gri = (v) => v.slice(1, 3) === v.slice(3, 5) && v.slice(3, 5) === v.slice(5, 7);
 pohim('E Zezë AMOLED: njëngjyrëshe (gjithçka gri, përveç së kuqes së gabimeve), sfondi #000',
   Object.entries(TM.ngjyratETemes('blackAmoled')).every(([k, v]) => k === 'kuq' || gri(v)) && TM.ngjyratETemes('blackAmoled').dark === '#000000');
-pohim('temat: kutia ka NJË ngjyrë, të ndryshme për të katërtat (mokapi 17 a)',
-  TM.listaETemave().every((t) => hex(t.mostra)) && new Set(TM.listaETemave().map((t) => t.mostra)).size === 4
-  && TM.listaETemave()[0].mostra === TM.ngjyratETemes('emeraldStudy').green && TM.listaETemave()[3].mostra === '#000000');
-pohim('temat: ndryshimi i kopjes s’prek temën', (() => { const n = TM.ngjyratETemes('forestGold'); n.dark = '#ffffff'; return TM.ngjyratETemes('forestGold').dark === '#071611'; })());
+pohim('temat: kutia ka NJË ngjyrë, të ndryshme për secilën (mokapi 17 a)',
+  TM.listaETemave().every((t) => hex(t.mostra)) && new Set(TM.listaETemave().map((t) => t.mostra)).size === 6
+  && TM.listaETemave()[0].mostra === TM.ngjyratETemes('emeraldStudy').green && TM.listaETemave()[5].mostra === '#000000');
+pohim('temat: ndryshimi i kopjes s’prek temën', (() => { const n = TM.ngjyratETemes('burgundyArchive'); n.dark = '#ffffff'; return TM.ngjyratETemes('burgundyArchive').dark === '#160b0f'; })());
 for (const id of TM.RENDI_I_TEMAVE) {
   const n = TM.ngjyratETemes(id);
   const tekstet = ['dark', 'panel', 'panel2'].map((s) => kontrasti(n.text, n[s]));

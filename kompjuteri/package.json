@@ -1,6 +1,6 @@
 {
   "name": "muzika",
-  "version": "0.1.8",
+  "version": "0.1.9",
   "description": "Muzika",
   "private": true,
   "main": "electron.cjs",
@@ -9,7 +9,7 @@
     "electron": "electron .",
     "electron:dev": "vite build && electron .",
     "prova-telefoni": "node tools/prova-telefoni.mjs",
-    "prova-perbashket": "node ../perbashket/prova/prova-perbashket.mjs && node ../perbashket/prova/prova-biblioteka.mjs && node ../perbashket/prova/prova-analiza.mjs && node ../perbashket/prova/prova-listat.mjs && node ../perbashket/prova/prova-emrat.mjs && node ../perbashket/prova/prova-prerja.mjs && node ../perbashket/prova/prova-video.mjs && node ../perbashket/prova/prova-figurat.mjs && node ../perbashket/prova/prova-kopertina.mjs && node ../perbashket/prova/prova-sinkronizimi.mjs && node ../perbashket/prova/prova-kerkimi.mjs && node ../perbashket/prova/prova-lrclib.mjs && node ../perbashket/prova/prova-dosjet.mjs",
+    "prova-perbashket": "node ../perbashket/prova/prova-perbashket.mjs && node ../perbashket/prova/prova-biblioteka.mjs && node ../perbashket/prova/prova-analiza.mjs && node ../perbashket/prova/prova-listat.mjs && node ../perbashket/prova/prova-emrat.mjs && node ../perbashket/prova/prova-prerja.mjs && node ../perbashket/prova/prova-video.mjs && node ../perbashket/prova/prova-figurat.mjs && node ../perbashket/prova/prova-kopertina.mjs && node ../perbashket/prova/prova-sinkronizimi.mjs && node ../perbashket/prova/prova-kerkimi.mjs && node ../perbashket/prova/prova-lrclib.mjs && node ../perbashket/prova/prova-kohet.mjs && node ../perbashket/prova/prova-dosjet.mjs",
     "prova-radios": "node tools/prova-radios.mjs",
     "prova-bibliotekes": "node tools/prova-bibliotekes.mjs",
     "prova-dosjet": "node tools/prova-dosjet.mjs",
