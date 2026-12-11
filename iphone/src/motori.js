@@ -29,6 +29,7 @@
 // Asnjë import i React Native-it: konteksti, rrjedha dhe ora vijnë nga jashtë
 // (motoriITelefonit.js), që prova me node ta lëvizë kohën vetë.
 import { BREZAT } from '../../perbashket/tingulli.js';
+import { analizuesiIPllakes, lexoSpektrin } from '../../perbashket/tonet.js';
 import { faktoret } from '../../perbashket/shpejtesia.js';
 
 export const KUFIRI_I_DEKODIMIT = 20 * 60 * 1000;
@@ -742,6 +743,15 @@ export class Motori {
     b.mostrimi = this.ctx.sampleRate;
     b.fft = a.fftSize;
     return true;
+  }
+
+  /** Spektri për «Pllakën» (mokapi 44): FFT 8192 në dB, pas barazuesit. */
+  lexoPllaken(b) {
+    if (!this.ctx || this.rrjedha || typeof this.ctx.createAnalyser !== 'function') return false;
+    if (!this.analizuesiP) {
+      try { this.analizuesiP = analizuesiIPllakes(this.ctx, this.filtrat[this.filtrat.length - 1]); } catch { return false; }
+    }
+    return lexoSpektrin(this.analizuesiP, this.ctx, b);
   }
 
   vendosTingullin(brezat, para = 0) {

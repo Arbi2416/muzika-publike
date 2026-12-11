@@ -2,7 +2,7 @@
 //
 // • Katrori i «Tani po luan» ka dy grupe. KOPERTINAT (rrinë): fotoja e këngës
 //   — pa foto, ngjyra me inicialet — pastaj pesë pikturat. FIGURAT (lëvizin):
-//   Shtyllat, Vala, Rrethi, Yjet, Aurora. Butoni lart djathtas kalon grupin,
+//   Shtyllat, Vala, Rrethi, Yjet, Aurora, Pllaka (mokapi 44). Butoni lart djathtas kalon grupin,
 //   prekja = tjetra e të njëjtit grup. Pa fjalë mbi figurë.
 // • Kënga me foto hapet GJITHMONË me foton e vet; zgjedhja vlen vetëm për atë
 //   këngë. Kënga pa foto merr zgjedhjen e fundit. Rregullat: perbashket/figurat.js.
@@ -17,7 +17,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Alert, AppState, Pressable, StyleSheet, View } from 'react-native';
 import { Image } from 'expo-image';
-import { BlendMode, BlurStyle, Canvas, PaintStyle, Picture, Skia, StrokeCap, StrokeJoin, TileMode } from '@shopify/react-native-skia';
+import { AlphaType, BlendMode, BlurStyle, Canvas, ColorType, PaintStyle, Picture, Skia, StrokeCap, StrokeJoin, TileMode } from '@shopify/react-native-skia';
 import {
   KOPERTINA_E_KENGES, burimiNgaMotori, figuraQeLevizTjeter, grupiTjeter, kaLevizje, kopertinaTjeter, normalizoPamjenETelefonit, pamjaEKenges, zbehTeDhenat,
   ngjyratMePalete, paletaNgaEmri, paletaNgaPikselat,
@@ -35,7 +35,7 @@ import Ikona from './Ikona';
 import { KopertinaEKenges, useGjendjaEKopertines, useKopertina } from './Kopertina';
 import { emriIPllakes } from './ndihmeset';
 
-const E = { PaintStyle, StrokeCap, StrokeJoin, TileMode, BlurStyle, BlendMode };
+const E = { PaintStyle, StrokeCap, StrokeJoin, TileMode, BlurStyle, BlendMode, ColorType, AlphaType };
 const KUADRI_MS = 30;
 
 // Pesë pikturat, të vizatuara nga Chromium-i i Muzikës (iphone/tools/pikturat.cjs).
@@ -107,7 +107,8 @@ export function usePaletaEFigures(k, emri) {
 }
 
 // ── figura që lëviz (Skia) ──────────────────────────────────────────────
-export function FiguraSkia({ figura, motori, luan, dukshme, w, h, paleta = null }) {
+// `burimi` në vend të `motori`: skeda «Tone» (perbashket/tonet.js). `versioni` i ri = një kuadër edhe në pauzë.
+export function FiguraSkia({ figura, motori, burimi: burimiI = null, luan, dukshme, w, h, paleta = null, versioni = '' }) {
   const { n } = useTema();
   const ngjyrat = useMemo(() => ngjyratMePalete(ngjyratEFigurave((emri) => n[emri]), paleta), [n, paleta]);
   const [pic, setPic] = useState(null);
@@ -116,9 +117,9 @@ export function FiguraSkia({ figura, motori, luan, dukshme, w, h, paleta = null 
   const nisRef = useRef(null);
 
   useEffect(() => {
-    const viz = krijoVizatuesin();
+    const viz = krijoVizatuesin({ lehte: true });
     const kan = krijoKanavacenSkia(Skia, E);
-    const burimi = burimiNgaMotori(motori);
+    const burimi = burimiI || burimiNgaMotori(motori);
     let rafi = 0;
     let koha = 0;
     let gjalle = true;
@@ -133,7 +134,7 @@ export function FiguraSkia({ figura, motori, luan, dukshme, w, h, paleta = null 
       if (koha && tani - koha < KUADRI_MS - 4) { rafi = requestAnimationFrame(kuader); return; }
       const dt = koha ? (tani - koha) / 1000 : KUADRI_MS / 1000;
       koha = tani;
-      const ka = p.luan && burimi.perditeso();
+      const ka = p.luan && burimi.perditeso(p.figura);
       if (!ka) zbehTeDhenat(burimi.d, dt);
       if (p.w > 0 && p.h > 0) {
         const rec = Skia.PictureRecorder();
@@ -153,8 +154,8 @@ export function FiguraSkia({ figura, motori, luan, dukshme, w, h, paleta = null 
     nisRef.current = () => { if (!rafi && gjalle) rafi = requestAnimationFrame(kuader); };
     nisRef.current();
     return () => { gjalle = false; cancelAnimationFrame(rafi); nisRef.current = null; kan.liro(); fotot.splice(0).forEach(liro); };
-  }, [motori]);
-  useEffect(() => { nisRef.current?.(); }, [figura, luan, dukshme, w, h, ngjyrat]);
+  }, [motori, burimiI]);
+  useEffect(() => { nisRef.current?.(); }, [figura, luan, dukshme, w, h, ngjyrat, versioni]);
 
   return (
     <Canvas style={{ width: w, height: h }} pointerEvents="none">

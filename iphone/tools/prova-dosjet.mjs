@@ -6,6 +6,8 @@ import {
   llojiI, pjesetE, shteguNga, kontrolloEmrin, emriMeZgjerim, lexoDosjen, permbledhjet, renditElementet, madhesiaE,
   krijoTabelenEVendit, lexoVendet, ruajVendin, ngaKuNiset,
 } from '../src/rregullatEDosjeve.js';
+import { emriIShenimit, nivelliI } from '../src/rregullatEDosjeve.js';
+import { krijoTeGjeturat, lexoTeGjeturat, shtoTeGjeturen, fshiTeGjeturen } from '../src/teGjeturat.js';
 import { eshteNeDosjet, SQL_PA_DOSJET } from '../src/shtigjet.js';
 
 let ok = 0; let ko = 0;
@@ -95,6 +97,27 @@ prove('id e keqe', ruajVendin(db, -1, 3, 1) === null);
 db.execSync("CREATE TABLE k (shtegu TEXT); INSERT INTO k VALUES ('Dosjet/a.mp3'), ('dosjet/b.mp3'), ('Këngët/c.mp3'), ('DosjetX/d.mp3')");
 const mbeten = db.getAllSync('SELECT shtegu FROM k WHERE ' + SQL_PA_DOSJET).map((x) => x.shtegu);
 prove('SQL i heq «Dosjet»', mbeten.join(',') === 'Këngët/c.mp3,DosjetX/d.mp3', mbeten.join(','));
+
+// mokapi 43: kartat e YouTube-it, shënimet, «Të gjetura»
+prove('webloc = youtube', llojiI('Vallja e dritës.webloc') === 'youtube');
+prove('përmbledhja numëron kartat', permbledhjet([{ shtegu: 'Dosjet/A/x.webloc', madhesia: 1 }])['Dosjet/A'].youtube === 1);
+prove('emri i shënimit', emriIShenimit(new Date(2026, 11, 10, 9, 5)) === 'Shënim 10 dhjetor, 09.05' && kontrolloEmrin(emriIShenimit()).ok);
+prove('niveli', nivelliI(-160) === 0 && nivelliI(0) === 1 && nivelliI(undefined) === 0 && nivelliI(-30) === 0.5);
+{
+  const d43 = new DatabaseSync(':memory:');
+  const db43 = { execSync: (s) => d43.exec(s), runSync: (s, ...a) => d43.prepare(s).run(...a), getAllSync: (s, ...a) => d43.prepare(s).all(...a), getFirstSync: (s, ...a) => d43.prepare(s).get(...a) ?? null };
+  krijoTeGjeturat(db43); krijoTeGjeturat(db43);
+  const a = shtoTeGjeturen(db43, { titulli: 'Vallja e dritës', autori: 'Ansambli' }, 100);
+  shtoTeGjeturen(db43, { titulli: 'Hëna', autori: '' }, 200);
+  const b = shtoTeGjeturen(db43, { titulli: 'VALLJA E DRITES', autori: 'ansambli' }, 300);
+  const l = lexoTeGjeturat(db43);
+  prove('e njëjta këngë një herë, më e reja lart', l.length === 2 && a.id === b.id && l[0].id === a.id && l[0].kur === 300);
+  prove('pa titull s’ruhet', shtoTeGjeturen(db43, { titulli: '  ' }) === null && lexoTeGjeturat(db43).length === 2);
+  fshiTeGjeturen(db43, a.id);
+  prove('hiqet', lexoTeGjeturat(db43).length === 1);
+  for (let k = 0; k < 510; k++) shtoTeGjeturen(db43, { titulli: 'K' + k, autori: 'X' }, 1000 + k);
+  prove('kufiri 500', lexoTeGjeturat(db43).length === 500);
+}
 
 console.log((ko ? '✗' : '✓') + ' prova-dosjet: ' + ok + ' kaluan' + (ko ? ', ' + ko + ' dështuan' : ''));
 process.exit(ko ? 1 : 0);

@@ -19,6 +19,7 @@
 //   matje (> 20 min nuk maten), ndaj luhet si është.
 import urlIWorkletit from './lojtari.worklet.js?worker&url';
 import { BREZAT } from '../../../perbashket/tingulli.js';
+import { analizuesiIPllakes, lexoSpektrin } from '../../../perbashket/tonet.js';
 import { faktoret, normalizoShpejtesine } from '../../../perbashket/shpejtesia.js';
 
 export const KUFIRI_I_DEKODIMIT = 20 * 60 * 1000;
@@ -128,6 +129,13 @@ export class Motori {
     burimi.mostrimi = this.ctx.sampleRate;
     burimi.fft = a.fftSize;
     return true;
+  }
+
+  /** Spektri për «Pllakën» (mokapi 44): FFT 8192 në dB, pas barazuesit. Lind kur kërkohet. */
+  lexoPllaken(b) {
+    if (!this.ctx || !this.pasEq) return false;
+    if (!this.analizuesiP) this.analizuesiP = analizuesiIPllakes(this.ctx, this.pasEq);
+    return lexoSpektrin(this.analizuesiP, this.ctx, b);
   }
 
   dergo(m, transfer) {

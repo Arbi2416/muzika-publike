@@ -28,6 +28,7 @@ import {
   FaqjaEListave, KokaEListes, DritarjaERregullave, listatGati, listaMeKenge, zgjidh, pyetEmrin, pyetFshirjen,
 } from './Listat';
 import Statistikat from './Statistikat';
+import { TeGjetura } from './Gjetja';
 import { NdreqEmrat, BreziINdreqjes, perSugjerime } from './Emrat';
 import { sugjerimet } from '../../perbashket/emrat.js';
 import { levizNeListe, eshteListaEZevendesimit } from '../../perbashket/listat.js';
@@ -74,7 +75,7 @@ function RreshtiINdryshimit({ k, i, sa, hiq, leviz, st, n }) {
   );
 }
 
-export default function Kenget({ m, lt, mj, filtri, segmenti, setSegmenti, renditja, setRenditja, periudha, setPeriudha, hapMenyne, poshte }) {
+export default function Kenget({ m, lt, mj, gjt, gjej, teGjeturat, setTeGjeturat, filtri, segmenti, setSegmenti, renditja, setRenditja, periudha, setPeriudha, hapMenyne, poshte }) {
   const { n } = useTema();
   const st = useMemo(() => stilet(n), [n]);
   const insets = useSafeAreaInsets();
@@ -195,6 +196,14 @@ export default function Kenget({ m, lt, mj, filtri, segmenti, setSegmenti, rendi
     );
   };
 
+  // «Të gjetura» (mokapi 43): këngë që mund të mos jenë fare te biblioteka.
+  if (teGjeturat) {
+    return (
+      <TeGjetura gjt={gjt} gjej={gjej} filtri={filtri} poshte={poshte} luaj={(k) => m.luajListen([k.id], 0)}
+        kthehu={() => { setTeGjeturat(false); setHapur(null); setSegmenti('listat'); }} />
+    );
+  }
+
   // ── herën e parë ──
   if (!bib.kenget.length) {
     return <Bosh m={m} st={st} n={n} poshte={poshte} />;
@@ -295,7 +304,7 @@ export default function Kenget({ m, lt, mj, filtri, segmenti, setSegmenti, rendi
           {koka}
           {segmenti === 'listat'
             ? <FaqjaEListave gati={gati} zgjuarat={zgjuarat} teMiat={teMiat} filtri={filtri} hap={hapListen} menyja={menyjaEListes}
-                listeERe={listeERe} listeEZgjuar={() => setRregullat({ lista: null, shablloni: 'bosh' })} />
+                teGjeturat={gjt.lista.length} hapTeGjeturat={() => setTeGjeturat(true)} listeERe={listeERe} listeEZgjuar={() => setRregullat({ lista: null, shablloni: 'bosh' })} />
             : <Statistikat m={m} lt={lt} periudha={periudha} setPeriudha={setPeriudha} hapZevendesimin={hapZevendesimin} />}
         </ScrollView>
       ) : neGrupe ? (

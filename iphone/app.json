@@ -28,7 +28,8 @@
         "expo-audio",
         {
           "enableBackgroundPlayback": true,
-          "microphonePermission": false,
+          "enableBackgroundRecording": true,
+          "microphonePermission": "Muzika regjistron vetëm kur shtyp butonin e kuq te «Shënime», dhe shënimi mbetet te iPhone-i yt.",
           "recordAudioAndroid": false
         }
       ],

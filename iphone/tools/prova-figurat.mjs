@@ -43,7 +43,7 @@ const CK = await CanvasKitInit({ locateFile: (f) => path.join(NM, 'canvaskit-was
 const { JsiSkApi } = require(path.join(NM, '@shopify/react-native-skia/lib/commonjs/skia/web/JsiSkia.js'));
 const Skia = JsiSkApi(CK);
 const RNS = require(path.join(NM, '@shopify/react-native-skia/lib/commonjs/skia/types/index.js'));
-const E = { PaintStyle: RNS.PaintStyle, StrokeCap: RNS.StrokeCap, StrokeJoin: RNS.StrokeJoin, TileMode: RNS.TileMode, BlurStyle: RNS.BlurStyle, BlendMode: RNS.BlendMode };
+const E = { PaintStyle: RNS.PaintStyle, StrokeCap: RNS.StrokeCap, StrokeJoin: RNS.StrokeJoin, TileMode: RNS.TileMode, BlurStyle: RNS.BlurStyle, BlendMode: RNS.BlendMode, ColorType: RNS.ColorType, AlphaType: RNS.AlphaType };
 pohim('numrat e Skia-s ekzistojnë', Object.values(E).every((x) => x && typeof x === 'object') && E.BlendMode.Plus === 12 && E.PaintStyle.Stroke === 1, JSON.stringify(Object.keys(E)));
 
 // Rastësia e njëjtë për të dy (yjet).
@@ -141,9 +141,10 @@ function krahaso(a, b) {
 
 const ngjyrat = ngjyratEFigurave((emri) => TEMAT.emeraldStudy.ngjyrat[emri]);
 const teVizatuara = FIGURAT.filter((f) => kaKanavace(f.id));
-pohim('pesë figura me kanavacë (pa «Katrorin»)', teVizatuara.map((f) => f.id).join(' ') === 'shtyllat vala rrethi yjet aurora');
+pohim('gjashtë figura me kanavacë (pa «Katrorin»)', teVizatuara.map((f) => f.id).join(' ') === 'shtyllat vala rrethi yjet aurora cymatics');
 
-for (const { id } of teVizatuara) {
+// «Pllaka» te kanavaca 2D kalon nga OffscreenCanvas (s'ka te node): provohet më poshtë.
+for (const { id } of teVizatuara.filter((f) => f.id !== 'cymatics')) {
   const sk = vizatoMeSkia(id, ngjyrat, 12, false);
   const dy = vizatoMe2D(id, ngjyrat, 12);
   const r = krahaso(sk.px, dy.px);
@@ -154,6 +155,42 @@ for (const { id } of teVizatuara) {
   pohim('«' + id + '»: përmes PictureRecorder-it (si te telefoni, edhe pas dispose) = drejtpërdrejt', r2.ndryshe < 0.002 && r2.mesatarja < 1, JSON.stringify(r2));
   fs.writeFileSync(path.join(FOTO, 'skia-' + id + '.png'), Buffer.from(rec.img.encodeToBytes()));
   fs.writeFileSync(path.join(FOTO, '2d-' + id + '.png'), Buffer.from(dy.kan.toDataURL().split(',')[1], 'base64'));
+}
+
+// «PLLAKA» (mokapi 44): maska Alpha_8 e ngjyrosur nga Skia, me motorin e lehtë të telefonit.
+{
+  const spektri = new Float32Array(4096).fill(-130);
+  for (const f of [240, 816]) { const b = Math.round(f / (48000 / 8192)); spektri[b] = -12; spektri[b - 1] = spektri[b + 1] = -18; }
+  const viz = krijoVizatuesin({ lehte: true });
+  const k = krijoKanavacenSkia(Skia, E);
+  const surface = Skia.Surface.Make(W, H);
+  const d = { ...teDhenaBosh(), db: spektri, mostrimi: 48000 };
+  let pic = null;
+  let ms = 0;
+  for (let f = 0; f < 150; f++) {
+    const rec = Skia.PictureRecorder();
+    const t0 = performance.now();
+    k.nis(rec.beginRecording(Skia.XYWHRect(0, 0, W, H)));
+    viz.vizato(k, W, H, ngjyrat, d, 1 / 30, 'cymatics');
+    ms += performance.now() - t0;
+    pic = rec.finishRecordingAsPicture();
+  }
+  k.liro();
+  const cv = surface.getCanvas();
+  cv.clear(Float32Array.of(0, 0, 0, 0));
+  cv.drawPicture(pic);
+  surface.flush();
+  const img = surface.makeImageSnapshot();
+  const px = img.readPixels(0, 0, { width: W, height: H, colorType: 4, alphaType: 3 });
+  const ari = ngjyrat.gold2;
+  let rere = 0; let ngjyra = 0;
+  for (let i = 0; i < px.length; i += 4) if (px[i] + px[i + 1] + px[i + 2] > 330) { rere++; if (Math.abs(px[i] / px[i + 1] - ari[0] / ari[1]) < 0.25 && px[i + 2] < px[i]) ngjyra++; }
+  pohim('«Pllaka»: rëra del me ngjyrën e temës, jo gjithë katrori', rere > W * H * 0.01 && rere < W * H * 0.4 && ngjyra > rere * 0.9, rere + ' / ' + ngjyra + ' nga ' + W * H + ', ' + (ms / 150).toFixed(1) + ' ms/kuadër');
+  // Pllaka është simetrike: dendësia majtas ≈ djathtas, lart ≈ poshtë.
+  const ana = (f) => { let s = 0; for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) { const i = (y * W + x) * 4; if (f(x, y) && px[i] + px[i + 1] + px[i + 2] > 330) s++; } return s; };
+  const [ma, dj, la, po] = [ana((x) => x < W / 2), ana((x) => x >= W / 2), ana((x, y) => y < H / 2), ana((x, y) => y >= H / 2)];
+  pohim('«Pllaka»: figura mbulon të katër anët', Math.abs(ma - dj) < rere * 0.15 && Math.abs(la - po) < rere * 0.15, [ma, dj, la, po].join());
+  fs.writeFileSync(path.join(FOTO, 'skia-cymatics.png'), Buffer.from(img.encodeToBytes()));
 }
 
 // Të katër temat: asnjë gabim, gjithmonë diçka.

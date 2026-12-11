@@ -248,7 +248,7 @@ try {
   // ── A ──
   console.log('\n  A. hapja');
   rresht('baza e re: hapet te «Radio»', (await tekst('.tabet .tab.on')).trim() === 'Radio');
-  rresht("skedat: Muzika · Radio · Video · Dosjet", (await c.eval('Array.prototype.map.call(document.querySelectorAll(".tabet .tab"),function(b){return b.textContent.trim()}).join("·")')) === "Muzika·Radio·Video·Dosjet");
+  rresht("skedat: Muzika · Radio · Video · Dosjet · Tone", (await c.eval('Array.prototype.map.call(document.querySelectorAll(".tabet .tab"),function(b){return b.textContent.trim()}).join("·")')) === "Muzika·Radio·Video·Dosjet·Tone");
   await klik('.tabet .tab', { teksti: 'Muzika' });
   rresht('«Ku e ke muzikën?» kur s\'ka dosje', await prit('/Ku e ke muzikën/.test((document.querySelector(".bosh-gj")||{}).textContent||"")'));
   rresht('shiriti poshtë: «Asnjë këngë ende», ▶ i fikur', /Asnjë këngë ende/.test(await tekst('.lojtari.kenge')) && (await c.eval('document.querySelector(".lojtari.kenge .luaj").disabled')));
@@ -1599,7 +1599,7 @@ try {
   rresht('«Vala»: vala e sinusit, e ngritur (sa gati gjithë lartësia)', !!fV && fV.lart < 0.3 && fV.mbulimi > 0.001, JSON.stringify(fV));
   fs.writeFileSync(path.join(FOTO, 'figura-vala.png'), Buffer.from((await c.send('Page.captureScreenshot', { format: 'png' })).data, 'base64'));
   // Një klikim mbi figurë: tjetra (rrethore).
-  for (const [id, emri] of [['rrethi', 'Rrethi'], ['yjet', 'Yjet'], ['aurora', 'Aurora']]) {
+  for (const [id, emri] of [['rrethi', 'Rrethi'], ['yjet', 'Yjet'], ['aurora', 'Aurora'], ['cymatics', 'Pllaka']]) {
     await klik(C_BREZI);
     const ok = await prit(ka('.sk-mes .fg-kanv[data-figura="' + id + '"]'), 2000);
     const f = await pritKuadrot(c, C_BREZI);

@@ -151,7 +151,18 @@ export function FaqjaEListave(p) {
   );
   return (
     <View style={st.faqja}>
-      {!!gati.length && grupi('GATI', 'i mban Muzika', gati)}
+      {!!gati.length && grupi('GATI', 'i mban Muzika', gati, null, p.teGjeturat > 0 && !q && (
+        <Pressable style={({ pressed }) => [st.rr, pressed && { backgroundColor: n.panel }]} onPress={p.hapTeGjeturat} accessibilityLabel={'Të gjetura, ' + sa1(p.teGjeturat, 'këngë', 'këngë')}>
+          <View style={{ width: 44, height: 44, borderRadius: 10, backgroundColor: n.panel, borderWidth: 1, borderColor: n.line, alignItems: 'center', justifyContent: 'center' }}>
+            <Ikona emri="vala" madh={20} ngjyra={n.gold2} />
+          </View>
+          <View style={st.tx}>
+            <Text style={st.titulli} numberOfLines={1}>Të gjetura</Text>
+            <Text style={st.nen} numberOfLines={1}>{sa1(p.teGjeturat, 'këngë', 'këngë') + ' nga «Çfarë kënge është?»'}</Text>
+          </View>
+          <Ikona emri="djathtas" madh={16} ngjyra={n.muted} />
+        </Pressable>
+      ))}
       {grupi('TË ZGJUARAT', 'ndryshojnë vetë', zgjuarat, (x) => cipatERregullave(x.lista.rregullat, { shkurt: true }).join(' · '),
         !q && <Shto ikona="zgjuar" tekst="Listë e zgjuar" onPress={p.listeEZgjuar} st={st} n={n} />)}
       {grupi('TË MIAT', 'i bën ti', teMiat, null,

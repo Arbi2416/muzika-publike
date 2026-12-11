@@ -11,7 +11,10 @@
 // • Shtypja e gjatë / ⋯: Hape/Luaje, Riemërto…, Ndaje…, Fshije (me pyetje).
 // • Audiot dhe videot e këtushme s'dalin te «Këngët» / «Video» dhe s'kalojnë
 //   me sinkronizimin (vendimet e AB-së, 8 dhjetor).
-import { memo, useCallback, useEffect, useMemo, useState } from 'react';
+// • Mokapi 43: kartat e YouTube-it (.webloc: vetëm lidhja; fotoja nga YouTube-i)
+//   dhe shënimet me zë — «+» › «Nga YouTube…» / «Regjistro shënim»; te
+//   «Shënime» butoni i kuq rri poshtë.
+import { memo, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { ActivityIndicator, Alert, AppState, FlatList, Pressable, ScrollView, StyleSheet, Text, View, useWindowDimensions } from 'react-native';
 import { Image } from 'expo-image';
 import { useTema } from './tema';
@@ -23,13 +26,18 @@ import { lexoCilesimin, ruajCilesimin } from './baza';
 import { fsIDosjeve, shtoNeDosje } from './skedaret';
 import { usePamjaEVideos } from './pamjetEVideove';
 import { hapMeShikuesin, ndaje } from './shikuesi';
+import { kartaE } from './kartatYT';
+import { ShenjaYT } from './YouTube';
+import { fotoEVideos } from '../../perbashket/youtube.js';
 import {
-  DOSJA_E_DOSJEVE, lexoDosjen, permbledhjet, renditElementet, madhesiaE, sa, kontrolloEmrin, emriMeZgjerim, ngaKuNiset, pjesetE,
+  DOSJA_E_SHENIMEVE, DOSJA_E_DOSJEVE, lexoDosjen, permbledhjet, renditElementet, madhesiaE, sa, kontrolloEmrin, emriMeZgjerim, ngaKuNiset, pjesetE,
 } from './rregullatEDosjeve';
 
 const PAS_FLETES = 320;   // një Modal i ri s'paraqitet mbi fletën që ende mbyllet
 const HAPESIRA = 12;
-const IKONA_E_LLOJIT = { audio: 'muzika', video: 'video', pdf: 'pdf', foto: 'imazh', tjeter: 'skedar', dosje: 'dosjet' };
+const IKONA_E_LLOJIT = { audio: 'muzika', video: 'video', pdf: 'pdf', foto: 'imazh', youtube: 'kerkoYT', tjeter: 'skedar', dosje: 'dosjet' };
+const eshteShenim = (f) => f.lloji === 'audio' && f.shtegu.startsWith(DOSJA_E_SHENIMEVE + '/');
+const ikonaE = (f) => (f.dosje ? 'dosjet' : eshteShenim(f) ? 'mikrofoni' : IKONA_E_LLOJIT[f.lloji]);
 const EMRI_I_LLOJIT = { pdf: 'PDF', foto: 'Foto', tjeter: 'Skedar' };
 
 function lexoGjendjen() {
@@ -41,11 +49,15 @@ function lexoGjendjen() {
   };
 }
 
-const ngjyraELlojit = (n, l) => ({ audio: n.gold2, video: n.green, pdf: n.kuq, foto: n.blu, tjeter: n.soft }[l] || n.soft);
+const ngjyraELlojit = (n, l) => ({ audio: n.gold2, video: n.green, pdf: n.kuq, foto: n.blu, youtube: n.kuq, tjeter: n.soft }[l] || n.soft);
 const zgjerimiI = (emri) => (/\.([^./]{1,8})$/.exec(emri)?.[1] || '').toUpperCase();
 const paZgjerim = (emri) => emri.replace(/\.[^./]{1,8}$/, '');
 
-export default function Dosjet({ m, vd, filtri, hapVideon, aktive, poshte }) {
+/** Karta e YouTube-it pa «.webloc»; të tjerët siç janë te Files. */
+const emriQeShihet = (f) => (f.yt ? paZgjerim(f.emri) : f.emri);
+
+/** hapYT(kartat, i), kerkoYT(rel), regjistro(rel), gjej(x) → kënga jote; pas = rritet kur u shtua diçka. */
+export default function Dosjet({ m, vd, filtri, hapVideon, aktive, poshte, hapYT, kerkoYT, regjistro, gjej, pas, veprimet }) {
   const { n } = useTema();
   const st = useMemo(() => stilet(n), [n]);
   const { width } = useWindowDimensions();
@@ -101,12 +113,16 @@ export default function Dosjet({ m, vd, filtri, hapVideon, aktive, poshte }) {
   const skedaret = useMemo(() => (lexuar?.skedaret || []).filter((f) => !q || f.emri.toLocaleLowerCase().includes(q)).map((f) => {
     const k = f.lloji === 'audio' ? kengetSipasShtegut.get(f.shtegu) || null : null;
     const v = f.lloji === 'video' ? videotSipasShtegut.get(f.shtegu) || null : null;
-    return { ...f, k, v };
-  }), [lexuar, q, kengetSipasShtegut, videotSipasShtegut]);
+    // Një .webloc që s'është i YouTube-it mbetet skedar i zakonshëm (shikuesi).
+    const yt = f.lloji === 'youtube' ? kartaE(f) : null;
+    if (f.lloji === 'youtube' && !yt) return { ...f, lloji: 'tjeter', k, v };
+    return { ...f, k, v, yt, imja: yt ? gjej?.({ titulli: yt.titulli || paZgjerim(f.emri), autori: yt.autori }) || null : null };
+  }), [lexuar, q, kengetSipasShtegut, videotSipasShtegut, gjej]);
 
   const audiot = useMemo(() => skedaret.filter((f) => f.k), [skedaret]);
   const videot = useMemo(() => skedaret.filter((f) => f.v && f.v.luhet), [skedaret]);
-  const teShikuesit = useMemo(() => skedaret.filter((f) => !f.k && !(f.v && f.v.luhet)), [skedaret]);
+  const kartat = useMemo(() => skedaret.filter((f) => f.yt), [skedaret]);
+  const teShikuesit = useMemo(() => skedaret.filter((f) => !f.k && !f.yt && !(f.v && f.v.luhet)), [skedaret]);
 
   const ndryshoGj = useCallback((x) => setGj((g) => ({ ...g, ...x })), []);
   const hyr = useCallback((r) => { setGabim(''); ndryshoGj({ rel: r }); }, [ndryshoGj]);
@@ -137,9 +153,12 @@ export default function Dosjet({ m, vd, filtri, hapVideon, aktive, poshte }) {
   const hap = useCallback((f) => {
     if (f.dosje) { hyr(f.shtegu); return; }
     if (f.k) luajAudion(f);
+    // E ke si skedar → luan kënga jote (edhe me ekran të fikur); ⋯ e hap gjithsesi te YouTube-i.
+    else if (f.imja) m.luajListen([f.imja.id], 0);
+    else if (f.yt) hapYT(kartat, kartat.findIndex((x) => x.shtegu === f.shtegu));
     else if (f.v && f.v.luhet) luajVideon(f);
     else shiko(f);
-  }, [hyr, luajAudion, luajVideon, shiko]);
+  }, [hyr, luajAudion, luajVideon, shiko, hapYT, kartat, m]);
 
   // ── punët (riemërtimi, fshirja, shtimi) ──────────────────────────────
   const pasPunes = useCallback(async () => {
@@ -148,6 +167,9 @@ export default function Dosjet({ m, vd, filtri, hapVideon, aktive, poshte }) {
     try { await vd.skano(); } catch { /* */ }
     setRifresko((x) => x + 1);
   }, [m, vd]);
+  // U ruajt një kartë ose një shënim (App.js): dosja dhe këngët rilexohen.
+  const paraPas = useRef(pas);
+  useEffect(() => { if (pas !== paraPas.current) { paraPas.current = pas; pasPunes(); } }, [pas, pasPunes]);
   const riemerto = useCallback((f) => {
     const dosje = !!f.dosje;
     Alert.prompt(dosje ? 'Riemërto dosjen' : 'Riemërto', '', [
@@ -175,7 +197,7 @@ export default function Dosjet({ m, vd, filtri, hapVideon, aktive, poshte }) {
     const tx = dosje
       ? (p?.sa ? 'Bashkë me ' + sa(p.sa, 'skedarin', 'skedarët') + ' brenda (' + madhesiaE(p.bajte) + '). ' : '') + 'Fshihet nga iPhone-i përgjithmonë.'
       : 'Fshihet nga iPhone-i përgjithmonë.';
-    Alert.alert('Fshije «' + f.emri + '»?', tx, [
+    Alert.alert((f.yt ? 'Hiqe «' : 'Fshije «') + emriQeShihet(f) + '»?', f.yt ? 'Hiqet vetëm karta; videoja mbetet te YouTube-i.' : tx, [
       { text: 'Anulo', style: 'cancel' },
       {
         text: 'Fshije',
@@ -189,6 +211,8 @@ export default function Dosjet({ m, vd, filtri, hapVideon, aktive, poshte }) {
       },
     ]);
   }, [lexuar, pasPunes]);
+  // Luajtësi i YouTube-it (App.js) i thërret të njëjtat punë mbi kartën e hapur.
+  if (veprimet) veprimet.current = { riemerto, fshije };
   const dosjeERe = useCallback(() => {
     Alert.prompt('Dosje e re', neRrenje ? 'te «Dosjet»' : 'brenda «' + rel.split('/').pop() + '»', [
       { text: 'Anulo', style: 'cancel' },
@@ -315,7 +339,7 @@ export default function Dosjet({ m, vd, filtri, hapVideon, aktive, poshte }) {
           renderItem={renderItem}
           numColumns={pamja === 'B' ? 2 : 1}
           columnWrapperStyle={pamja === 'B' ? { gap: HAPESIRA, paddingHorizontal: 16 } : undefined}
-          contentContainerStyle={{ gap: pamja === 'B' ? 14 : neRrenje ? 8 : 0, paddingBottom: poshte + 24 }}
+          contentContainerStyle={{ gap: pamja === 'B' ? 14 : neRrenje ? 8 : 0, paddingBottom: poshte + (rel === DOSJA_E_SHENIMEVE ? 110 : 24) }}
           ListHeaderComponent={kreu}
           ListEmptyComponent={<Text style={st.asgje}>{q ? 'Asgjë me «' + filtri + '».' : 'Dosja është bosh. Shto me «+».'}</Text>}
           extraData={m.lojtja.id + ':' + m.vendet.size}
@@ -324,28 +348,42 @@ export default function Dosjet({ m, vd, filtri, hapVideon, aktive, poshte }) {
         />
       )}
 
+      {rel === DOSJA_E_SHENIMEVE && !q && (
+        <Pressable style={({ pressed }) => [st.rec, { bottom: poshte + 18 }, pressed && { opacity: 0.8 }]} onPress={() => regjistro(rel)} accessibilityRole="button" accessibilityLabel="Regjistro shënim">
+          <View style={st.recB} />
+        </Pressable>
+      )}
+
       <Flete hapur={shto} mbyll={() => setShto(false)} titulli={neRrenje ? 'Shto te «Dosjet»' : 'Shto te «' + pjeset[pjeset.length - 1] + '»'}>
         <View style={st.grupi}>
           <RreshtiMenyse ikona="dosjaHapur" tx="Shto nga Files…" nen="video, audio, PDF, foto — disa njëherësh; kopjohen këtu" st={st} n={n}
             onPress={() => { setShto(false); setTimeout(shtoNgaFiles, PAS_FLETES); }} />
+          <RreshtiMenyse ikona="kerkoYT" tx="Nga YouTube…" nen="ruhet vetëm lidhja, jo skedari" st={st} n={n}
+            onPress={() => { setShto(false); setTimeout(() => kerkoYT(rel), PAS_FLETES); }} />
+          <RreshtiMenyse ikona="mikrofoni" tx="Regjistro shënim" nen={neRrenje ? 'zëri yt, te «Shënime»' : 'zëri yt, këtu'} st={st} n={n}
+            onPress={() => { setShto(false); setTimeout(() => regjistro(neRrenje ? DOSJA_E_SHENIMEVE : rel), PAS_FLETES); }} />
           <RreshtiMenyse ikona="dosjeRe" tx="Dosje e re…" nen={neRrenje ? '' : 'brenda kësaj dosjeje'} st={st} n={n}
             onPress={() => { setShto(false); setTimeout(dosjeERe, PAS_FLETES); }} />
         </View>
       </Flete>
 
-      <Flete hapur={!!menyja} mbyll={() => setMenyja(null)} titulli={menyja?.emri || ''} nentitulli={menyja ? meta(menyja, lexuar?.pm?.[menyja.shtegu]) : ''}>
+      <Flete hapur={!!menyja} mbyll={() => setMenyja(null)} titulli={menyja ? emriQeShihet(menyja) : ''} nentitulli={menyja ? meta(menyja, lexuar?.pm?.[menyja.shtegu]) : ''}>
         {menyja && (
           <View style={st.grupi}>
             <RreshtiMenyse ikona={menyja.dosje ? 'dosjaHapur' : menyja.k || (menyja.v && menyja.v.luhet) ? 'luaj' : IKONA_E_LLOJIT[menyja.lloji]}
-              tx={menyja.dosje ? 'Hape' : menyja.k || (menyja.v && menyja.v.luhet) ? 'Luaje' : 'Hape'} st={st} n={n}
+              tx={menyja.imja ? 'Luaje këngën time' : menyja.yt || menyja.k || (menyja.v && menyja.v.luhet) ? 'Luaje' : 'Hape'} st={st} n={n}
               onPress={() => { const f = menyja; setMenyja(null); setTimeout(() => hap(f), f.dosje ? 0 : PAS_FLETES); }} />
+            {!!menyja.imja && (
+              <RreshtiMenyse ikona="kerkoYT" tx="Luaje te YouTube" st={st} n={n}
+                onPress={() => { const f = menyja; setMenyja(null); setTimeout(() => hapYT(kartat, kartat.findIndex((x) => x.shtegu === f.shtegu)), PAS_FLETES); }} />
+            )}
             <RreshtiMenyse ikona="laps" tx="Riemërto…" st={st} n={n}
               onPress={() => { const f = menyja; setMenyja(null); setTimeout(() => riemerto(f), PAS_FLETES); }} />
             {!menyja.dosje && (
               <RreshtiMenyse ikona="ndaje" tx="Ndaje…" nen="AirDrop, Mail, ruaje te Files" st={st} n={n}
                 onPress={() => { const f = menyja; setMenyja(null); setTimeout(() => { ndaje(fsIDosjeve.uriE(f.shtegu)).catch(() => {}); }, PAS_FLETES); }} />
             )}
-            <RreshtiMenyse ikona="fshi" tx="Fshije" nen={menyja.dosje ? 'me gjithçka brenda, përgjithmonë' : 'nga iPhone-i, përgjithmonë'} kuq st={st} n={n}
+            <RreshtiMenyse ikona="fshi" tx={menyja.yt ? 'Hiqe kartën' : 'Fshije'} nen={menyja.yt ? '' : menyja.dosje ? 'me gjithçka brenda, përgjithmonë' : 'nga iPhone-i, përgjithmonë'} kuq st={st} n={n}
               onPress={() => { const f = menyja; setMenyja(null); setTimeout(() => fshije(f), PAS_FLETES); }} />
           </View>
         )}
@@ -357,6 +395,7 @@ export default function Dosjet({ m, vd, filtri, hapVideon, aktive, poshte }) {
 /** «12:40 · MP3», «PDF · 2,1 MB», «4 skedarë · 1,2 GB». */
 function meta(f, pm) {
   if (f.dosje) return pm ? sa(pm.sa, 'skedar', 'skedarë') + ' · ' + madhesiaE(pm.bajte) : 'bosh';
+  if (f.yt) return [f.imja ? 'e ke te Muzika' : 'YouTube', f.yt.autori].filter(Boolean).join(' · ');
   const kz = f.k?.kohezgjatja || f.v?.kohezgjatja || 0;
   if (f.lloji === 'audio' || f.lloji === 'video') return [kz ? koha(kz / 1000) : '', zgjerimiI(f.emri), madhesiaE(f.madhesia)].filter(Boolean).join(' · ');
   return [EMRI_I_LLOJIT[f.lloji] === 'PDF' ? 'PDF' : zgjerimiI(f.emri) || EMRI_I_LLOJIT[f.lloji], madhesiaE(f.madhesia)].filter(Boolean).join(' · ');
@@ -375,7 +414,7 @@ function vendiI(f, m) {
 
 const Cipat = ({ pm, st, n }) => (
   <View style={st.cipat}>
-    {[['audio', 'muzika'], ['video', 'video'], ['pdf', 'pdf'], ['foto', 'imazh'], ['tjeter', 'skedar']].filter(([l]) => pm?.[l]).map(([l, ik]) => (
+    {[['audio', 'muzika'], ['video', 'video'], ['pdf', 'pdf'], ['foto', 'imazh'], ['youtube', 'kerkoYT'], ['tjeter', 'skedar']].filter(([l]) => pm?.[l]).map(([l, ik]) => (
       <View key={l} style={st.cip}><Ikona emri={ik} madh={12} ngjyra={ngjyraELlojit(n, l)} /><Text style={[st.cipTx, { color: ngjyraELlojit(n, l) }]}>{pm[l]}</Text></View>
     ))}
     <Text style={st.cipMb}>{pm?.sa ? '· ' + madhesiaE(pm.bajte) : 'bosh'}</Text>
@@ -403,12 +442,17 @@ const Rreshti = memo(function Rreshti({ f, hap, menyja, m, st, n, rrenja, pm }) 
     <Pressable style={({ pressed }) => [st.sr, luan && st.srLuan, pressed && { backgroundColor: n.panel }]} onPress={() => hap(f)} onLongPress={() => menyja(f)} delayLongPress={380}
       accessibilityLabel={f.emri} accessibilityHint="Prekje e gjatë: menyja">
       <View style={[st.si, f.dosje ? pllaka(f.emri) : { backgroundColor: n.panel2 }]}>
-        <Ikona emri={luan ? 'vala' : IKONA_E_LLOJIT[f.dosje ? 'dosje' : f.lloji]} madh={20} ngjyra={ngj} />
+        {f.yt ? (
+          <>
+            <Image source={{ uri: fotoEVideos(f.yt.id) }} style={[StyleSheet.absoluteFill, { borderRadius: 10 }]} contentFit="cover" recyclingKey={f.yt.id} accessible={false} />
+            <View style={st.yt}><ShenjaYT gjeresia={16} /></View>
+          </>
+        ) : <Ikona emri={luan ? 'vala' : ikonaE(f)} madh={20} ngjyra={ngj} />}
       </View>
       <View style={{ flex: 1, minWidth: 0 }}>
-        <Text style={[st.srTit, luan && { color: n.gold2 }]} numberOfLines={1}>{f.emri}</Text>
+        <Text style={[st.srTit, luan && { color: n.gold2 }]} numberOfLines={1}>{emriQeShihet(f)}</Text>
         <View style={st.srNenR}>
-          {vn?.mbaruar && <Ikona emri="ok" madh={13} ngjyra={n.green} />}
+          {(vn?.mbaruar || !!f.imja) && <Ikona emri="ok" madh={13} ngjyra={n.green} />}
           <Text style={st.srNen} numberOfLines={1}>
             {meta(f, pm)}{vn && !vn.mbaruar ? ' · mbeten ' + koha(vn.mbetur) : ''}
           </Text>
@@ -428,6 +472,7 @@ const Rreshti = memo(function Rreshti({ f, hap, menyja, m, st, n, rrenja, pm }) 
 
 function PamjaEKartes({ f, st, n }) {
   const pamjaV = usePamjaEVideos(f.v && !f.v.gabim ? f.v : null);
+  if (f.yt) return <Image source={{ uri: fotoEVideos(f.yt.id) }} style={StyleSheet.absoluteFill} contentFit="cover" transition={150} recyclingKey={f.yt.id} accessible={false} />;
   if (f.lloji === 'foto') return <Image source={{ uri: fsIDosjeve.uriE(f.shtegu) }} style={StyleSheet.absoluteFill} contentFit="cover" transition={150} recyclingKey={f.shtegu} accessible={false} />;
   if (pamjaV) return <Image source={pamjaV} style={StyleSheet.absoluteFill} contentFit="cover" transition={150} accessible={false} />;
   return null;
@@ -443,16 +488,16 @@ const Karta = memo(function Karta({ f, gjeresia, hap, menyja, m, st, n, pm }) {
       accessibilityLabel={f.emri} accessibilityHint="Prekje e gjatë: menyja">
       <View style={[st.kp, { height: Math.round((gjeresia * 9) / 14) }, sfondi, luan && { borderColor: n.gold, borderWidth: 1.5 }]}>
         <PamjaEKartes f={f} st={st} n={n} />
-        {f.lloji === 'video' && !f.dosje
+        {f.yt ? <ShenjaYT gjeresia={34} /> : f.lloji === 'video' && !f.dosje
           ? <View style={st.luajRreth}><Ikona emri="luaj" madh={16} ngjyra="#fff" /></View>
           : f.lloji !== 'foto' || f.dosje
-            ? <Ikona emri={luan ? 'vala' : IKONA_E_LLOJIT[f.dosje ? 'dosje' : f.lloji]} madh={28} ngjyra={f.dosje ? '#fff' : ngjyraELlojit(n, f.lloji)} />
+            ? <Ikona emri={luan ? 'vala' : ikonaE(f)} madh={28} ngjyra={f.dosje ? '#fff' : ngjyraELlojit(n, f.lloji)} />
             : null}
         {!!kz && <View style={st.koha}><Text style={st.kohaTx}>{koha(kz / 1000)}</Text></View>}
         {vn?.mbaruar && <View style={st.ok}><Ikona emri="ok" madh={12} ngjyra="#fff" /></View>}
         {vn && !vn.mbaruar && <View style={st.vijaK}><View style={[st.vijaP, { width: Math.round(vn.pjesa * 100) + '%' }]} /></View>}
       </View>
-      <Text style={[st.kTit, luan && { color: n.gold2 }]} numberOfLines={1}>{f.emri}</Text>
+      <Text style={[st.kTit, luan && { color: n.gold2 }]} numberOfLines={1}>{emriQeShihet(f)}</Text>
       <Text style={st.kNen} numberOfLines={1}>{meta(f, pm)}</Text>
     </Pressable>
   );
@@ -515,6 +560,10 @@ const stilet = (n) => StyleSheet.create({
   vijaK: { position: 'absolute', left: 0, right: 0, bottom: 0, height: 3, backgroundColor: n.line },
   kTit: { color: n.text, fontSize: 13, fontWeight: '600', marginTop: 6 },
   kNen: { color: n.muted, fontSize: 11.5, marginTop: 1 },
+  // mokapi 43
+  yt: { position: 'absolute', right: -5, bottom: -4 },
+  rec: { position: 'absolute', alignSelf: 'center', width: 72, height: 72, borderRadius: 36, borderWidth: 3, borderColor: n.soft, backgroundColor: n.dark, alignItems: 'center', justifyContent: 'center' },
+  recB: { width: 56, height: 56, borderRadius: 28, backgroundColor: '#e0443c' },
   // fletët
   grupi: { backgroundColor: n.panel2, borderRadius: 12, borderWidth: 1, borderColor: n.line, overflow: 'hidden' },
   rr: { flexDirection: 'row', alignItems: 'center', gap: 12, minHeight: 52, paddingHorizontal: 14, paddingVertical: 8, borderBottomWidth: StyleSheet.hairlineWidth, borderBottomColor: n.line },

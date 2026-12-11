@@ -22,7 +22,7 @@ const { krijoLexuesinETitujve } = require('../perbashket/icy.js');
 const { kerkoStacione, normalizoStacionin, HEQUR_HEREN_E_PARE, STACIONET_FILLESTARE } = require('../perbashket/stacionet.js');
 const { normalizoKenget, eshteKerkimIYouTube } = require('../perbashket/kenget.js');
 const { normalizoTemen, ngjyratEDritares } = require('../perbashket/temat.js');
-const { kaKanavace, GJATESIA_E_PAKETES } = require('../perbashket/figurat.js');
+const { kaKanavace, ePaketeEFigures } = require('../perbashket/figurat.js');
 const { kerkoTekstin } = require('../perbashket/lrclib.js');
 const { eshtePikture, zgjerimiIPiktures, MADHESIA_MAKS_E_PIKTURES, ZGJERIMET_E_PIKTURES } = require('../perbashket/pikturat.js');
 const { normalizoIkonen, IKONA_E_PARAZGJEDHUR } = require('../perbashket/ikonat.js');
@@ -208,7 +208,9 @@ const CELESAT = new Set(['zeri', 'heshtur', 'stacioni', 'grupi',
   // mokapi 20: figurat — { shfaq, figura, mini }
   'figurat',
   // përsëritja e videove, si te këngët (AB, 26 nën)
-  'perseritV']);
+  'perseritV',
+  // mokapi 44: skeda «Tone» — dy frekuencat, çelësat, zëri, pllaka
+  'tonet']);
 // Radha mund të mbajë gjithë bibliotekën (deri 50 000 id).
 const KUFIRI = { radha: 1024 * 1024 };
 
@@ -720,10 +722,10 @@ app.whenReady().then(() => {
     if ((g.luan || g.duke) !== shiritiILuan || (g.lloji === 'kenga' ? (g.video ? 'Videoja' : 'Kënga') : 'radio') !== shiritiILlojit) vendosShiritin();
   });
   ipcMain.on('mini:hap', (e) => { if (ngaEMadhja(e)) hapMinin(); });
-  // Paketat e figurës: vetëm nga e madhja, vetëm 242 bajte, vetëm te e vogla.
+  // Paketat e figurës: vetëm nga e madhja, vetëm 242 bajte (ose spektri i «Pllakës»), vetëm te e vogla.
   ipcMain.on('figura:paketa', (e, u8) => {
     if (!ngaEMadhja(e) || !mini || mini.isDestroyed()) return;
-    if (!ArrayBuffer.isView(u8) || u8.byteLength !== GJATESIA_E_PAKETES) return;
+    if (!ArrayBuffer.isView(u8) || !ePaketeEFigures(u8.byteLength)) return;
     mini.webContents.send('mini:figura', u8);
   });
 

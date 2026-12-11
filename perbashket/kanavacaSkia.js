@@ -61,7 +61,7 @@ class Gradienti {
 const GJENDJA = ['fillStyle', 'strokeStyle', 'lineWidth', 'lineCap', 'lineJoin', 'shadowColor', 'shadowBlur', 'globalCompositeOperation'];
 
 /**
- * `E` = { PaintStyle, StrokeCap, StrokeJoin, TileMode, BlurStyle, BlendMode } nga
+ * `E` = { PaintStyle, StrokeCap, StrokeJoin, TileMode, BlurStyle, BlendMode, ColorType, AlphaType } nga
  * '@shopify/react-native-skia'. `c.nis(skCanvas)` para çdo kuadri.
  */
 export function krijoKanavacenSkia(Skia, E) {
@@ -184,6 +184,16 @@ export function krijoKanavacenSkia(Skia, E) {
       }
       const p = this.ndertoShtegun();
       this.vizato((b) => this.canvas.drawPath(p, b), true);
+    },
+    /** Maskë alfa (Uint8Array W × H) me një ngjyrë — rëra e «Pllakës» (mokapi 44). */
+    vizatoAlfa(alfa, W, H, x, y, w, h, ng) {
+      if (!this.canvas) return;
+      const te = this.mbaj(Skia.Data.fromBytes(alfa));
+      const im = Skia.Image.MakeImage({ width: W, height: H, colorType: E.ColorType.Alpha_8, alphaType: E.AlphaType.Premul }, te, W);
+      if (!im) return;
+      this.mbaj(im);
+      this.pergatit(bojaM, ng, false, null);
+      this.canvas.drawImageRect(im, this.mbaj(Skia.XYWHRect(0, 0, W, H)), this.mbaj(Skia.XYWHRect(x, y, w, h)), bojaM.b);
     },
     /** Hija (si Canvas2D: sigma = shadowBlur / 2) poshtë, pastaj vetë vizatimi. */
     vizato(fn, vije) {

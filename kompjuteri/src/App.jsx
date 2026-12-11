@@ -10,6 +10,8 @@
 // asgjë, atë të skedës ku je.
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { Film, Folder, Music, Radio as RadioIkona, Search, Star, X } from 'lucide-react';
+import { normalizoTonet } from '../../perbashket/tonet.js';
+import Tone, { useTonet } from './Tone.jsx';
 import { normalizoTemen } from '../../perbashket/temat.js';
 import { normalizoIkonen } from '../../perbashket/ikonat.js';
 import { kaKanavace, normalizoFigurat, QENDRAT } from '../../perbashket/figurat.js';
@@ -62,13 +64,14 @@ function lexoFillimin() {
       teFshirat: Array.isArray(g?.stacionet?.teFshirat) ? g.stacionet.teFshirat : [],   // mokapi 19
     },
     // Pa zgjedhje të ruajtur: «Muzika» kur biblioteka ka këngë, përndryshe radioja.
-    skeda: ['muzika', 'radio', 'video', 'dosjet'].includes(g?.skeda) ? g.skeda : (g?.kaKenge ? 'muzika' : 'radio'),
+    skeda: ['muzika', 'radio', 'video', 'dosjet', 'tone'].includes(g?.skeda) ? g.skeda : (g?.kaKenge ? 'muzika' : 'radio'),
     segmenti: SEGMENTET.some(([id]) => id === g?.segmenti) ? g.segmenti : 'kenget',
     renditja: r && KOLONAT.includes(r.kolona) ? { kolona: r.kolona, drejtimi: r.drejtimi === -1 ? -1 : 1 } : { kolona: 'titulli', drejtimi: 1 },
     muzika: fillimiIMuzikes(g),
     tema: normalizoTemen(g?.tema),
     ikona: normalizoIkonen(g?.ikona),   // mokapi 26
     analiza: { ndalur: g?.analiza?.ndalur === true },
+    tonet: normalizoTonet(g?.tonet),   // mokapi 44
     figurat: normalizoFigurat(g?.figurat),   // mokapi 20 (+ 21 B: ndalur, piktura)
     perseritV: PERSERITJET.includes(g?.perseritV) ? g.perseritV : 'jo',   // AB, 26 nën
     // Mokapi 37·3: «Dosjet» — renditja dhe pamja (rreshta / rrjetë) për çdo dosje.
@@ -84,6 +87,15 @@ function useRuajtje(celesi, vlera, ms = 300) {
     const id = setTimeout(() => { ura?.gjendja?.ruaj?.(celesi, vlera); }, ms);
     return () => clearTimeout(id);
   }, [celesi, vlera, ms]);
+}
+
+/** Vala e një toni të pastër (lucide s'e ka). */
+function IkonaESinusit() {
+  return (
+    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+      <path d="M2 12C4.500 3 7.500 3 10 9.500L12 12l2 2.500C16.500 21 19.500 21 22 12" />
+    </svg>
+  );
 }
 
 export default function App() {
@@ -162,8 +174,9 @@ export default function App() {
   const radioRef = useRef(null);
   const muzikaRef = useRef(null);
   const videoRef = useRef(null);
+  const tonetRef = useRef(null);
   const gjumiRef = useRef(null);
-  const ndalGjithcka = useCallback(() => { radioRef.current?.ndal(); muzikaRef.current?.pauzo(); videoRef.current?.pauzo(); }, []);
+  const ndalGjithcka = useCallback(() => { radioRef.current?.ndal(); muzikaRef.current?.pauzo(); videoRef.current?.pauzo(); tonetRef.current?.ndal(); }, []);
   const gj = useGjumi(ndalGjithcka);
   gjumiRef.current = gj;
   const zeriIVertete = heshtur ? 0 : zeri * gj.fitimi;
@@ -207,18 +220,33 @@ export default function App() {
   const ruajStacionin = useCallback((st) => {
     ura?.gjendja?.ruaj?.('stacioni', { id: st.id, emri: st.emri, url: st.url, vendi: st.vendi || '', etiketa: st.etiketa || '' });
   }, []);
+  // Mokapi 44: tonet janë burimi i katërt — ▶ i tyre ndal gjithçka tjetër, dhe anasjelltas.
+  const kurNisenTonet = useCallback(() => {
+    const r = radioRef.current;
+    if (r && (r.luan || r.duke)) r.ndal();
+    const m = muzikaRef.current;
+    if (m?.lojtja.luan) m.pauzo();
+    videoRef.current?.pauzo();
+    if (gjumiRef.current?.fundKenge) gjumiRef.current.vendosGjumin(0);
+  }, []);
+  const tn = useTonet({ fillimi: fillimi.tonet, zeri: zeriIVertete, onNis: kurNisenTonet });
+  tonetRef.current = tn;
+  useRuajtje('tonet', tn.v);
   const kurNisRadioja = useCallback(() => {
+    tonetRef.current?.ndal();
     const m = muzikaRef.current;
     if (m?.lojtja.luan) m.pauzo();
     videoRef.current?.pauzo();
     if (gjumiRef.current?.fundKenge) gjumiRef.current.vendosGjumin(0);
   }, []);
   const kurNisKenga = useCallback(() => {
+    tonetRef.current?.ndal();
     const r = radioRef.current;
     if (r && (r.luan || r.duke)) r.ndal();
     videoRef.current?.pauzo();
   }, []);
   const kurNisVideo = useCallback(() => {
+    tonetRef.current?.ndal();
     const r = radioRef.current;
     if (r && (r.luan || r.duke)) r.ndal();
     const m = muzikaRef.current;
@@ -260,7 +288,7 @@ export default function App() {
   const radioLuan = radio.luan || radio.duke;
   // Fiton ai që luan; kur s'luan asgjë, skeda ku je (te «Video» pa video: kënga).
   const aktivi = radioLuan ? 'radio' : m.lojtja.luan ? 'kenga' : v.lojtja.luan ? 'video'
-    : skeda === 'muzika' || skeda === 'dosjet' ? 'kenga' : skeda === 'video' ? (v.lojtja.id ? 'video' : 'kenga') : 'radio';
+    : skeda === 'muzika' || skeda === 'dosjet' || skeda === 'tone' ? 'kenga' : skeda === 'video' ? (v.lojtja.id ? 'video' : 'kenga') : 'radio';
   useEffect(() => { setAktiviS(aktivi); }, [aktivi]);
   const aktiviRef = useRef(aktivi);
   aktiviRef.current = aktivi;
@@ -280,7 +308,7 @@ export default function App() {
   const burimiFig = useMemo(() => burimiNgaMotori(m.motori), [m.motori]);
   // «Tani po luan» merr figurën vetëm kur është hapur dhe luan një këngë —
   // dhe jo me pikturë (mokapi 21 B): atëherë asnjë paketë.
-  useFiguraEMinit(m.motori, pamjaD.mini && figurat.mini && !figurat.ndalur && kaKanavace(figurat.figura) && aktivi === 'kenga' && m.lojtja.luan);
+  useFiguraEMinit(m.motori, pamjaD.mini && figurat.mini && !figurat.ndalur && kaKanavace(figurat.figura) && aktivi === 'kenga' && m.lojtja.luan, figurat.figura);
 
   // Mbyllet me një klikim jashtë — përveç yllit (kur ruan një këngë, do ta
   // shohësh të dalë te lista), dhe për radhën/tekstin përveç shiritit poshtë
@@ -407,7 +435,7 @@ export default function App() {
       if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'f') { e.preventDefault(); fusha.current?.focus(); fusha.current?.select(); return; }
       if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'm') { e.preventDefault(); hapMinin(); return; }
       if (e.key === 'Escape' && ne === fusha.current) {
-        if (skeda === 'muzika') setFiltriM(''); else if (skeda === 'video') setFiltriV(''); else if (skeda === 'dosjet') setFiltriD(''); else { setFiltri(''); setInterneti(null); }
+        if (skeda === 'muzika' || skeda === 'tone') setFiltriM(''); else if (skeda === 'video') setFiltriV(''); else if (skeda === 'dosjet') setFiltriD(''); else { setFiltri(''); setInterneti(null); }
         fusha.current.blur();
         return;
       }
@@ -419,7 +447,7 @@ export default function App() {
         return;
       }
       const rrëshqitës = ne && ne.tagName === 'INPUT' && ne.type === 'range';
-      if (e.key === ' ' && (!shkruan || rrëshqitës) && !(ne && ne.tagName === 'BUTTON')) { e.preventDefault(); komandat.current.nisNdal(); }
+      if (e.key === ' ' && (!shkruan || rrëshqitës) && !(ne && ne.tagName === 'BUTTON')) { e.preventDefault(); if (skeda === 'tone') tonetRef.current?.nisNdal(); else komandat.current.nisNdal(); }
     };
     window.addEventListener('keydown', kur);
     return () => window.removeEventListener('keydown', kur);
@@ -451,8 +479,9 @@ export default function App() {
   const muzike = skeda === 'muzika';
   const videoS = skeda === 'video';
   const dosjetS = skeda === 'dosjet';
-  const vlera = muzike ? filtriM : videoS ? filtriV : dosjetS ? filtriD : filtri;
-  const pastro = () => { if (muzike) setFiltriM(''); else if (videoS) setFiltriV(''); else if (dosjetS) setFiltriD(''); else { setFiltri(''); setInterneti(null); } };
+  const toneS = skeda === 'tone';
+  const vlera = muzike || toneS ? filtriM : videoS ? filtriV : dosjetS ? filtriD : filtri;
+  const pastro = () => { if (muzike || toneS) setFiltriM(''); else if (videoS) setFiltriV(''); else if (dosjetS) setFiltriD(''); else { setFiltri(''); setInterneti(null); } };
   // «Nxirr zërin dhe prije…»: kënga e re hapet te prerja, te «Muzika».
   const hapKengenPerPrerje = useCallback((id) => { setSkeda('muzika'); setSegmenti('kenget'); setFiltriM(''); setKerkesaM({ lloji: 'prerja', id, kur: Date.now() }); }, []);
   const hapVideon = useCallback(() => { setSkeda('video'); setPamjaV('luaj'); }, []);
@@ -477,6 +506,9 @@ export default function App() {
             onClick={() => { if (dosjetS) setVendiD(null); setSkeda('dosjet'); }}>
             <Folder size={16} /> Dosjet
           </button>
+          <button type="button" className={'tab' + (toneS ? ' on' : '')} aria-current={toneS ? 'page' : undefined} data-skeda="tone" onClick={() => setSkeda('tone')}>
+            <IkonaESinusit /> Tone
+          </button>
         </nav>
         <label className="koka-kerko">
           <Search size={15} />
@@ -484,10 +516,10 @@ export default function App() {
             ref={fusha}
             value={vlera}
             spellCheck={false}
-            placeholder={muzike ? 'Kërko këngë, autor, album…' : videoS ? 'Kërko video…' : dosjetS ? 'Kërko te dosjet…' : 'Kërko stacion…'}
-            onChange={(e) => { if (muzike) setFiltriM(e.target.value); else if (videoS) setFiltriV(e.target.value); else if (dosjetS) setFiltriD(e.target.value); else { setFiltri(e.target.value); if (interneti) setInterneti(null); } }}
+            placeholder={muzike || toneS ? 'Kërko këngë, autor, album…' : videoS ? 'Kërko video…' : dosjetS ? 'Kërko te dosjet…' : 'Kërko stacion…'}
+            onChange={(e) => { if (toneS) { setSkeda('muzika'); setFiltriM(e.target.value); } else if (muzike) setFiltriM(e.target.value); else if (videoS) setFiltriV(e.target.value); else if (dosjetS) setFiltriD(e.target.value); else { setFiltri(e.target.value); if (interneti) setInterneti(null); } }}
             onKeyDown={(e) => { if (skeda === 'radio' && e.key === 'Enter' && filtri.trim() && dukshme.length === 0) kerkoNeInternet(filtri); }}
-            aria-label={muzike ? 'Kërko këngë' : videoS ? 'Kërko video' : dosjetS ? 'Kërko te dosjet' : 'Kërko stacion'}
+            aria-label={muzike || toneS ? 'Kërko këngë' : videoS ? 'Kërko video' : dosjetS ? 'Kërko te dosjet' : 'Kërko stacion'}
           />
           {vlera
             ? <button type="button" className="koka-pastro" onClick={pastro} aria-label="Pastro kërkimin"><X size={14} /></button>
@@ -506,6 +538,8 @@ export default function App() {
             zgjedhur={zgjedhur} setZgjedhur={setZgjedhur} hapTeDhenat={hapTeDhenat} an={an} kerkesa={kerkesaM}
             figurat={figurat} ndryshoFigurat={ndryshoFigurat} pamja={pamjaM} setPamja={setPamjaM} burimiFig={burimiFig} dukshmeFig={pamjaD.dukshme}
             hapTekstin={() => setSirtari('teksti')} />
+        ) : toneS ? (
+          <Tone tn={tn} dukshme={pamjaD.dukshme} />
         ) : dosjetS ? (
           <Dosjet m={m} v={v} filtri={filtriD} vendiD={vendiD} setVendiD={setVendiD} cil={cilD} setCil={setCilD} hapVideon={hapVideon} />
         ) : videoS ? (

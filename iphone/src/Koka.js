@@ -1,7 +1,7 @@
 // KOKA — mokapi 16, varianti A: ingranazhi majtas (cilësimet; nota ♫ deri te
 // mokapi 36, AB 9 dhjetor: «A, ingranazhi, vetëm te telefoni»), skedat në mes,
 // kërkimi djathtas. Skedat tregojnë VETËM atë që punon: Muzika (3b), Radio,
-// Video (3f, mokapi 22) dhe Dosjet (mokapi 34). Që nga mokapi 34 skedat janë
+// Video (3f, mokapi 22), Dosjet (mokapi 34) dhe Tone (mokapi 44). Që nga mokapi 34 skedat janë
 // VETËM simbole (AB, 9 dhjetor: «një notë muzikore, një radio, një shirit
 // video dhe një dosje»); emri mbetet për VoiceOver-in.
 import { useMemo } from 'react';
@@ -10,7 +10,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useTema } from './tema';
 import Ikona from './Ikona';
 
-export const SKEDAT = [['muzika', 'Muzika', 'muzika'], ['radio', 'Radio', 'radio'], ['video', 'Video', 'video'], ['dosjet', 'Dosjet', 'dosjet']];
+export const SKEDAT = [['muzika', 'Muzika', 'muzika'], ['radio', 'Radio', 'radio'], ['video', 'Video', 'video'], ['dosjet', 'Dosjet', 'dosjet'], ['tone', 'Tone', 'tone']];
 
 export default function Koka({ skeda, setSkeda, hapCilesimet, kerko, setKerko, filtri, setFiltri, kurKerkon, vendmbajtesi = 'Kërko…' }) {
   const { n } = useTema();

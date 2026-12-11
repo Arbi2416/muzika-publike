@@ -18,7 +18,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { ChevronLeft, Expand, Minimize, Pause, Play, Plus, X } from 'lucide-react';
 import {
-  FIGURAT, GJATESIA_E_PAKETES, PAKETA, burimiNgaMotori, ngjyratMePalete, paletaNgaEmri, paletaNgaPikselat, figuraTjeter, kaLevizje, paketo, shpaketo, teDhenaBosh, zbehTeDhenat,
+  FIGURAT, GJATESIA_E_PAKETES, PAKETA, burimiNgaMotori, ngjyratMePalete, paletaNgaEmri, paletaNgaPikselat, figuraTjeter, kaLevizje, paketo, paketoPllaken, shpaketo, shpaketoPllaken, teDhenaBosh, zbehTeDhenat,
 } from '../../perbashket/figurat.js';
 import { emriIPiktures, pikturaTjeter, svgEPiktures } from '../../perbashket/pikturat.js';
 import { rreshtiNeCast } from '../../perbashket/lrc.js';
@@ -41,7 +41,7 @@ export function burimiNgaPaketat() {
   let kur = 0;
   return {
     d,
-    prano(u8) { if (shpaketo(u8, d)) kur = performance.now(); },
+    prano(u8) { if (shpaketo(u8, d) || shpaketoPllaken(u8, d)) kur = performance.now(); },
     perditeso() { return performance.now() - kur < 200; },
   };
 }
@@ -84,11 +84,12 @@ export function usePaletaEFigures(emri, kopertina) {
 
 // ── kanavaca ──────────────────────────────────────────────────────────────
 
-export function Figura({ figura, burimi, luan, dukshme = true, onClick, disk = null, klasa = '', emri: emriK = '', kopertina = '' }) {
+export function Figura({ figura, burimi, luan, dukshme = true, onClick, disk = null, klasa = '', emri: emriK = '', kopertina = '', versioni = '', ngjyratETemes = false }) {
   const kanv = useRef(null);
   const viz = useMemo(krijoVizatuesin, []);
   const props = useRef(null);
-  const paleta = usePaletaEFigures(emriK, kopertina);   // mokapi 38 A: ngjyrat nga kopertina
+  const ngaKopertina = usePaletaEFigures(emriK, kopertina);   // mokapi 38 A: ngjyrat nga kopertina
+  const paleta = ngjyratETemes ? null : ngaKopertina;         // «Tone» s’ka këngë: ngjyrat e temës
   props.current = { figura, burimi, luan, dukshme, paleta };
   const nisRef = useRef(null);
 
@@ -119,7 +120,7 @@ export function Figura({ figura, burimi, luan, dukshme = true, onClick, disk = n
       koha = tani;
       kuadro++;
       if (!ngjyrat || kuadro % 60 === 0) ngjyrat = lexoNgjyrat(el);
-      const ka = p.luan && p.burimi.perditeso();
+      const ka = p.luan && p.burimi.perditeso(p.figura);
       if (!ka) zbehTeDhenat(p.burimi.d, dt);
       if (w > 0 && h > 0) viz.vizato(c, w, h, ngjyratMePalete(ngjyrat, p.paleta), p.burimi.d, dt, p.figura);
       el.dataset.kuadro = String(kuadro);
@@ -137,7 +138,7 @@ export function Figura({ figura, burimi, luan, dukshme = true, onClick, disk = n
     mo.observe(document.documentElement, { attributes: true, attributeFilter: ['data-tema'] });
     return () => { cancelAnimationFrame(rafi); ro.disconnect(); mo.disconnect(); nisRef.current = null; };
   }, [viz]);
-  useEffect(() => { nisRef.current?.(); }, [figura, burimi, luan, dukshme, paleta]);
+  useEffect(() => { nisRef.current?.(); }, [figura, burimi, luan, dukshme, paleta, versioni]);
 
   const emri = FIGURAT.find((f) => f.id === figura)?.emri || '';
   return (
@@ -352,12 +353,14 @@ export function FiguraEPlote({ m, figurat, ndryshoFigurat, kthehu, burimi, duksh
 // ── «Tani po luan» ────────────────────────────────────────────────────────
 
 /** E madhja: sa kohë `aktiv`, i dërgon së voglës një paketë çdo 33 ms. */
-export function useFiguraEMinit(motori, aktiv) {
+export function useFiguraEMinit(motori, aktiv, figura) {
   useEffect(() => {
     if (!aktiv) return undefined;
     const b = burimiNgaMotori(motori, PAKETA.brezat, PAKETA.vala);
     const u8 = new Uint8Array(GJATESIA_E_PAKETES);
-    const id = setInterval(() => { if (b.perditeso()) ura?.figura?.dergo?.(paketo(b.d, u8)); }, 33);
+    const pllaka = figura === 'cymatics';   // mokapi 44: i dërgohet spektri, jo brezat
+    const uP = pllaka ? paketoPllaken(b.d) : null;
+    const id = setInterval(() => { if (b.perditeso(figura)) ura?.figura?.dergo?.(pllaka ? paketoPllaken(b.d, uP) : paketo(b.d, u8)); }, 33);
     return () => clearInterval(id);
-  }, [motori, aktiv]);
+  }, [motori, aktiv, figura]);
 }

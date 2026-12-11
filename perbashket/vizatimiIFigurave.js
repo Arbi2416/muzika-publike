@@ -8,6 +8,7 @@
 // fluturojnë, faza e aurorës), ndaj vizatuesi krijohet një herë për kanavacë.
 // «Katrori» (ngjyra me inicialet) s'vizatohet këtu: është pamje e thjeshtë.
 import { fitimiIVales, mesatarja, perditesoKapaket, zbutFitimin, zbutVale } from './figurat.js';
+import { createCymaticsEngine } from './cymatics.js';
 
 const NGJYRAT = ['dark', 'panel', 'panel2', 'line', 'gold', 'gold2', 'green', 'soft'];
 
@@ -192,15 +193,59 @@ function aurora(c, w, h, k, d, dt, gj) {
   c.globalCompositeOperation = 'source-over';
 }
 
-const FIGURAT = { shtyllat, vala, rrethi, yjet, aurora };
+// ── PLLAKA (mokapi 44): rëra mbi një pllakë që dridhet nga zëri ───────────
+// Motori te cymatics.js. Katror në mes; `d.pllaka` = { f0, drive, shpernda }
+// (skeda «Tone»), pa të: pllaka e mesme, e ngacmuar në qendër.
+export const PLLAKA_E_PARAZGJEDHUR = { f0: 12, drive: [0.5, 0.5] };
+export const MAKS_HZ_I_PLLAKES = { plote: 7000, lehte: 4000 };   // telefoni: më pak rezonanca, kokrra dhe piksele
+function cymatics(c, w, h, k, d, dt, gj) {
+  const p = d.pllaka || PLLAKA_E_PARAZGJEDHUR;
+  const a = Math.min(w, h);
+  const x = (w - a) / 2;
+  const y = (h - a) / 2;
+  const v = gj.lehte ? { grid: 64, particles: 4000, S: 300, maxFreq: MAKS_HZ_I_PLLAKES.lehte }
+    : { grid: 128, particles: a > 380 ? 20000 : 9000, S: a > 380 ? 640 : 400, maxFreq: MAKS_HZ_I_PLLAKES.plote };
+  const mostrimi = d.mostrimi || 48000;
+  const celesi = [p.f0, p.drive, v.particles, mostrimi].join(':');
+  if (gj.plCelesi !== celesi) {
+    gj.pl = createCymaticsEngine({ ...v, f0: p.f0, drive: p.drive, sampleRate: mostrimi });
+    gj.plAlfa = new Uint8Array(v.S * v.S);
+    gj.plCelesi = celesi;
+    gj.shpernda = p.shpernda;
+  }
+  if (gj.shpernda !== p.shpernda) { gj.shpernda = p.shpernda; gj.pl.reset(); }
+  if (d.db && dt > 0) gj.pl.update(d.db, dt);
+  c.fillStyle = rgba(k.panel2, 0.45);
+  c.beginPath();
+  c.roundRect(x, y, a, a, Math.min(18, a * 0.04));
+  c.fill();
+  vizatoAlfa(c, gj, gj.pl.alfa(gj.plAlfa, v.S), v.S, x, y, a, k.gold2);
+}
+// Maska e rërës me një ngjyrë: Skia e ka vetë (kanavacaSkia.js); kanavaca 2D
+// përmes një kanavace të dytë sa maska.
+function vizatoAlfa(c, gj, alfa, S, x, y, a, ng) {
+  if (c.vizatoAlfa) { c.vizatoAlfa(alfa, S, S, x, y, a, a, rgba(ng, 1)); return; }
+  if (!gj.plKan || gj.plKan.width !== S) {
+    gj.plKan = new globalThis.OffscreenCanvas(S, S);
+    gj.plC = gj.plKan.getContext('2d');
+    gj.plIm = gj.plC.createImageData(S, S);
+  }
+  const p = gj.plIm.data;
+  for (let i = 0, j = 0; i < alfa.length; i++, j += 4) { p[j] = ng[0]; p[j + 1] = ng[1]; p[j + 2] = ng[2]; p[j + 3] = alfa[i]; }
+  gj.plC.putImageData(gj.plIm, 0, 0);
+  c.imageSmoothingQuality = 'high';
+  c.drawImage(gj.plKan, x, y, a, a);
+}
+
+const FIGURAT = { shtyllat, vala, rrethi, yjet, aurora, cymatics };
 
 /**
  * Një vizatues për një kanavacë. `vizato(c, w, h, ngjyrat, të dhënat, dt, figura)`
  * bën një kuadër; `gj.kapaket` u thotë sa kanë mbetur pa rënë (figura ndalet
- * vetëm kur ka rënë gjithçka).
+ * vetëm kur ka rënë gjithçka). `lehte` = telefoni: «Pllaka» me më pak kokrra.
  */
-export function krijoVizatuesin() {
-  const gj = {};
+export function krijoVizatuesin({ lehte = false } = {}) {
+  const gj = { lehte };
   return {
     gj,
     vizato(c, w, h, k, d, dt, figura) {

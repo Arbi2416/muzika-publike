@@ -64,6 +64,7 @@ export const IKONAT = {
   rregullat: require('./rregullat.png'),
   lart: require('./lart.png'),
   poshteS: require('./poshteS.png'),
+  mikrofoni: require('./mikrofoni.png'),
   kutia: require('./kutia.png'),
   kufje: require('./kufje.png'),
   shkop: require('./shkop.png'),
@@ -82,4 +83,6 @@ export const IKONAT = {
   rrjeta: require('./rrjeta.png'),
   lista: require('./lista.png'),
   cilesimet: require('./cilesimet.png'),
+  zeri: require('./zeri.png'),
+  tone: require('./tone.png'),
 };

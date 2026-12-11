@@ -24,8 +24,8 @@ const afer = (a, b, e = 1e-6) => Math.abs(a - b) <= e;
 
 // ── cilësimet ──
 {
-  pohim('gjashtë figura: «Katrori» i pari, pastaj të pesat e mokapit', njesoj(F.FIGURAT.map((f) => f.id), ['katrori', 'shtyllat', 'vala', 'rrethi', 'yjet', 'aurora']));
-  pohim('«Katrori» s’ka kanavacë; të tjerat po; e panjohura jo', !F.kaKanavace('katrori') && ['shtyllat', 'vala', 'rrethi', 'yjet', 'aurora'].every(F.kaKanavace) && !F.kaKanavace('??') && !F.kaKanavace(''));
+  pohim('shtatë figura: «Katrori» i pari, të pesat e mokapit 20, «Pllaka» e fundit', njesoj(F.FIGURAT.map((f) => f.id), ['katrori', 'shtyllat', 'vala', 'rrethi', 'yjet', 'aurora', 'cymatics']));
+  pohim('«Katrori» s’ka kanavacë; të tjerat po; e panjohura jo', !F.kaKanavace('katrori') && ['shtyllat', 'vala', 'rrethi', 'yjet', 'aurora', 'cymatics'].every(F.kaKanavace) && !F.kaKanavace('??') && !F.kaKanavace(''));
   {
     // Telefoni, mokapi 39 A: kopertinat (fotoja e para) dhe figurat.
     const N = F.normalizoPamjenETelefonit;
@@ -42,7 +42,7 @@ const afer = (a, b, e = 1e-6) => Math.abs(a - b) <= e;
     pohim('telefoni: zgjedhja vlen vetëm për atë këngë (A)', F.pamjaEKenges({ ruajtur: v, vetja, id: 1, kaFoto: true }).grupi === 'figurat' && F.pamjaEKenges({ ruajtur: v, vetja, id: 2, kaFoto: true }).grupi === 'kopertinat');
     pohim('telefoni: butoni kalon grupin; me foto kthehet te fotoja, pa foto te kopertina e fundit', F.grupiTjeter(P('kopertinat', 'nata', 'vala'), true).grupi === 'figurat' && F.grupiTjeter(v, true).kopertina === 'kenga' && F.grupiTjeter(v, false).kopertina === 'nata');
     const rreth = (f, nga) => { const l = [nga]; for (let x = f(nga); x !== nga && l.length < 20; x = f(x)) l.push(x); return l; };
-    pohim('telefoni: prekja mbetet brenda grupit', rreth(F.kopertinaTjeter, 'kenga').length === 6 && njesoj(rreth(F.figuraQeLevizTjeter, 'shtyllat'), ['shtyllat', 'vala', 'rrethi', 'yjet', 'aurora']));
+    pohim('telefoni: prekja mbetet brenda grupit', rreth(F.kopertinaTjeter, 'kenga').length === 6 && njesoj(rreth(F.figuraQeLevizTjeter, 'shtyllat'), ['shtyllat', 'vala', 'rrethi', 'yjet', 'aurora', 'cymatics']));
   }
   pohim('kompjuteri: «Katrori» i ruajtur mbetet', F.normalizoFigurat({ figura: 'katrori' }).figura === 'katrori');
   {
@@ -59,7 +59,7 @@ const afer = (a, b, e = 1e-6) => Math.abs(a - b) <= e;
   pohim('normalizimi: «ime» e vjetër → Malet e zërit (mokapi 33)', F.normalizoFigurat({ piktura: 'ime' }).piktura === 'malet');
   pohim('normalizimi: cilësimet e vjetra (para mokapit 21) mbeten pa pikturë', njesoj(F.normalizoFigurat({ shfaq: true, figura: 'aurora', mini: false }), { shfaq: true, figura: 'aurora', mini: false, ndalur: false, piktura: 'malet', qendra: 'teksti' }));
   pohim('mokapi 35: «qendra» teksti · figura · kopertina, e panjohura → teksti', F.normalizoFigurat({ qendra: 'figura' }).qendra === 'figura' && F.normalizoFigurat({ qendra: 'kopertina' }).qendra === 'kopertina' && F.normalizoFigurat({ qendra: 'x' }).qendra === 'teksti');
-  pohim('figura tjetër: rrethore, «Katrori» pas «Aurorës»', F.figuraTjeter('katrori') === 'shtyllat' && F.figuraTjeter('shtyllat') === 'vala' && F.figuraTjeter('aurora') === 'katrori' && F.figuraTjeter('??') === 'katrori');
+  pohim('figura tjetër: rrethore, «Pllaka» pas «Aurorës», pastaj «Katrori»', F.figuraTjeter('katrori') === 'shtyllat' && F.figuraTjeter('shtyllat') === 'vala' && F.figuraTjeter('aurora') === 'cymatics' && F.figuraTjeter('cymatics') === 'katrori' && F.figuraTjeter('??') === 'katrori');
   pohim('eshteFigure', F.eshteFigure('yjet') && !F.eshteFigure('') && !F.eshteFigure('constructor'));
 }
 

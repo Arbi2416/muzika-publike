@@ -22,7 +22,7 @@ import {
 } from '../perbashket/stacionet.js';
 import { ndryshoKengen, hiqKengen, kengaEVlefshme, celesiIKenges } from '../perbashket/kenget.js';
 import { krijoRadhen, aktualja, indeksiITjetritQeLuhet, indeksiIMeparshmit } from '../perbashket/radha.js';
-import { lexoGjendjen, ruajCilesimin, ruajKenget, ruajSeancenERadios, lexoStacionet, shtoStacionin, vendosTeHequrin, fshiStacionet } from './src/baza';
+import { lexoCilesimin, lexoGjendjen, ruajCilesimin, ruajKenget, ruajSeancenERadios, lexoStacionet, shtoStacionin, vendosTeHequrin, fshiStacionet } from './src/baza';
 import { TemaKonteksti, temaE } from './src/tema';
 import { useRadio, rivendosMenyrenEZerit } from './src/useRadio';
 import { useGjumi } from './src/useGjumi';
@@ -51,7 +51,14 @@ import { useMjetet } from './src/useMjetet';
 import { useSinkronizimi } from './src/useSinkronizimi';
 import { LidhuMeKompjuterin } from './src/Kompjuteri';
 import Prerja from './src/Prerja';
-import { uriE } from './src/skedaret';
+import { KerkoYouTube, LojtariYT } from './src/YouTube';
+import Regjistruesi from './src/Regjistruesi';
+import Tone, { useTonet } from './src/Tone';
+import { useGjetja } from './src/useGjetja';
+import { FletaEGjetjes, KerkimiBosh } from './src/Gjetja';
+import { fsIDosjeve, uriE } from './src/skedaret';
+import { DOSJA_E_DOSJEVE, DOSJA_E_SHENIMEVE } from './src/rregullatEDosjeve';
+import { krijoGjetesin } from '../perbashket/youtube.js';
 import { PERIUDHAT } from '../perbashket/statistikat.js';
 
 export default function App() {
@@ -160,7 +167,9 @@ function Muzika() {
   const muzikaRef = useRef(null);
   // Gjumi ndal atë që luan, cilado qoftë.
   const videoKtrl = useRef(null);   // ▶ ⏸ dhe kërkimi i lojtarit të videos (LojtariIVideos)
-  const gj = useGjumi(useCallback(() => { radioRef.current?.ndal(); muzikaRef.current?.pauzo(); videoKtrl.current?.pauzo(); }, []));
+  const tonetRef = useRef(null);    // skeda «Tone» (mokapi 44)
+  const ytKtrl = useRef(null);      // luajtësi i YouTube-it (mokapi 43)
+  const gj = useGjumi(useCallback(() => { radioRef.current?.ndal(); muzikaRef.current?.pauzo(); videoKtrl.current?.pauzo(); ytKtrl.current?.pauzo(); tonetRef.current?.ndal(); }, []));
   const gjRef = useRef(gj);
   gjRef.current = gj;
   // FITON AI QË SHTYP I FUNDIT: `burimi` mban kush u nis i fundit.
@@ -171,9 +180,11 @@ function Muzika() {
   const kurNisRadioja = useCallback(() => {
     if (gjRef.current?.fundKenge) gjRef.current.vendosGjumin(0);
     muzikaRef.current?.lesho();
+    tonetRef.current?.ndal();
     setBurimi('radio');
   }, []);
   const kurNisKenga = useCallback(() => {
+    tonetRef.current?.ndal();
     const r = radioRef.current;
     // Pa `pause()`: shih useRadio → hiqLojtarin(perKenge).
     if (r && (r.luan || r.duke || r.pauzuar)) r.ndal(true);
@@ -187,6 +198,14 @@ function Muzika() {
     fundKenge: gj.fundKenge, onFundKenge: useCallback(() => gjRef.current?.vendosGjumin(0), []),
   });
   muzikaRef.current = muzika;
+  // TONET (mokapi 44): ▶ i tyre ndal radion dhe pauzon këngën, si çdo burim tjetër.
+  const tn = useTonet({ zeri: gj.fitimi, onNis: useCallback(() => {
+    if (gjRef.current?.fundKenge) gjRef.current.vendosGjumin(0);
+    const r = radioRef.current;
+    if (r && (r.luan || r.duke || r.pauzuar)) r.ndal(true);
+    muzikaRef.current?.lesho();
+  }, []) });
+  tonetRef.current = tn;
   const mj = useMjetet({ m: muzika, lt });            // emrat, prerja, fshirja (3f)
   // HAPI 5 (mokapi 30): sinkronizimi me kompjuterin. Kodi QR → «Lidhu me
   // kompjuterin?»: fletët e tjera mbyllen më parë (iPhone-i s'hap fletë mbi fletë).
@@ -206,6 +225,7 @@ function Muzika() {
   const vd = useVideot({ pasZerit: useCallback(() => muzikaRef.current?.skano(), []) });
   const burimiPara = useRef(null);
   const kurNisVideo = useCallback(() => {
+    tonetRef.current?.ndal();
     const r = radioRef.current;
     if (r && (r.luan || r.duke || r.pauzuar)) r.ndal(true);
     muzikaRef.current?.lesho();
@@ -270,7 +290,7 @@ function Muzika() {
   useEkraniIKycur({ aktivi, radio, m: muzika, video: videoEK, videoKtrl, rifresko: rifreskoEK });
   // Pamjet e kartave të videove: lojtari i tyre i fshehur lind vetëm kur s'luan
   // asgjë (sesioni i zërit; shih pamjetEVideove.js).
-  const qete = !(radio.luan || radio.duke || muzika.lojtja.luan || radhaV);
+  const qete = !(radio.luan || radio.duke || muzika.lojtja.luan || radhaV || tn.luan);
   useEffect(() => { lejoLindjen(qete); }, [qete]);
 
   // YLLI BLU — ruan ose heq këngën që luan.
@@ -339,6 +359,7 @@ function Muzika() {
   }, []);
   // «Dëgjo» i prerjes: kënga pauzohet, radioja ndalet; kur mbyllet, kënga vazhdon.
   const paraDegjimit = useCallback(() => {
+    tonetRef.current?.ndal();
     const m = muzikaRef.current;
     const luante = !!m?.lojtja.luan;
     if (luante) m.pauzo();
@@ -369,6 +390,33 @@ function Muzika() {
     if (videoHapur?.id === prerja.id) mbyllVideon();
     return prijeV({ id: prerja.id }, op);
   }, [prerja, mj, videoHapur, mbyllVideon, prijeV]);
+  // MOKAPI 43 — YouTube-i si shortcut, regjistruesi, «Çfarë kënge është?».
+  // «A e ke?» krahason titullin dhe autorin me këngët e tua.
+  const gjejTimen = useMemo(() => krijoGjetesin(muzika.bib.kenget), [muzika.bib.kenget]);
+  const [ytKerko, setYtKerko] = useState(null);       // { rel, pyetja }
+  const [ytRadha, setYtRadha] = useState(null);       // { kartat, i }
+  const [regjistrim, setRegjistrim] = useState(null); // dosja ku ruhet shënimi
+  const [pasDosjeve, setPasDosjeve] = useState(0);    // u shtua diçka te «Dosjet»
+  const [teGjeturat, setTeGjeturat] = useState(false);
+  const punetEDosjeve = useRef(null);                 // { riemerto, fshije } te Dosjet.js
+  const uShtua = useCallback(() => setPasDosjeve((x) => x + 1), []);
+  const heshtMuziken = useCallback(() => { paraDegjimit(); }, [paraDegjimit]);
+  // Si pas një videoje: sesioni i zërit dhe ekrani i kyçur i kthehen Muzikës.
+  const ktheZerin = useCallback(() => {
+    setTimeout(() => { rivendosMenyrenEZerit(); ekraniIKycur.harro(); setRifreskoEK((x) => x + 1); }, 500);
+  }, []);
+  const mbyllYT = useCallback(() => { setYtRadha(null); ktheZerin(); }, [ktheZerin]);
+  const mbyllKerkimin = useCallback(() => { setYtKerko(null); ktheZerin(); }, [ktheZerin]);
+  const pasYT = useCallback((f) => { mbyllYT(); setTimeout(f, 800); }, [mbyllYT]);   // pasi të jetë kthyer zëri
+  const luajTimen = useCallback((k) => muzikaRef.current?.luajListen([k.id], 0), []);
+  const gjt = useGjetja({ paraDegjimit: heshtMuziken });
+  // Dosja «Shënime» lind NJË herë: po e fshive, s'kthehet vetë.
+  useEffect(() => {
+    if (lexoCilesimin('shenime')) return;
+    try { if (!fsIDosjeve.ekziston(DOSJA_E_SHENIMEVE)) fsIDosjeve.krijoDosjen(DOSJA_E_SHENIMEVE); ruajCilesimin('shenime', true); } catch { /* herën tjetër */ }
+  }, []);
+  const kerkimiBosh = kerko && !filtri.trim() && !interneti;
+
   const menyjaVE = menyjaV ? vd.videot.find((x) => x.id === menyjaV.id) || menyjaV : null;
   const POSHTE = 110;   // sa zë lojtari i vogël poshtë (si te Radio.js)
 
@@ -377,14 +425,19 @@ function Muzika() {
       <View style={[st.faqja, { backgroundColor: tema.n.dark }]}>
         <StatusBar style="light" />
         <Koka skeda={skeda} setSkeda={setSkeda} hapCilesimet={() => setFlete('cilesimet')}
-          kerko={kerko} setKerko={setKerko} filtri={filtri} setFiltri={(v) => { setFiltri(v); if (interneti) setInterneti(null); }}
+          kerko={kerko} setKerko={skeda === 'tone' ? () => { setSkedaV('muzika'); setKerko(true); } : setKerko} filtri={filtri} setFiltri={(v) => { setFiltri(v); if (interneti) setInterneti(null); }}
           kurKerkon={skeda === 'radio' ? kerkoNeInternet : null}
           vendmbajtesi={skeda === 'muzika' ? 'Kërko këngë, autor, album…' : skeda === 'video' ? 'Kërko video…' : skeda === 'dosjet' ? 'Kërko në këtë dosje…' : 'Kërko stacion…'} />
-        {skeda === 'muzika' ? (
-          <Kenget m={muzika} lt={lt} mj={mj} filtri={filtri} segmenti={segmenti} setSegmenti={setSegmenti} renditja={renditja} setRenditja={setRenditja}
+        {kerkimiBosh ? (
+          <KerkimiBosh gjt={gjt} gjej={gjejTimen} luaj={luajTimen} poshte={POSHTE} teGjitha={() => { setSkeda('muzika'); setTeGjeturat(true); }} />
+        ) : skeda === 'muzika' ? (
+          <Kenget m={muzika} lt={lt} mj={mj} gjt={gjt} gjej={gjejTimen} teGjeturat={teGjeturat} setTeGjeturat={setTeGjeturat} filtri={filtri} segmenti={segmenti} setSegmenti={setSegmenti} renditja={renditja} setRenditja={setRenditja}
             periudha={periudha} setPeriudha={setPeriudha} hapMenyne={hapMenyneEKenges} poshte={POSHTE} />
+        ) : skeda === 'tone' ? (
+          <Tone tn={tn} poshte={40} />
         ) : skeda === 'dosjet' ? (
-          <Dosjet m={muzika} vd={vd} filtri={filtri} hapVideon={hapVideonNgaDosja} aktive poshte={POSHTE} />
+          <Dosjet m={muzika} vd={vd} filtri={filtri} hapVideon={hapVideonNgaDosja} aktive poshte={POSHTE} gjej={gjejTimen} pas={pasDosjeve} veprimet={punetEDosjeve}
+            hapYT={(kartat, i) => { if (i >= 0) setYtRadha({ kartat, i }); }} kerkoYT={(rel) => setYtKerko({ rel, pyetja: '' })} regjistro={setRegjistrim} />
         ) : skeda === 'video' ? (
           <Videot vd={vd} filtri={filtri} renditja={renditjaV} setRenditja={setRenditjaV} hap={hapVideon} hapMenyne={setMenyjaV} poshte={POSHTE} />
         ) : (
@@ -393,7 +446,7 @@ function Muzika() {
             interneti={interneti} kerkoNeInternet={kerkoNeInternet} mbyllInternetin={() => setInterneti(null)}
             sa={kenget.length} hapRuajturat={() => setFlete('ruajturat')} />
         )}
-        {miniKenga
+        {skeda === 'tone' && !kerkimiBosh ? null : miniKenga
           ? <MiniKenga m={muzika} hap={hapTPL} teRadio={() => setSkeda('radio')} />
           : <Mini radio={radio} kaYll={kaYll} ruajtur={ruajtur} ylli={ylli} hap={hapTPL} />}
         <TaniPoLuan hapur={flete === 'tpl'} mbyll={() => setFlete(null)} radio={radio} kaYll={kaYll} ruajtur={ruajtur} ylli={ylli}
@@ -410,6 +463,12 @@ function Muzika() {
           perserit={perseritV} perseritTjeter={perseritVTjeter} kontrolli={videoKtrl} />
         <Ruajturat hapur={flete === 'ruajturat'} mbyll={() => setFlete(null)} kenget={kenget} hiq={hiq} gabimRuajtjeje={gabimRuajtjeje} />
         <Cilesimet hapur={flete === 'cilesimet'} mbyll={() => setFlete(null)} vendosTemen={setTemaId} gj={gj} m={muzika} sk={sk} />
+        <KerkoYouTube nisja={ytKerko} mbyll={mbyllKerkimin} kurRuhet={uShtua} paraLuajtjes={heshtMuziken} />
+        <LojtariYT radha={ytRadha} mbyll={mbyllYT} kurNis={heshtMuziken} kontrolli={ytKtrl} gjej={gjejTimen}
+          leviz={(d) => setYtRadha((r) => (r && r.kartat[r.i + d] ? { ...r, i: r.i + d } : r))}
+          luajTimen={(k) => pasYT(() => luajTimen(k))} riemerto={(f) => pasYT(() => punetEDosjeve.current?.riemerto(f))} hiq={(f) => pasYT(() => punetEDosjeve.current?.fshije(f))} />
+        <Regjistruesi rel={regjistrim} mbyll={() => { setRegjistrim(null); ktheZerin(); }} kurRuhet={uShtua} paraNisjes={heshtMuziken} />
+        <FletaEGjetjes gjt={gjt} gjej={gjejTimen} luaj={luajTimen} kerkoYT={(x) => setYtKerko({ rel: DOSJA_E_DOSJEVE, pyetja: [x.autori, x.titulli].filter(Boolean).join(' ') })} />
         <LidhuMeKompjuterin hapur={kaLidhje && shfaqLidhjen} sk={sk} />
       </View>
     </TemaKonteksti.Provider>

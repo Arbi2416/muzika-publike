@@ -18,11 +18,21 @@ import { DOSJA_E_DOSJEVE, eshteNeDosjet, uriE, emriNgaURI } from './shtigjet.js'
 
 export { DOSJA_E_DOSJEVE, eshteNeDosjet };
 
+// Regjistruesi (mokapi 43): shënimet e «Dosjeve» — «Shënime» në çdo rrënjë.
+export const DOSJA_E_SHENIMEVE = DOSJA_E_DOSJEVE + '/Shënime';
+const MUAJT = ['janar', 'shkurt', 'mars', 'prill', 'maj', 'qershor', 'korrik', 'gusht', 'shtator', 'tetor', 'nëntor', 'dhjetor'];
+/** «Shënim 10 dhjetor, 21.44» (pa «:», që Files s'e pranon). */
+export const emriIShenimit = (d = new Date()) => 'Shënim ' + d.getDate() + ' ' + MUAJT[d.getMonth()] + ', '
+  + String(d.getHours()).padStart(2, '0') + '.' + String(d.getMinutes()).padStart(2, '0');
+/** dB (−160…0) → lartësia e shtyllës 0…1. */
+export const nivelliI = (db) => (Number.isFinite(db) ? Math.max(0, Math.min(1, (db + 55) / 50)) : 0);
+
 export const ZGJERIMET_E_FOTOVE = ['jpg', 'jpeg', 'png', 'heic', 'heif', 'gif', 'webp', 'tif', 'tiff', 'bmp'];
 const I_FSHEHUR = /(^|\/)\.|\.muzika-[0-9a-z]+\.tmp$/i;
 
-/** 'audio' | 'video' | 'pdf' | 'foto' | 'tjeter' — sipas zgjerimit. */
+/** 'audio' | 'video' | 'pdf' | 'foto' | 'youtube' (.webloc, mokapi 43) | 'tjeter' — sipas zgjerimit. */
 export function llojiI(emri) {
+  if (/[.]webloc$/i.test(String(emri || ''))) return 'youtube';   // `zgjerimi` njeh deri 5 shkronja
   const z = zgjerimi(emri);
   if (ZGJERIMET_E_LUAJTSHME.includes(z)) return 'audio';
   if (ZGJERIMET_E_VIDEOVE.includes(z)) return 'video';
@@ -96,7 +106,7 @@ export function permbledhjet(skedaret, rel = DOSJA_E_DOSJEVE) {
     const pjeset = f.shtegu.slice(prefiksi.length).split('/');
     if (pjeset.length < 2) continue;   // skedar te vetë `rel`
     const d = prefiksi + pjeset[0];
-    const p = dalja[d] || (dalja[d] = { sa: 0, bajte: 0, audio: 0, video: 0, pdf: 0, foto: 0, tjeter: 0 });
+    const p = dalja[d] || (dalja[d] = { sa: 0, bajte: 0, audio: 0, video: 0, pdf: 0, foto: 0, youtube: 0, tjeter: 0 });
     p.sa++;
     p.bajte += Number(f.madhesia) || 0;
     p[llojiI(f.shtegu)]++;

@@ -28,12 +28,14 @@ const IKONAT = {
   reklama: ['circle-alert'], hiq: ['circle-minus'], kthe: ['undo-2'], toni: ['piano'], minus: ['minus'],
   kujdes: ['triangle-alert'], mire: ['circle-check'], ritmi: ['activity'],
   vrap: ['footprints'], nate: ['moon-star'], harruar: ['rotate-ccw-clock'], degjuar: ['rotate-ccw'], shtuar: ['clock'], rregullat: ['list-filter'],
-  lart: ['arrow-up'], poshteS: ['arrow-down'], kutia: ['square'], kufje: ['headphones'], shkop: ['wand-sparkles'], ndrysho: ['square-pen'],
+  lart: ['arrow-up'], poshteS: ['arrow-down'], mikrofoni: ['mic'], kutia: ['square'], kufje: ['headphones'], shkop: ['wand-sparkles'], ndrysho: ['square-pen'],
   imazh: ['image'],
   kompjuteri: ['monitor'], sinkronizo: ['refresh-cw'], lidhja: ['link'], shkeput: ['unlink'],
   dosjet: ['folder'], dosjeRe: ['folder-plus'], dosjaHapur: ['folder-open'], pdf: ['file-text'], skedar: ['file'], ndaje: ['share'],
-  rrjeta: ['layout-grid'], lista: ['list'], cilesimet: ['settings'],
+  rrjeta: ['layout-grid'], lista: ['list'], cilesimet: ['settings'], zeri: ['volume-2'], tone: ['SINUSI'],
 };
+// Lucide s'ka valën e një toni të pastër: e vetja, me të njëjtën trashësi.
+const TONAT = { SINUSI: [['path', { d: 'M2 12C4.5 3 7.5 3 10 9.5L12 12l2 2.5C16.5 21 19.5 21 22 12' }]] };
 const MADHESIA = 24;   // pt; @2x = 48 px, @3x = 72 px
 
 app.disableHardwareAcceleration();
@@ -42,7 +44,7 @@ app.whenReady().then(async () => {
     fs.mkdirSync(DALJA, { recursive: true });
     const svg = {};
     for (const [celesi, [emri, plot]] of Object.entries(IKONAT)) {
-      const { __iconNode } = await import(pathToFileURL(path.join(LUCIDE, emri + '.mjs')).href);
+      const __iconNode = TONAT[emri] || (await import(pathToFileURL(path.join(LUCIDE, emri + '.mjs')).href)).__iconNode;
       const brenda = __iconNode.map(([tag, a]) => '<' + tag + ' ' + Object.entries(a).filter(([k]) => k !== 'key').map(([k, v]) => k + '="' + v + '"').join(' ') + '/>').join('');
       svg[celesi] = '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="' + (plot ? '#fff' : 'none') + '" stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">' + brenda + '</svg>';
     }

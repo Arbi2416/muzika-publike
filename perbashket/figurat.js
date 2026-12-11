@@ -1,7 +1,7 @@
 // FIGURAT — vizualizimet e këngës që luan (mokapi 20, AB 25 nën: «A, të
 // pesat, jo radio, po te «Tani po luan»»).
 //
-// • Gjashtë figura: Katrori (ngjyra me inicialet), Shtyllat, Vala, Rrethi, Yjet, Aurora. Një klikim mbi figurë
+// • Shtatë figura: Katrori (ngjyra me inicialet), Shtyllat, Vala, Rrethi, Yjet, Aurora, Pllaka. Një klikim mbi figurë
 //   kalon te tjetra; Muzika s'e ndërron vetë.
 // • Zëri merret PAS barazuesit dhe PARA zërit: kur ulet zëri, figura s'zvogëlohet.
 // • Vetëm këngët (edhe ato mbi 20 min). Radioja jo: zëri i saj vjen nga një
@@ -86,6 +86,8 @@ export const FIGURAT = [
   { id: 'rrethi', emri: 'Rrethi' },
   { id: 'yjet', emri: 'Yjet' },
   { id: 'aurora', emri: 'Aurora' },
+  // Mokapi 44 (AB, 11 dhjetor): pllaka me rërë që dridhet nga zëri (cymatics.js).
+  { id: 'cymatics', emri: 'Pllaka' },
 ];
 const ID = new Set(FIGURAT.map((f) => f.id));
 
@@ -324,6 +326,30 @@ export function shpaketo(u8, d) {
   return true;
 }
 
+// «Pllaka» do spektrin vetë, jo brezat: koshat e FFT-së 8192 deri ~7 kHz, në dB
+// (1 bajt = 0,5 dB, −127…0), dhe mostrimi (/100) te dy bajtet e para.
+export const KOSHAT_E_PLLAKES = 1310;
+export const GJATESIA_E_PLLAKES = KOSHAT_E_PLLAKES + 2;
+export const ePaketeEFigures = (n) => n === GJATESIA_E_PAKETES || n === GJATESIA_E_PLLAKES;
+
+export function paketoPllaken(d, dalja = new Uint8Array(GJATESIA_E_PLLAKES)) {
+  const m = Math.round((d.mostrimi || 48000) / 100);
+  dalja[0] = m >> 8; dalja[1] = m & 255;
+  for (let i = 0; i < KOSHAT_E_PLLAKES; i++) {
+    const v = d.db ? d.db[i] : -200;
+    dalja[i + 2] = v > -127 ? Math.min(255, Math.round((v + 127) * 2)) : 0;
+  }
+  return dalja;
+}
+export function shpaketoPllaken(u8, d) {
+  if (!ArrayBuffer.isView(u8) || u8.length !== GJATESIA_E_PLLAKES) return false;
+  if (!d.dbP) d.dbP = new Float32Array(KOSHAT_E_PLLAKES);
+  d.mostrimi = ((u8[0] << 8) | u8[1]) * 100;
+  for (let i = 0; i < KOSHAT_E_PLLAKES; i++) d.dbP[i] = u8[i + 2] ? u8[i + 2] / 2 - 127 : -200;
+  d.db = d.dbP;
+  return true;
+}
+
 /** Të dhëna bosh (heshtje) për n breza dhe m pika vale. */
 export function teDhenaBosh(n = PAKETA.brezat, m = PAKETA.vala) {
   return { brezat: new Float32Array(n), valaL: new Float32Array(m), valaR: new Float32Array(m), bas: 0, forca: 0 };
@@ -336,6 +362,7 @@ export function zbehTeDhenat(d, dt) {
   for (let i = 0; i < d.valaL.length; i++) { d.valaL[i] *= k; d.valaR[i] *= k; }
   d.bas *= k;
   d.forca *= k;
+  d.db = null;   // pllaka pa zë: rëra rri aty ku është
   return d;
 }
 
@@ -361,7 +388,14 @@ export function burimiNgaMotori(motori, n = 64, m = 256) {
   const basi = brezatDeri(150, n);
   return {
     d,
-    perditeso() {
+    /** «Pllaka» lexon vetëm spektrin e saj (FFT 8192); të tjerat brezat dhe valën. */
+    perditeso(figura) {
+      if (figura === 'cymatics') {
+        if (!motori?.lexoPllaken?.(b)) return false;
+        d.db = b.db;
+        d.mostrimi = b.mostrimiP;
+        return true;
+      }
       if (!motori?.lexoFiguren(b)) return false;
       const c = b.mostrimi + ':' + b.fft;
       if (c !== celesi) { plani = planiIBrezave(n, b.mostrimi, b.fft); celesi = c; }

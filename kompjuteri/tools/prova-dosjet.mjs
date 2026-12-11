@@ -93,7 +93,7 @@ try {
   await c.eval('HTMLMediaElement.prototype.play=function(){return Promise.resolve()};true');
 
   console.log('\n  A. skeda dhe ikona');
-  rresht('skedat: Muzika · Radio · Video · Dosjet', (await c.eval('Array.prototype.map.call(document.querySelectorAll(".tabet .tab"),function(b){return b.textContent.trim()}).join("·")')) === 'Muzika·Radio·Video·Dosjet');
+  rresht('skedat: Muzika · Radio · Video · Dosjet · Tone', (await c.eval('Array.prototype.map.call(document.querySelectorAll(".tabet .tab"),function(b){return b.textContent.trim()}).join("·")')) === 'Muzika·Radio·Video·Dosjet·Tone');
   rresht('cilësimet: ikona e Muzikës në vend të notës', await c.eval('(function(){var i=document.querySelector(".koka-emri .koka-ikona");return !!i&&/^data:image\\/svg/.test(i.src)})()'));
   await klik('.tabet .tab', { teksti: 'Muzika' });
   await klik('.bosh-gj .pil.plot');

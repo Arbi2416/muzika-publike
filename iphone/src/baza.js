@@ -5,6 +5,7 @@
 import { openDatabaseSync, defaultDatabaseDirectory } from 'expo-sqlite';
 import { krijoTabelat } from './biblioteka';
 import { krijoTabelatEVideove } from './bibliotekaEVideove';
+import { krijoTeGjeturat } from './teGjeturat';
 import { normalizoKenget } from '../../perbashket/kenget.js';
 import { normalizoTemen } from '../../perbashket/temat.js';
 import { HEQUR_HEREN_E_PARE, STACIONET_FILLESTARE, normalizoStacionin } from '../../perbashket/stacionet.js';
@@ -49,6 +50,7 @@ export function baza() {
   krijoTabelat(db);
   krijoTabelatEVideove(db);
   krijoStacionet(db);
+  krijoTeGjeturat(db);   // «Çfarë kënge është?» (mokapi 43)
   return db;
 }
 
@@ -149,7 +151,7 @@ export function vendosTeHequrin(id, hequr) {
 // segmenti/renditja e skedës «Muzika». 3c: shpejtësia e përgjithshme. 3d:
 // analiza ({ ndalur }). 3f: renditja dhe përsëritja e videove. 3e: periudha e statistikave.
 // Mokapi 27: figurat ({ figura, ndalur, piktura }) dhe «Piktura ime» ({ skedari, emri }).
-const CELESAT = new Set(['tema', 'stacioni', 'grupi', 'skeda', 'radha', 'pozicioni', 'perserit', 'tingulli', 'segmenti', 'renditja', 'shpejtesia', 'analiza', 'renditjaV', 'perseritV', 'periudha', 'figurat', 'dosjet']);
+const CELESAT = new Set(['tema', 'stacioni', 'grupi', 'skeda', 'radha', 'pozicioni', 'perserit', 'tingulli', 'segmenti', 'renditja', 'shpejtesia', 'analiza', 'renditjaV', 'perseritV', 'periudha', 'figurat', 'dosjet', 'shenime', 'shkurtorja', 'tonet']);
 
 /** Një çelës i vetëm (sinkron); `undefined` kur mungon ose s'lexohet. */
 export function lexoCilesimin(celesi) {
