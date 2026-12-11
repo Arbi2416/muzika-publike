@@ -141,6 +141,20 @@ protocol.registerSchemesAsPrivileged([
 // sinkronizimi me telefonin do rreshta me id. Cilësimet e vogla rrinë si
 // çelës → JSON; këngët e radios kanë tabelën e tyre.
 let db = null;
+// Zërat e meditimit (mokapi 45): VETËM emrat e njohur nga perbashket/meditimi/,
+// pa shteg nga faqja. I instaluari: resources/perbashket/meditimi (extraResources).
+const DOSJA_E_MEDITIMIT = path.join(__dirname, '..', 'perbashket', 'meditimi');
+const kujtesaEMeditimit = new Map();
+function zeriIMeditimit(kerkesa) {
+  let id = '';
+  try { id = decodeURIComponent(new URL(kerkesa.url).pathname.replace(/^\//, '')); } catch { /* */ }
+  if (!/^[a-z-]{2,20}$/.test(id)) return new Response('', { status: 404 });
+  try {
+    if (!kujtesaEMeditimit.has(id)) kujtesaEMeditimit.set(id, fs.readFileSync(path.join(DOSJA_E_MEDITIMIT, id + '.opus')));
+    return new Response(kujtesaEMeditimit.get(id), { headers: { 'Content-Type': 'audio/ogg', 'Cache-Control': 'max-age=31536000' } });
+  } catch { return new Response('', { status: 404 }); }
+}
+
 function baza() {
   if (db) return db;
   fs.mkdirSync(DOSJA, { recursive: true });
@@ -621,6 +635,7 @@ app.whenReady().then(() => {
   protocol.handle('muzika', (kerkesa) => {
     let h = '';
     try { h = new URL(kerkesa.url).hostname; } catch { h = ''; }
+    if (h === 'meditimi') return zeriIMeditimit(kerkesa);
     return h === 'video' ? videot.sherbe(kerkesa) : biblioteka.sherbe(kerkesa);
   });
 

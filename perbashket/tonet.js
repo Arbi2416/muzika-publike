@@ -7,11 +7,16 @@
 //
 //   sinusi 1 → çelësi 1 ┐
 //   sinusi 2 → çelësi 2 ┴→ shuma → analizuesi (pllaka)
-//                              └→ zëri → dalja
+//                              └→ zëri i toneve ┐
+//   meditimi (binaurale, ujë, melodi) ──────────┴→ zbehja → zëri → dalja
+//
+// Dy mënyra (mokapi 45): «tone» = vetëm tonet; «meditim» = shtresat e
+// meditimit, dhe tonet vetëm kur «Tonet e mia» është ndezur.
 //
 // Pllaka lexohet PARA zërit: kur ulet zëri, figura s'ndryshon. Tonet s'nisen
 // kurrë vetë kur hapet Muzika.
 import { plateModes } from './cymatics.js';
+import { ShtresatEMeditimit, bjeriZiles, normalizoMeditimin } from './meditimi.js';
 
 export const HZ_MIN = 20;
 export const HZ_MAKS = 20000;
@@ -45,7 +50,7 @@ export function notaE(hz) {
   return NOTAT[((m % 12) + 12) % 12] + String(oktava).replace('-', '₋').replace(/\d/g, (c) => '₀₁₂₃₄₅₆₇₈₉'[c]);
 }
 
-export const tonetParazgjedhur = () => ({ tonet: [{ hz: 240, on: true }, { hz: 816, on: true }], zeri: 0.5, pllaka: 'mesme', ngacmimi: 'qender' });
+export const tonetParazgjedhur = () => ({ tonet: [{ hz: 240, on: true }, { hz: 816, on: true }], zeri: 0.5, pllaka: 'mesme', ngacmimi: 'qender', pjesa: 'tone', meditimi: normalizoMeditimin(null) });
 
 /** Rindërton VETËM fushat që njeh. */
 export function normalizoTonet(v) {
@@ -61,6 +66,8 @@ export function normalizoTonet(v) {
     zeri: v.zeri != null && Number.isFinite(z) ? Math.min(1, Math.max(0, z)) : p.zeri,
     pllaka: PLLAKAT.some(([id]) => id === v.pllaka) ? v.pllaka : p.pllaka,
     ngacmimi: NGACMIMET.some(([id]) => id === v.ngacmimi) ? v.ngacmimi : p.ngacmimi,
+    pjesa: v.pjesa === 'meditim' ? 'meditim' : 'tone',
+    meditimi: normalizoMeditimin(v.meditimi),
   };
 }
 
@@ -92,21 +99,31 @@ export function lexoSpektrin(a, ctx, b) {
 
 // ── luajtësi ──────────────────────────────────────────────────────────────
 export class LuajtesiITonit {
-  /** @param krijoKontekstin() → AudioContext (lind herën e parë që shtyp ▶). */
-  constructor(krijoKontekstin, { ora = (f, ms) => setTimeout(f, ms) } = {}) {
+  /**
+   * @param krijoKontekstin() → AudioContext (lind herën e parë që shtyp ▶).
+   * @param dekodo(ctx, id) → Promise<AudioBuffer>: zërat e meditimit.
+   */
+  constructor(krijoKontekstin, { ora = (f, ms) => setTimeout(f, ms), dekodo = null } = {}) {
     this.krijoKontekstin = krijoKontekstin;
     this.ora = ora;
+    this.dekodo = dekodo;
     this.ctx = null;
     this.v = tonetParazgjedhur();
     this.zeri = 1;        // i përgjithshmi (gjumi; te kompjuteri edhe shiriti poshtë)
     this.luan = false;
+    this.menyra = 'tone'; // ose 'meditim'
     this.nr = 0;
+    this.fundi = 0;       // Date.now() kur ndalet meditimi (0 = s'ndalet vetë)
+    this.nrK = 0;
   }
 
   nderto() {
     const ctx = this.krijoKontekstin();
     const shuma = ctx.createGain();
+    const tonet = ctx.createGain();
+    const zbehja = ctx.createGain();
     const zeri = ctx.createGain();
+    tonet.gain.value = 0;
     zeri.gain.value = 0;
     this.kanalet = this.v.tonet.map((t) => {
       const osc = ctx.createOscillator();
@@ -120,18 +137,23 @@ export class LuajtesiITonit {
       return { osc, g, hz: t.hz, fitimi: 0 };
     });
     this.analizuesi = analizuesiIPllakes(ctx, shuma);
-    shuma.connect(zeri);
+    shuma.connect(tonet);
+    tonet.connect(zbehja);
+    zbehja.connect(zeri);
     zeri.connect(ctx.destination);
-    Object.assign(this, { ctx, nyjaEZerit: zeri });
+    Object.assign(this, { ctx, nyjaEToneve: tonet, nyjaEZbehjes: zbehja, nyjaEZerit: zeri });
+    this.meditimi = this.dekodo ? new ShtresatEMeditimit(ctx, zbehja, shuma, this.dekodo) : null;
   }
 
-  rampe(param, v) {
+  rampe(param, v, s = NGJITJA) {
     const t = this.ctx.currentTime;
-    try { param.cancelScheduledValues(t); param.setValueAtTime(param.value, t); param.linearRampToValueAtTime(v, t + NGJITJA); } catch { param.value = v; }
+    try { param.cancelScheduledValues(t); param.setValueAtTime(param.value, t); param.linearRampToValueAtTime(v, t + s); } catch { param.value = v; }
   }
 
   zbato() {
     if (!this.ctx) return;
+    const med = this.menyra === 'meditim';
+    const meTone = this.luan && (!med || this.v.meditimi.tonet.on);
     this.v.tonet.forEach((t, i) => {
       const k = this.kanalet[i];
       if (k.hz !== t.hz) {
@@ -139,31 +161,62 @@ export class LuajtesiITonit {
         if (k.fitimi) this.rampe(k.osc.frequency, t.hz); else k.osc.frequency.value = t.hz;
         k.hz = t.hz;
       }
-      const f = t.on ? 0.5 : 0;   // dy tone bashkë s'kalojnë kurrë 1
+      const f = meTone && t.on ? 0.5 : 0;   // dy tone bashkë s'kalojnë kurrë 1
       if (k.fitimi !== f) { this.rampe(k.g.gain, f); k.fitimi = f; }
     });
-    const z = this.luan ? (this.v.zeri * this.zeri) ** 2 : 0;
+    const zt = meTone ? this.v.zeri ** 2 : 0;
+    if (this.toneTani !== zt) { this.rampe(this.nyjaEToneve.gain, zt); this.toneTani = zt; }
+    const z = this.luan ? this.zeri ** 2 : 0;
     if (this.zeriTani !== z) { this.rampe(this.nyjaEZerit.gain, z); this.zeriTani = z; }
+    this.meditimi?.zbato(this.v.meditimi, this.luan && med);
   }
 
   ndrysho(v) { this.v = v; this.zbato(); }
   vendosZerin(z) { this.zeri = Math.min(1, Math.max(0, Number(z) || 0)); this.zbato(); }
 
-  async nis() {
+  /** `menyra`: 'tone' ose 'meditim'. Meditimi niset me kohën e vet (`v.meditimi.koha`). */
+  async nis(menyra = 'tone') {
     const nr = ++this.nr;
     this.luan = true;
+    this.menyra = menyra === 'meditim' ? 'meditim' : 'tone';
     if (!this.ctx) this.nderto();
     if (this.ctx.state !== 'running') await this.ctx.resume();
-    if (nr === this.nr) this.zbato();
+    if (nr !== this.nr) return;
+    this.planifikoKohen();
+    this.zbato();
   }
 
-  ndal() {
+  /** Meditimi me kohë: zbehja te ora e zërit (s'varet nga kohëmatësit e JS në sfond), zilja, ndalja. */
+  planifikoKohen() {
+    if (!this.ctx || !this.luan) return;
+    const nr = ++this.nrK;
+    this.heshtZilen();
+    this.rampe(this.nyjaEZbehjes.gain, 1, 0.05);
+    this.fundi = 0;
+    const k = this.v.meditimi.koha;
+    if (this.menyra !== 'meditim' || !(k.min > 0)) return;
+    const t = this.ctx.currentTime, gjithsej = k.min * 60, zb = Math.min(gjithsej, k.zbehja * 60);
+    const g = this.nyjaEZbehjes.gain;
+    try { g.setValueAtTime(1, t + 0.06); g.setValueAtTime(1, t + gjithsej - zb); g.linearRampToValueAtTime(0, t + gjithsej); } catch { /* */ }
+    if (k.zile) this.zilja = bjeriZiles(this.ctx, this.nyjaEZerit, t + gjithsej + 0.3);
+    this.fundi = Date.now() + gjithsej * 1000;
+    const nrL = this.nr;
+    this.ora(() => { if (nr === this.nrK && nrL === this.nr && this.luan) { this.zilja = null; this.ndal(k.zile ? 7500 : 80); this.kurMbaroi?.(); } }, gjithsej * 1000 + 400);
+  }
+
+  heshtZilen() { for (const o of this.zilja || []) { try { o.stop(); } catch { /* */ } } this.zilja = null; }
+
+  ndal(pas = 80) {
     if (!this.luan) return;
     const nr = ++this.nr;
     this.luan = false;
-    this.zbato();
+    this.fundi = 0;
+    this.nrK = (this.nrK || 0) + 1;
+    this.heshtZilen();
+    if (pas <= 80) this.zbato();
+    else this.ora(() => { if (nr === this.nr) this.zbato(); }, pas - 80);
     // Konteksti pushon pasi zëri ka rënë (te telefoni: që zëri t'i lihet këngës).
-    this.ora(() => { if (nr === this.nr && this.ctx) Promise.resolve(this.ctx.suspend()).catch(() => {}); }, 80);
+    this.ora(() => { if (nr === this.nr && this.ctx) Promise.resolve(this.ctx.suspend()).catch(() => {}); }, pas + 300);
   }
 
   lexoPllaken(b) { return !!this.ctx && this.luan && lexoSpektrin(this.analizuesi, this.ctx, b); }

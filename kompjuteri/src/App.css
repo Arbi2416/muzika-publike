@@ -1351,3 +1351,47 @@ kbd { font: inherit; font-size: 11px; border: 1px solid var(--line); border-radi
   .tn-pm { width: 28px; height: 28px; }
   .tn-sh { display: none; }
 }
+
+/* «Meditim» (mokapi 45): brenda skedës «Tone», djathtas pllakës */
+.tn-pj { display: flex; width: 100%; }
+.tn-pj button { flex: 1; }
+.tn-an.md { gap: 8px; }
+.md-sh { padding: 8px 14px 9px; }
+.md-sh.fikur { padding-bottom: 8px; }
+.md-sh .tn-k span { flex: 1; }
+.md-ik { color: var(--c); flex: 0 0 auto; }
+.md-bin { --c: var(--gold2); }
+.md-uje { --c: var(--green); }
+.md-mel { --c: var(--blu); }
+.md-ton { --c: var(--soft); }
+.md-hz { color: var(--c); font-size: 13px; }
+.md-hz b { font-size: 22px; font-variant-numeric: tabular-nums; }
+.md-hz small { color: var(--muted); margin-left: 8px; font-size: 11.5px; }
+.md-c { margin-top: 6px; }
+.tn-cipat button.po, .md-g.po { border-color: var(--c, var(--gold2)); color: var(--c, var(--gold2)); }
+.md-z { display: flex; align-items: center; gap: 9px; margin-top: 4px; }
+.md-z .tn-rr { flex: 1; margin: 0; }
+.md-gati { align-items: center; }
+.md-g { display: inline-flex; align-items: center; border: 1px solid var(--line); background: var(--panel); border-radius: 999px; color: var(--soft); }
+.md-g > button:first-child { padding: 3px 11px; font-size: 12.5px; color: inherit; }
+.md-g .md-hiq { padding: 0 7px 0 0; color: var(--muted); display: grid; place-items: center; }
+.md-g.po { --c: var(--gold2); }
+.md-ruaj { padding: 3px 11px; border-radius: 999px; border: 1px dashed var(--line); color: var(--muted); font-size: 12.5px; }
+.md-emri { width: 130px; padding: 3px 10px; border-radius: 999px; border: 1px solid var(--gold2); background: var(--panel); color: var(--text); font: inherit; font-size: 12.5px; outline: 0; }
+.md-dif { width: 70px; }
+.md-l { position: relative; margin-top: 2px; }
+.md-gj { flex: 1; display: flex; flex-direction: column; line-height: 1.25; }
+.md-gj span { color: var(--muted); font-size: 12.5px; }
+.md-koha { color: var(--gold2); }
+.md-koha-m { position: relative; }
+.md-koha-d { position: absolute; right: 0; bottom: calc(100% + 8px); width: 330px; z-index: 30; background: var(--panel); border: 1px solid var(--line); border-radius: 14px; padding: 14px; display: flex; flex-direction: column; gap: 12px; box-shadow: 0 12px 30px color-mix(in srgb, var(--dark) 70%, transparent); }
+.md-koha-d h5 { margin: 0; font-size: 14px; }
+.md-koha-d .md-c { margin: 0; }
+.md-autoret { margin: 0; font-size: 11px; color: var(--muted); }
+@media (max-height: 760px), (max-width: 1120px) {
+  .tn-an.md { gap: 5px; }
+  .md-sh { padding: 5px 12px 6px; }
+  .md-hz b { font-size: 18px; }
+  .md-hz small { display: none; }
+  .md-autoret { display: none; }
+}

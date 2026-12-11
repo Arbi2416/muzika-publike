@@ -46,7 +46,7 @@ const qetesia = (e) => { const g = e.grains(); let a = 0; for (let i = 0; i < g.
   pohim('vajtje-ardhje brenda 1%', [20, 55, 240, 816, 4000, 19999].every((f) => Math.abs(T.hzNgaRreshqitesi(T.rreshqitesiNgaHz(f)) / f - 1) < 0.01));
   pohim('teksti: «432», «432,5 Hz», «1 200»; jashtë kufijve → kufiri; marrëzi → null', T.hzNgaTeksti('432') === 432 && T.hzNgaTeksti('432,5 Hz') === 432.5 && T.hzNgaTeksti('1 200') === 1200 && T.hzNgaTeksti('5') === 20 && T.hzNgaTeksti('99999') === 20000 && T.hzNgaTeksti('la') === null && T.hzNgaTeksti('') === null);
   pohim('notat', T.notaE(440) === 'La₄' && T.notaE(240) === 'Si₃' && T.notaE(261.63) === 'Do₄' && T.notaE(20) === 'Mi♭₀', T.notaE(20));
-  pohim('normalizimi: vetëm fushat që njeh', njesoj(T.normalizoTonet({ tonet: [{ hz: 5, on: false }, { hz: 'x' }], zeri: 7, pllaka: '??', ngacmimi: 'jashte', tjeter: 1 }), { tonet: [{ hz: 20, on: false }, { hz: 816, on: true }], zeri: 1, pllaka: 'mesme', ngacmimi: 'jashte' }) && njesoj(T.normalizoTonet(null), T.tonetParazgjedhur()));
+  pohim('normalizimi: vetëm fushat që njeh', njesoj(T.normalizoTonet({ tonet: [{ hz: 5, on: false }, { hz: 'x' }], zeri: 7, pllaka: '??', ngacmimi: 'jashte', tjeter: 1 }), { ...T.tonetParazgjedhur(), tonet: [{ hz: 20, on: false }, { hz: 816, on: true }], zeri: 1, pllaka: 'mesme', ngacmimi: 'jashte' }) && njesoj(T.normalizoTonet(null), T.tonetParazgjedhur()));
   const r = T.rezonancat(T.tonetParazgjedhur());
   pohim('cipat: 14 rezonancat e para; pllaka e madhe → më të ulëta', r.length === 14 && r.includes(240) && r.includes(816) && T.rezonancat({ ...T.tonetParazgjedhur(), pllaka: 'madhe' })[0] === 32, r.join());
 }
@@ -65,7 +65,7 @@ const qetesia = (e) => { const g = e.grains(); let a = 0; for (let i = 0; i < g.
   pohim('pa ▶: asnjë kontekst zëri, asgjë për pllakën', krijuar === 0 && !l.lexoPllaken(b));
   await l.nis();
   pohim('▶: dy sinusë njëkohësisht, 240 dhe 816 Hz', ctx.state === 'running' && ctx.oscat.length === 2 && ctx.oscat.every((o) => o.nisi && o.type === 'sine') && njesoj(ctx.oscat.map((o) => o.frequency.value), [240, 816]) && l.kanalet.every((k) => k.g.gain.value === 0.5));
-  pohim('zëri: 0,5² në fillim; shuma s’kalon 1', Math.abs(l.nyjaEZerit.gain.value - 0.25) < 1e-9);
+  pohim('zëri: 0,5² në fillim; shuma s’kalon 1', Math.abs(l.nyjaEToneve.gain.value - 0.25) < 1e-9 && l.nyjaEZerit.gain.value === 1);
   pohim('pllaka lexon 4096 kosha', l.lexoPllaken(b) && b.db.length === 4096 && b.mostrimiP === MS);
   l.ndrysho(T.normalizoTonet({ ...l.v, tonet: [{ hz: 300, on: true }, { hz: 816, on: false }] }));
   pohim('frekuenca dhe çelësi i secilit më vete', ctx.oscat[0].frequency.value === 300 && l.kanalet[0].g.gain.value === 0.5 && l.kanalet[1].g.gain.value === 0);
@@ -73,7 +73,7 @@ const qetesia = (e) => { const g = e.grains(); let a = 0; for (let i = 0; i < g.
   pohim('zëri i përgjithshëm 0 → heshtje, pllaka vazhdon', l.nyjaEZerit.gain.value === 0 && l.lexoPllaken(b));
   l.vendosZerin(1);
   l.ndal(); await l.nis(); pret.splice(0).forEach((f) => f());
-  pohim('ndal + ▶ shpejt: pushimi i vjetër s’e ndal të riun', ctx.state === 'running' && l.luan && l.nyjaEZerit.gain.value === 0.25);
+  pohim('ndal + ▶ shpejt: pushimi i vjetër s’e ndal të riun', ctx.state === 'running' && l.luan && l.nyjaEToneve.gain.value === 0.25);
   l.ndal(); pret.splice(0).forEach((f) => f());
   pohim('ndal: zëri 0, konteksti pushon, i njëjti kontekst', ctx.state === 'suspended' && l.nyjaEZerit.gain.value === 0 && krijuar === 1 && !l.lexoPllaken(b));
   // Burimi i figurës.

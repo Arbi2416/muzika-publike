@@ -7,6 +7,7 @@
 //   C. pllaka/ngacmimi/«Shpërndaj rërën», edhe në pauzë; mbi 7 kHz shënimi
 //   D. fiton ai që shtyp i fundit: kënga ndal tonet, tonet pauzojnë këngën
 //   E. «Pllaka» te figurat e këngës dhe te «Tani po luan»; 980×640; ruajtja
+//   F. «Meditim» (mokapi 45): shtresat, zërat Opus nga muzika://meditimi, përzierjet, koha
 import { spawn, execSync } from 'node:child_process';
 import fs from 'node:fs';
 import os from 'node:os';
@@ -171,6 +172,41 @@ try {
   await foto('pllaka-mini', m);
   const t = cilesimi('tonet'); const f = cilesimi('figurat');
   rresht('ruhen: frekuencat, pllaka, figura', t?.tonet?.[0]?.hz === 384 && t?.tonet?.[1]?.hz === 1200 && t?.pllaka === 'mesme' && f?.figura === 'cymatics', JSON.stringify(t));
+  console.log('\n  F. «Meditim»');
+  await klik('.tabet .tab[data-skeda="tone"]');
+  await klik('[data-pjesa="meditim"]');
+  rresht('katër shtresat, «Meditim» aktive', await prit('document.querySelectorAll(".md-sh").length===4&&document.querySelector(".md-g.po [data-gati=meditim]")', 3000));
+  rresht('Chromium-i i dekodon të gjashtë (Opus, cikli + 0,4 s)', (await c.eval('(async function(){var x=new OfflineAudioContext(2,1,48000);var r=[];for(var i of ["vale","perrua-pyll","perrua-afer","piano-ulet","piano-bute","tinguj"]){var b=await x.decodeAudioData(await (await fetch("muzika://meditimi/"+i)).arrayBuffer());r.push(Math.round(b.duration*10)/10)}return r.join()})()')) === '72.4,22.9,63.9,58.8,58,55.6');
+  rresht('muzika://meditimi: vetëm emrat e njohur', (await c.eval('Promise.all(["vale","../electron.cjs","x"].map(function(i){return fetch("muzika://meditimi/"+i).then(function(r){return r.status},function(){return 0})})).then(function(a){return a.join()})')) === '200,404,404');
+  await klik('.md-l .tn-luaj');
+  await prit('document.querySelector(".md-l .tn-luaj").getAttribute("aria-label")==="Ndal meditimin"', 3000);
+  await fli(2500);
+  const st = await c.eval('(function(){})()');
+  void st;
+  rresht('▶: meditimi luan, ndalet pas 45 min', /ndalet për 4[45] min/.test(await c.eval('document.querySelector(".md-gj span").textContent')), await c.eval('document.querySelector(".md-gj span").textContent'));
+  await foto('meditim-1280');
+  await klik('[data-gati="gjume"]');
+  rresht('«Gjumë»: 140 Hz, valë, piano e butë', await prit('document.querySelector(".md-hz b").textContent==="140"&&document.querySelector(".md-uje [data-zeri=vale]").className==="po"&&document.querySelector(".md-mel [data-zeri=piano-bute]").className==="po"', 2000));
+  await klik('.md-ruaj');
+  await c.send('Input.insertText', { text: 'Mbrëmja' });
+  await c.send('Input.dispatchKeyEvent', { type: 'keyDown', key: 'Enter', code: 'Enter', windowsVirtualKeyCode: 13 });
+  rresht('«+ Ruaje»: «Mbrëmja» del aktive', await prit('/Mbrëmja/.test(document.querySelector(".md-g.po").textContent)', 2000));
+  await klik('.md-koha');
+  await klik('.md-koha-d [data-zeri="15"]');
+  rresht('koha 15 min gjatë luajtjes: llogaritet nga tani', await prit('/ndalet për 1[45] min/.test(document.querySelector(".md-gj span").textContent)', 2000), await c.eval('document.querySelector(".md-gj span").textContent'));
+  await klik('.md-koha');
+  await klik('[data-pjesa="tone"]');
+  rresht('te «Tone»: ▶ i toneve s’tregon «Ndal» (luan meditimi)', (await c.eval('document.querySelector(".tn-luaj").getAttribute("aria-label")')) === 'Luaj tonet');
+  await klik('[data-pjesa="meditim"]');
+  await neKryesor('(function(){var e=require("electron");var w=e.BrowserWindow.getAllWindows()[0];w.setSize(980,640);return true})()');
+  await fli(900);
+  const j2 = await c.eval('(function(){var q=document.querySelector(".qendra.tone");return {sc:q.scrollHeight-q.clientHeight,w:q.scrollWidth-q.clientWidth}})()');
+  rresht('980 × 640: meditimi brenda, pa rrëshqitje', j2.sc <= 1 && j2.w <= 1, JSON.stringify(j2));
+  await foto('meditim-980');
+  await neKryesor('(function(){var e=require("electron");var w=e.BrowserWindow.getAllWindows()[0];w.setSize(1280,820);return true})()');
+  await klik('.md-l .tn-luaj');
+  const m2 = cilesimi('tonet');
+  rresht('ruhen: pjesa, përzierja e imja, koha', m2?.pjesa === 'meditim' && m2?.meditimi?.teMiat?.[0]?.emri === 'Mbrëmja' && m2?.meditimi?.koha?.min === 15, JSON.stringify(m2?.meditimi?.koha));
   rresht('asnjë gabim te faqet', gabimet.length === 0, gabimet.slice(0, 2).join(' | ').slice(0, 400));
 } catch (e) { deshtime++; console.log('  GABIM: ' + (e?.stack || e) + '\n' + stderr.slice(-800)); }
 finally { try { kryesori?.close?.(); c?.close?.(); m?.close?.(); } catch { /* */ } proc.kill(); }
